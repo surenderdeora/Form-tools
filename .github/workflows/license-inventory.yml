@@ -1,0 +1,47 @@
+# Keeps THIRD_PARTY_LICENSES.md current after merges (dependency updates included). Pull requests
+# are checked against the license policy by CI; this job only refreshes the inventory on main.
+name: License inventory
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - '**/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: license-inventory
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Regenerate THIRD_PARTY_LICENSES.md
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm licenses:write
+      - name: Commit the refreshed inventory when it changed
+        run: |
+          if git diff --quiet -- THIRD_PARTY_LICENSES.md; then
+            echo "Inventory already current."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add THIRD_PARTY_LICENSES.md
+          git commit -m 'docs(licenses): refresh THIRD_PARTY_LICENSES.md'
+          git push
