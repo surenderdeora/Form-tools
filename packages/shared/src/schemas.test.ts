@@ -17,6 +17,8 @@ import {
   brandingSettingsSchema,
   defaultPublicSettings,
   generalSettingsSchema,
+  INTEGRATION_SECRET_NAMES,
+  integrationsSettingsSchema,
   publicSettingsSchema,
   seoSettingsSchema,
   SETTINGS_KEYS,
@@ -81,6 +83,18 @@ describe('settings schemas', () => {
     expect(SETTINGS_KEYS).toContain('branding');
   });
 
+  it('keeps only the public Turnstile site key in integration settings', () => {
+    expect(integrationsSettingsSchema.parse({})).toEqual({ turnstile: { siteKey: null } });
+    expect(
+      integrationsSettingsSchema.parse({ turnstile: { siteKey: '1x00000000000000000000AA' } })
+        .turnstile.siteKey,
+    ).toBe('1x00000000000000000000AA');
+    expect(
+      integrationsSettingsSchema.safeParse({ turnstile: { siteKey: '<script>' } }).success,
+    ).toBe(false);
+    expect(Object.values(INTEGRATION_SECRET_NAMES)).toContain('turnstile.secret-key');
+  });
+
   it('rejects unsafe or malformed values', () => {
     expect(
       brandingSettingsSchema.safeParse({ logoLight: 'https://evil.test/logo.svg' }).success,
@@ -114,13 +128,30 @@ describe('contact schema', () => {
     locale: 'hi',
   };
 
-  it('accepts valid messages and rejects a filled honeypot', () => {
+  it('accepts valid messages and rejects invalid fields', () => {
     expect(contactRequestSchema.safeParse(valid).success).toBe(true);
-    expect(contactRequestSchema.safeParse({ ...valid, website: 'spam.example' }).success).toBe(
-      false,
-    );
     expect(contactRequestSchema.safeParse({ ...valid, message: 'hi' }).success).toBe(false);
     expect(contactRequestSchema.safeParse({ ...valid, email: 'nope' }).success).toBe(false);
+  });
+
+  it('lets a filled honeypot through validation so the API can discard it silently', () => {
+    expect(contactRequestSchema.safeParse({ ...valid, website: 'spam.example' }).success).toBe(
+      true,
+    );
+    expect(contactRequestSchema.safeParse({ ...valid, website: 'x'.repeat(501) }).success).toBe(
+      false,
+    );
+  });
+
+  it('requires a privacy request type exactly for privacy requests', () => {
+    const { privacyRequestType: _omitted, ...withoutType } = valid;
+    const missing = contactRequestSchema.safeParse(withoutType);
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues[0]?.path).toEqual(['privacyRequestType']);
+    expect(contactRequestSchema.safeParse({ ...valid, category: 'general' }).success).toBe(false);
+    expect(contactRequestSchema.safeParse({ ...withoutType, category: 'general' }).success).toBe(
+      true,
+    );
   });
 });
 

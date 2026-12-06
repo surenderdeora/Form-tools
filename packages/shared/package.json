@@ -22,8 +22,10 @@
     "./dates": "./src/dates.ts",
     "./http": "./src/http.ts",
     "./seo": "./src/seo.ts",
+    "./security": "./src/security.ts",
     "./sources": "./src/sources.ts",
     "./schemas/*": "./src/schemas/*.ts",
+    "./server/lifecycle": "./src/server/lifecycle.ts",
     "./server/logger": "./src/server/logger.ts"
   },
   "scripts": {

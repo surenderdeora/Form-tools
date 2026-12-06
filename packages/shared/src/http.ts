@@ -126,7 +126,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   async function attemptOnce(request: HttpRequestOptions, url: string): Promise<Response> {
     const headers = new Headers(options.defaultHeaders);
     for (const [key, value] of Object.entries(request.headers ?? {})) headers.set(key, value);
-    let body: BodyInit | undefined = request.body;
+    let body: RequestInit['body'] = request.body;
     if (request.json !== undefined) {
       headers.set('content-type', 'application/json');
       body = JSON.stringify(request.json);

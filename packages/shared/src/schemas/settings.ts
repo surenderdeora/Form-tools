@@ -142,6 +142,34 @@ export const limitsSettingsSchema = z.object({
 });
 export type LimitsSettings = z.infer<typeof limitsSettingsSchema>;
 
+/**
+ * Non-secret parts of optional integrations. Every credential (Turnstile secret key, tokens,
+ * passwords) lives AES-256-GCM-encrypted in `integration_secrets` under INTEGRATION_SECRET_NAMES.
+ */
+export const integrationsSettingsSchema = z.object({
+  turnstile: z
+    .object({
+      /** Public site key from the Cloudflare Turnstile dashboard. */
+      siteKey: z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z_-]{10,100}$/, {
+          error: 'paste the site key from the Cloudflare Turnstile dashboard',
+        })
+        .nullable()
+        .default(null),
+    })
+    .default({ siteKey: null }),
+});
+export type IntegrationsSettings = z.infer<typeof integrationsSettingsSchema>;
+
+/** Names of encrypted credentials in `integration_secrets`; never returned by any endpoint. */
+export const INTEGRATION_SECRET_NAMES = {
+  turnstileSecretKey: 'turnstile.secret-key',
+} as const;
+export type IntegrationSecretName =
+  (typeof INTEGRATION_SECRET_NAMES)[keyof typeof INTEGRATION_SECRET_NAMES];
+
 /** Settings keys stored in the database, each with its schema. */
 export const SETTINGS_SCHEMAS = {
   branding: brandingSettingsSchema,
@@ -151,6 +179,7 @@ export const SETTINGS_SCHEMAS = {
   seo: seoSettingsSchema,
   general: generalSettingsSchema,
   limits: limitsSettingsSchema,
+  integrations: integrationsSettingsSchema,
 } as const;
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;
 export const SETTINGS_KEYS = Object.keys(SETTINGS_SCHEMAS) as [SettingsKey, ...SettingsKey[]];
