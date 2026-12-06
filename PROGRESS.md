@@ -15,14 +15,14 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 - [x] Monorepo: pnpm workspace, Turborepo, root scripts, `.nvmrc`, `engines`, lifecycle-script allowlist, exact pins
 - [x] packages/config: tsconfig / ESLint / Prettier presets
-- [ ] packages/config: zod env schemas per app + `.env.example` (schemas done; `.env.example` pending)
+- [x] packages/config: zod env schemas per app + `.env.example` (a test keeps them in sync)
 - [x] packages/shared: errors (ERROR_CODES, AppError, Result), routes, events, ads, constants, cache keys, feature flags, dates
 - [x] packages/shared: i18n message catalogs (en, hi) + missing-key check
 - [x] packages/shared: tool registry types + registry
-- [ ] packages/db: Drizzle schema, generated SQL migrations, seed, client factory
-- [ ] infra/compose.dev.yml (Postgres, Valkey)
-- [ ] CI workflow (GitHub Actions)
-- [ ] DoD: lint, typecheck, test, build green on a clean clone
+- [x] packages/db: Drizzle schema, generated SQL migrations, seed, client factory (PGlite unit tests; container suite in CI)
+- [x] infra/compose.dev.yml (Postgres, Valkey) — exercised by the CI integration job (setup → up → migrate); not run locally (no Docker)
+- [x] CI workflow (GitHub Actions) + Renovate
+- [x] DoD: lint, typecheck, test, build green on a clean clone (verified 2026-12-06)
 
 ## P2 API core
 
