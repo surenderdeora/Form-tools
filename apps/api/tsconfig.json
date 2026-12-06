@@ -1,0 +1,4 @@
+{
+  "extends": "@formtools/config/tsconfig/node.json",
+  "include": ["src/**/*.ts", "test/**/*.ts", "*.config.ts", "build.ts"]
+}

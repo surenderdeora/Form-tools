@@ -42,6 +42,7 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 | API     | helmet / cors                           | 8.3.0 / 2.8.6          | MIT              |                                                            |
 | API     | express-rate-limit / rate-limit-redis   | 8.7.5 / 6.0.2          | MIT              |                                                            |
 | API     | pino-http                               | 11.0.0                 | MIT              |                                                            |
+| API     | @types/cors / @types/supertest          | 2.8.19 / 7.2.1         | MIT              | type definitions (dev only)                                |
 | API     | argon2                                  | 0.45.2                 | MIT              | argon2id                                                   |
 | API     | otplib                                  | 13.6.0                 | MIT              | TOTP                                                       |
 | API     | bowser / isbot                          | 2.15.1 / 5.2.5         | MIT / Unlicense  |                                                            |
@@ -173,7 +174,7 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 
 ## ADR-0019 — OpenAPI from zod 4 JSON Schema
 
-- Date: 2026-12-06 · Status: accepted (confirmed when P2 implements it)
+- Date: 2026-12-06 · Status: accepted (implemented in P2, see ADR-0026)
 - Decision: build the OpenAPI 3.1 document from the shared zod schemas with zod 4's native JSON Schema output (draft 2020-12, which OpenAPI 3.1 uses), avoiding an extra dependency. Served only outside production.
 
 ## ADR-0020 — One outbound HTTP client
@@ -212,3 +213,38 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 - Date: 2026-12-06 · Status: accepted
 - Decision: GitHub Actions workflow `CI` with three jobs. `verify` runs lint (ESLint + Prettier), typecheck, unit tests with coverage thresholds, build, `i18n:check`, `licenses:policy`, `db:check`, a migration drift check (`db:generate` must not change `packages/db/drizzle`) and `pnpm audit --prod --audit-level high`. `integration` runs the Docker-backed suites. `secrets` runs gitleaks over the full history from a digest-pinned image. Every action is pinned to a full commit SHA with its version in a comment, workflows default to `contents: read`, and checkouts do not persist credentials (except the inventory job, which must push). Later phases add e2e, Lighthouse CI, ZAP and the restore test as their own jobs. Renovate opens grouped PRs before 06:00 IST on Mondays, after a 3-day minimum release age, and keeps exact pins, action SHAs and image digests. Security fixes are not held to the schedule. TypeScript stays `<6.1.0` (ADR-0004) and Node.js stays on the 26 line.
 - Consequences: deploying never depends on CI (AGENTS.md §2), but every push to GitHub runs the same checks as the local `pnpm check`.
+
+## ADR-0026 — API request pipeline and route specs
+
+- Date: 2026-12-06 · Status: accepted (confirms ADR-0019)
+- Decision: `createApp(deps)` builds the Express 5 app from injected dependencies; `main.ts` only wires real connections. Middleware order follows AGENTS.md §13: request context (request ID + client address) → pino-http → helmet → CORS (site origin only) → origin guard (refuses cross-site browser writes) → body parsers (per-path size limits and content types) → routes (per-route rate limits → zod validation → handler) → 404 → central error handler. Each route is a spec (`defineRoute`: method, path, zod schemas for body/query/params, responses) that drives registration, validation (RFC 9457 field errors), `405` with `Allow`, and the OpenAPI 3.1 document (served only outside production). Request context lives in a `WeakMap` keyed by the request instead of augmenting Express types. Errors: `AppError`s keep their catalog status; body-parser errors map to catalog codes; connection failures (`ECONNREFUSED`, `57P0x`, `08xxx`, pool timeouts, …) become `DEPENDENCY_UNAVAILABLE` (503, retryable); anything else is `INTERNAL`, logged with its stack and never exposed in production. Security headers come from `@formtools/shared/security` constants (the CSP as a directive map, so every server emits the same policy).
+- Consequences: the documented API cannot drift from the validated one, and handlers never see unvalidated input.
+
+## ADR-0027 — Client IP and CGNAT-aware rate limits
+
+- Date: 2026-12-06 · Status: accepted
+- Context: Indian mobile networks put many visitors behind one carrier-grade NAT address, so per-IP limits alone would block real people; IP addresses are personal data.
+- Decision: the client address is `CF-Connecting-IP` only when the TCP peer matches `TRUST_PROXY` (CIDRs or presets, checked with `node:net` `BlockList`); otherwise the peer address. `X-Forwarded-For` is never used for identity. The country comes from `CF-IPCountry` (ISO 3166 alpha-2 only; `XX`/`T1` dropped). Rate limits use express-rate-limit with rate-limit-redis on Valkey (prefix `ft:rl:<rule>:`, shared by every API instance). Keys are HMAC-SHA-256 pseudonyms (key derived with HKDF from the active encryption key) of the network — the IPv4 address or the IPv6 /56 — and, for visitor rules, network + User-Agent. Each endpoint combines a generous network ceiling with a tight per-visitor limit: contact 60/h + 5/h, CSP reports 600/min + 30/min, public reads 1200/min (network). When Valkey fails, limiters fail open and log it: an outage must never block the public site (AGENTS.md §11, §15). Cloudflare rate-limiting rules stay the edge backstop (P10/P12).
+- Consequences: no raw IP address is stored or logged anywhere, not even inside Valkey keys; a shared address does not lock out its other users.
+
+## ADR-0028 — Contact form spam controls and integration secrets
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: the hidden honeypot field `website` passes schema validation; when it is filled the API answers with the normal `201` and silently discards the message (bots learn nothing). Turnstile is enforced only when both the site key (`settings.integrations`) and the encrypted secret exist; Siteverify runs through the shared HTTP client (5 s timeout, retries with one idempotency key) and, in production, the verified hostname must match `SITE_URL`. Messages store the country, never the IP. A privacy request must name its type (schema rule). Integration secrets are stored AES-256-GCM encrypted with a key ID, bound to their name as associated data (`INTEGRATION_SECRET_NAMES`), so a ciphertext cannot be swapped between integrations. A secret that cannot be decrypted (for example after a key was retired) makes the integration behave as unconfigured and is logged under `secretName` (the logger redacts every field called `secret`).
+- Consequences: spam protection costs real visitors nothing until the owner connects Turnstile (P9), and a broken key degrades one integration instead of the form.
+
+## ADR-0029 — CSP violation reports
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: `POST /v1/csp-report` accepts `application/csp-report` (legacy `report-uri`), `application/reports+json` (Reporting API) and `application/json`, up to 16 KiB and 20 reports per request. Report URLs are reduced to origin + path (at most 200 characters) because query strings can carry personal data; keyword sources pass unchanged. Violations of enforced policies log at `warn`, report-only ones at `info`; the endpoint always answers `204` and is rate limited (ADR-0027). Reports are logged, not stored, in P2; the admin error-log view (P8) reads them from the logs.
+
+## ADR-0030 — Process lifecycle and degraded operation
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: `@formtools/shared/server/lifecycle` handles SIGTERM/SIGINT: stop accepting connections, drain HTTP for up to 8 s while sweeping idle keep-alive sockets, then close the database pool and Valkey (QUIT only when connected; otherwise just stop reconnecting). The whole shutdown must finish within 10 s or the process exits with code 1. `unhandledRejection` and `uncaughtException` log at `fatal`, flush and exit 1 so Docker restarts the container. The API boots without Valkey or PostgreSQL: Valkey commands fail fast (no offline queue, 1 s timeout), `/healthz` stays up and `/readyz` reports each dependency. Public settings and presets are cached in Valkey for 300 s and served from the cache while PostgreSQL is down. `test/main.test.ts` runs the real entry point as a child process (PostgreSQL 19 via PGlite over the wire protocol, Valkey unreachable) on every machine; `test/api.integration.test.ts` runs it against the pinned containers in CI: caching, rate limits shared by two instances, graceful SIGTERM, and Valkey and PostgreSQL outages.
+- Consequences: deploys and outages degrade features instead of crashing the API; the rolling deploy (P12) can gate on `/readyz`.
+
+## ADR-0031 — Shared database names and container test helpers
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: `DATABASE_NAME` and `DATABASE_ROLES` live in `@formtools/config/env` and are used by the dev setup, migrations and tests; an infra test checks that `infra/postgres/init/10-roles.sh` and `compose.dev.yml` match them, because a shell script cannot import TypeScript. Docker-backed test services (`startPostgres`, `startValkey`) live in `@formtools/db/testing/containers`. They run the images pinned in `compose.dev.yml` with random passwords and are shared by the db, api and (P7) worker integration suites. Deprecated transitive dev dependencies (`@esbuild-kit/*` via drizzle-kit 0.31, `glob@10` via testcontainers' archiver) do not reach production; Renovate picks up their replacements when upstream ships them.

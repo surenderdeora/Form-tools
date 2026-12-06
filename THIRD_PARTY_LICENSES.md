@@ -8,7 +8,7 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 
 None.
 
-## Production dependencies (125)
+## Production dependencies (204)
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ None.
 | @humanfs/types | 0.15.0 | Apache-2.0 |
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 |
+| @ioredis/commands | 2.4.0 | MIT |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |
 | @keyv/bigmap | 1.3.1 | MIT |
 | @keyv/serialize | 1.1.1 | MIT |
@@ -35,6 +36,8 @@ None.
 | @types/esrecurse | 4.3.1 | MIT |
 | @types/estree | 1.0.11 | MIT |
 | @types/json-schema | 7.0.15 | MIT |
+| @types/node | 26.6.11 | MIT |
+| @types/pg | 8.23.1 | MIT |
 | @typescript-eslint/eslint-plugin | 8.74.0 | MIT |
 | @typescript-eslint/parser | 8.74.0 | MIT |
 | @typescript-eslint/project-service | 8.74.0 | MIT |
@@ -45,17 +48,36 @@ None.
 | @typescript-eslint/typescript-estree | 8.74.0 | MIT |
 | @typescript-eslint/utils | 8.74.0 | MIT |
 | @typescript-eslint/visitor-keys | 8.74.0 | MIT |
+| accepts | 2.0.0 | MIT |
 | acorn | 8.19.0 | MIT |
 | acorn-jsx | 5.3.2 | MIT |
 | ajv | 6.15.0 | MIT |
 | atomic-sleep | 1.0.0 | MIT |
 | balanced-match | 4.0.4 | MIT |
+| body-parser | 2.4.0 | MIT |
 | brace-expansion | 5.1.2 | MIT |
+| bytes | 3.1.2 | MIT |
 | cacheable | 2.5.0 | MIT |
+| call-bind-apply-helpers | 1.0.2 | MIT |
+| call-bound | 1.0.4 | MIT |
+| content-disposition | 2.0.1 | MIT |
+| content-type | 2.1.0 | MIT |
+| cookie | 0.7.2 | MIT |
+| cookie-signature | 1.2.2 | MIT |
+| cors | 2.8.6 | MIT |
 | cross-spawn | 7.1.2 | MIT |
 | debug | 4.4.3 | MIT |
 | deep-is | 0.1.4 | MIT |
+| denque | 2.1.0 | Apache-2.0 |
+| depd | 2.0.0 | MIT |
 | drizzle-orm | 0.45.4 | Apache-2.0 |
+| dunder-proto | 1.0.1 | MIT |
+| ee-first | 1.1.1 | MIT |
+| encodeurl | 2.0.3 | MIT |
+| es-define-property | 1.0.1 | MIT |
+| es-errors | 1.3.0 | MIT |
+| es-object-atoms | 1.1.2 | MIT |
+| escape-html | 1.0.3 | MIT |
 | escape-string-regexp | 4.0.0 | MIT |
 | eslint | 10.16.0 | MIT |
 | eslint-config-prettier | 10.1.9 | MIT |
@@ -66,37 +88,70 @@ None.
 | esrecurse | 4.3.0 | BSD-2-Clause |
 | estraverse | 5.3.0 | BSD-2-Clause |
 | esutils | 2.0.3 | BSD-2-Clause |
+| etag | 1.8.1 | MIT |
+| express | 5.3.0 | MIT |
+| express-rate-limit | 8.7.5 | MIT |
 | fast-deep-equal | 3.1.3 | MIT |
 | fast-json-stable-stringify | 2.1.0 | MIT |
 | fast-levenshtein | 2.0.6 | MIT |
 | fdir | 6.5.0 | MIT |
 | file-entry-cache | 11.1.5 | MIT |
+| finalhandler | 2.1.1 | MIT |
 | find-up | 5.0.0 | MIT |
 | flat-cache | 6.1.23 | MIT |
 | flatted | 3.6.1 | ISC |
+| forwarded | 0.2.0 | MIT |
+| fresh | 2.0.0 | MIT |
+| function-bind | 1.1.2 | MIT |
+| get-caller-file | 2.0.5 | ISC |
+| get-intrinsic | 1.3.0 | MIT |
+| get-proto | 1.0.1 | MIT |
 | glob-parent | 6.0.2 | ISC |
 | globals | 17.15.0 | MIT |
+| gopd | 1.2.0 | MIT |
+| has-symbols | 1.1.0 | MIT |
 | hashery | 1.5.1 | MIT |
+| hasown | 2.0.4 | MIT |
+| helmet | 8.3.0 | MIT |
 | hookified | 1.15.1, 2.2.0 | MIT |
+| http-errors | 2.0.1 | MIT |
+| iconv-lite | 0.7.3 | MIT |
 | ignore | 5.3.2, 7.0.17 | MIT |
 | imurmurhash | 0.1.4 | MIT |
+| inherits | 2.0.4 | ISC |
+| ioredis | 6.1.1 | MIT |
+| ip-address | 10.7.7 | MIT |
+| ipaddr.js | 1.9.1 | MIT |
 | is-extglob | 2.1.1 | MIT |
 | is-glob | 4.0.3 | MIT |
+| is-promise | 4.0.0 | MIT |
 | isexe | 2.0.0 | ISC |
 | json-schema-traverse | 0.4.1 | MIT |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT |
 | keyv | 5.6.0 | MIT |
 | levn | 0.4.1 | MIT |
 | locate-path | 6.0.0 | MIT |
+| math-intrinsics | 1.1.0 | MIT |
+| media-typer | 1.1.1 | MIT |
+| merge-descriptors | 2.0.0 | MIT |
+| mime-db | 1.54.0 | MIT |
+| mime-types | 3.0.2 | MIT |
 | minimatch | 11.0.10 | BlueOak-1.0.0 |
 | ms | 2.1.3 | MIT |
 | natural-compare | 1.4.0 | MIT |
+| negotiator | 1.1.0 | MIT |
+| object-assign | 4.1.1 | MIT |
+| object-inspect | 1.14.0 | MIT |
 | on-exit-leak-free | 2.1.2 | MIT |
+| on-finished | 2.4.2 | MIT |
+| once | 1.4.0 | ISC |
 | optionator | 0.9.4 | MIT |
 | p-limit | 3.1.0 | MIT |
 | p-locate | 5.0.0 | MIT |
+| parseurl | 1.3.3 | MIT |
 | path-exists | 4.0.0 | MIT |
 | path-key | 3.1.1 | MIT |
+| path-to-regexp | 8.4.2 | MIT |
 | pg | 8.23.1 | MIT |
 | pg-cloudflare | 1.4.1 | MIT |
 | pg-connection-string | 2.14.1 | MIT |
@@ -108,6 +163,7 @@ None.
 | picomatch | 4.0.7 | MIT |
 | pino | 10.4.0 | MIT |
 | pino-abstract-transport | 3.0.0 | MIT |
+| pino-http | 11.0.0 | MIT |
 | pino-std-serializers | 7.1.0 | MIT |
 | postgres-array | 2.0.0 | MIT |
 | postgres-bytea | 1.0.1 | MIT |
@@ -115,30 +171,53 @@ None.
 | postgres-interval | 1.2.0 | MIT |
 | prelude-ls | 1.2.1 | MIT |
 | process-warning | 5.1.1 | MIT |
+| proxy-addr | 2.0.8 | MIT |
 | punycode | 2.3.1 | MIT |
 | qified | 0.10.1 | MIT |
+| qs | 6.17.1 | BSD-3-Clause |
 | quick-format-unescaped | 4.0.4 | MIT |
+| range-parser | 1.3.0 | MIT |
+| rate-limit-redis | 6.0.2 | MIT |
+| raw-body | 3.0.2 | MIT |
 | real-require | 1.0.0 | MIT |
+| redis-errors | 1.2.0 | MIT |
+| router | 2.3.0 | MIT |
 | safe-stable-stringify | 2.5.0 | MIT |
+| safer-buffer | 2.1.2 | MIT |
 | semver | 7.8.6 | ISC |
+| send | 1.2.1 | MIT |
+| serve-static | 2.2.1 | MIT |
+| setprototypeof | 1.2.0 | ISC |
 | shebang-command | 2.0.0 | MIT |
 | shebang-regex | 3.0.0 | MIT |
+| side-channel | 1.1.1 | MIT |
+| side-channel-list | 1.0.1 | MIT |
+| side-channel-map | 1.0.1 | MIT |
+| side-channel-weakmap | 1.0.2 | MIT |
 | sonic-boom | 4.2.1 | MIT |
 | split2 | 4.2.0 | ISC |
+| standard-as-callback | 2.1.0 | MIT |
+| statuses | 2.0.2 | MIT |
 | thread-stream | 4.2.1 | MIT |
 | tinyglobby | 0.2.17 | MIT |
+| toidentifier | 1.0.1 | MIT |
 | ts-api-utils | 2.5.0 | MIT |
 | type-check | 0.4.0 | MIT |
+| type-is | 2.1.0 | MIT |
 | typescript | 6.0.3 | Apache-2.0 |
 | typescript-eslint | 8.74.0 | MIT |
+| undici-types | 8.9.0 | MIT |
+| unpipe | 1.0.0 | MIT |
 | uri-js | 4.4.1 | BSD-2-Clause |
+| vary | 1.1.2 | MIT |
 | which | 2.0.2 | ISC |
 | word-wrap | 1.2.5 | MIT |
+| wrappy | 1.0.2 | ISC |
 | xtend | 4.0.2 | MIT |
 | yocto-queue | 0.1.0 | MIT |
 | zod | 4.6.7 | MIT |
 
-## Development-only dependencies (199)
+## Development-only dependencies (227)
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -169,7 +248,9 @@ None.
 | @jridgewell/trace-mapping | 0.3.31 | MIT |
 | @js-sdsl/ordered-map | 4.4.2 | MIT |
 | @kwsites/file-exists | 1.1.1 | MIT |
+| @noble/hashes | 1.8.0 | MIT |
 | @oxc-project/types | 0.160.0 | MIT |
+| @paralleldrive/cuid2 | 2.3.1 | MIT |
 | @pkgjs/parseargs | 0.11.0 | MIT |
 | @protobufjs/aspromise | 1.1.2 | BSD-3-Clause |
 | @protobufjs/base64 | 1.1.2 | BSD-3-Clause |
@@ -183,13 +264,26 @@ None.
 | @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT |
 | @rolldown/pluginutils | 1.1.1 | MIT |
 | @turbo/windows-64 | 2.11.13 | MIT |
+| @types/body-parser | 2.2.0 | MIT |
 | @types/chai | 5.2.3 | MIT |
+| @types/connect | 3.4.38 | MIT |
+| @types/cookiejar | 2.1.5 | MIT |
+| @types/cors | 2.8.19 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/docker-modem | 3.0.6 | MIT |
 | @types/dockerode | 4.0.2 | MIT |
+| @types/express | 5.0.6 | MIT |
+| @types/express-serve-static-core | 5.1.3 | MIT |
+| @types/http-errors | 2.0.5 | MIT |
+| @types/methods | 1.1.4 | MIT |
 | @types/node | 18.19.130, 26.6.11 | MIT |
-| @types/pg | 8.23.1 | MIT |
+| @types/qs | 6.15.1 | MIT |
+| @types/range-parser | 1.2.7 | MIT |
+| @types/send | 1.2.1 | MIT |
+| @types/serve-static | 2.2.0 | MIT |
 | @types/ssh2 | 1.15.6 | MIT |
+| @types/superagent | 8.1.11 | MIT |
+| @types/supertest | 7.2.1 | MIT |
 | @vitest/coverage-v8 | 5.1.2 | MIT |
 | @vitest/istanbul-lib-coverage | 2.1.1 | MIT |
 | @vitest/istanbul-lib-report | 2.1.1 | MIT |
@@ -200,11 +294,13 @@ None.
 | ansi-styles | 4.3.0, 6.2.3 | MIT |
 | archiver | 7.0.1 | MIT |
 | archiver-utils | 5.0.2 | MIT |
+| asap | 2.0.6 | MIT |
 | asn1 | 0.2.6 | MIT |
 | assertion-error | 2.0.1 | MIT |
 | ast-v8-to-istanbul | 1.0.8 | MIT |
 | async | 3.2.6 | MIT |
 | async-lock | 1.5.0 | MIT |
+| asynckit | 0.4.0 | MIT |
 | b4a | 1.9.1 | Apache-2.0 |
 | balanced-match | 1.0.2, 4.0.4 | MIT |
 | bare-buffer | 3.7.4 | Apache-2.0 |
@@ -227,12 +323,17 @@ None.
 | cliui | 8.0.1 | ISC |
 | color-convert | 2.0.1 | MIT |
 | color-name | 1.1.4 | MIT |
+| combined-stream | 1.0.8 | MIT |
+| component-emitter | 1.3.1 | MIT |
 | compress-commons | 6.0.2 | MIT |
+| cookiejar | 2.1.4 | MIT |
 | core-util-is | 1.0.3 | MIT |
 | cpu-features | 0.0.10 | MIT |
 | crc-32 | 1.2.2 | Apache-2.0 |
 | crc32-stream | 6.0.0 | MIT |
+| delayed-stream | 1.0.0 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
+| dezalgo | 1.0.4 | ISC |
 | docker-compose | 1.5.0 | MIT |
 | docker-modem | 5.0.7 | Apache-2.0 |
 | dockerode | 5.0.1 | Apache-2.0 |
@@ -241,6 +342,7 @@ None.
 | emoji-regex | 8.0.0, 9.2.2 | MIT |
 | end-of-stream | 1.4.5 | MIT |
 | es-module-lexer | 2.3.2 | MIT |
+| es-set-tostringtag | 2.1.0 | MIT |
 | esbuild | 0.18.20, 0.25.12, 0.28.2 | MIT |
 | escalade | 3.2.0 | MIT |
 | estree-walker | 3.0.3 | MIT |
@@ -250,16 +352,18 @@ None.
 | expect-type | 1.4.0 | Apache-2.0 |
 | fast-check | 4.11.0 | MIT |
 | fast-fifo | 1.3.2 | MIT |
+| fast-safe-stringify | 2.1.1 | MIT |
 | foreground-child | 3.3.1 | ISC |
+| form-data | 4.0.6 | MIT |
+| formidable | 3.5.4 | MIT |
 | fs-constants | 1.0.0 | MIT |
-| get-caller-file | 2.0.5 | ISC |
 | get-port | 5.1.1 | MIT |
 | get-tsconfig | 4.14.6 | MIT |
 | glob | 10.5.0 | ISC |
 | graceful-fs | 4.2.12 | BlueOak-1.0.0 |
+| has-tostringtag | 1.0.2 | MIT |
 | ieee754 | 1.2.1 | BSD-3-Clause |
 | ignore | 5.3.2 | MIT |
-| inherits | 2.0.4 | ISC |
 | is-fullwidth-code-point | 3.0.0 | MIT |
 | is-stream | 2.0.1 | MIT |
 | isarray | 1.0.0 | MIT |
@@ -274,6 +378,10 @@ None.
 | lru-cache | 10.4.3 | ISC |
 | magic-string | 1.4.5 | MIT |
 | magicast | 0.5.5 | MIT |
+| methods | 1.1.2 | MIT |
+| mime | 2.6.0 | MIT |
+| mime-db | 1.52.0 | MIT |
+| mime-types | 2.1.35 | MIT |
 | minimatch | 5.1.9, 9.0.9 | ISC |
 | minipass | 7.1.3 | BlueOak-1.0.0 |
 | mkdirp | 3.0.1 | MIT |
@@ -284,7 +392,6 @@ None.
 | node | 26.14.0 | MIT |
 | normalize-path | 3.0.0 | MIT |
 | obug | 3.0.0 | MIT |
-| once | 1.4.0 | ISC |
 | package-json-from-dist | 1.0.1 | BlueOak-1.0.0 |
 | path-scurry | 1.11.1 | BlueOak-1.0.0 |
 | picocolors | 1.1.1 | ISC |
@@ -304,7 +411,6 @@ None.
 | retry | 0.12.0 | MIT |
 | rolldown | 1.3.4 | MIT |
 | safe-buffer | 5.1.2, 5.2.1 | MIT |
-| safer-buffer | 2.1.2 | MIT |
 | signal-exit | 3.0.7, 4.1.0 | ISC |
 | source-map | 0.6.1 | BSD-3-Clause |
 | source-map-js | 1.3.0 | BSD-3-Clause |
@@ -316,6 +422,8 @@ None.
 | string_decoder | 1.1.1, 1.4.0 | MIT |
 | string-width | 4.2.3, 5.1.2 | MIT |
 | strip-ansi | 6.0.1, 7.2.0 | MIT |
+| superagent | 10.4.2 | MIT |
+| supertest | 7.3.2 | MIT |
 | tar-fs | 2.1.6, 3.1.4 | MIT |
 | tar-stream | 2.2.0, 3.3.0 | MIT |
 | teex | 1.0.1 | MIT |
@@ -335,7 +443,6 @@ None.
 | vitest | 5.1.2 | MIT |
 | why-is-node-running | 3.2.1 | MIT |
 | wrap-ansi | 7.0.0, 8.1.0 | MIT |
-| wrappy | 1.0.2 | ISC |
 | y18n | 5.0.8 | ISC |
 | yaml | 2.9.1 | ISC |
 | yargs | 17.7.3 | MIT |

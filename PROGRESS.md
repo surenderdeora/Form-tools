@@ -26,17 +26,17 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P2 API core
 
-- [ ] Express app with the §13 middleware order; problem+json error handler
-- [ ] Logging (pino + redaction), requestId, trust proxy + CF-Connecting-IP
-- [ ] Health: `/healthz`, `/readyz`
-- [ ] Settings service + `GET /v1/public/settings` (safe subset, cached)
-- [ ] `GET /v1/public/presets`
-- [ ] `POST /v1/contact` (honeypot, Turnstile when configured, rate limit)
-- [ ] `POST /v1/csp-report`
-- [ ] Rate limits on Valkey store (CGNAT-aware)
-- [ ] OpenAPI from zod (non-production only)
-- [ ] Graceful shutdown + fatal handlers; HTTP client module (timeouts, retries, circuit breaker)
-- [ ] Integration tests against real Postgres/Valkey
+- [x] Express app with the §13 middleware order; problem+json error handler
+- [x] Logging (pino + redaction), requestId, trust proxy + CF-Connecting-IP
+- [x] Health: `/healthz`, `/readyz`
+- [x] Settings service + `GET /v1/public/settings` (safe subset, cached)
+- [x] `GET /v1/public/presets`
+- [x] `POST /v1/contact` (honeypot, Turnstile when configured, rate limit)
+- [x] `POST /v1/csp-report`
+- [x] Rate limits on Valkey store (CGNAT-aware)
+- [x] OpenAPI from zod (non-production only)
+- [x] Graceful shutdown + fatal handlers; HTTP client module (timeouts, retries, circuit breaker)
+- [x] Integration tests against real Postgres/Valkey — `apps/api/test/api.integration.test.ts` (real process + pinned containers) runs in the CI integration job; not run locally (no Docker). The same entry point runs locally in `test/main.test.ts` (PGlite over the wire protocol, Valkey unreachable)
 
 ## P3 Public shell
 
