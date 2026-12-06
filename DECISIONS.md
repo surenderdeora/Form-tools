@@ -21,7 +21,8 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 | Tests   | @playwright/test                        | 1.65.2                 | Apache-2.0       |                                                            |
 | Tests   | @axe-core/playwright                    | 4.14.1                 | MPL-2.0          | test-only, never bundled                                   |
 | Tests   | @lhci/cli                               | 0.16.1                 | Apache-2.0       |                                                            |
-| Tests   | supertest / autocannon / testcontainers | 7.3.2 / 9.0.0 / 12.2.2 | MIT              |                                                            |
+| Tests   | supertest / autocannon / testcontainers | 7.3.2 / 9.0.0 / 12.2.2 | MIT              | testcontainers: ADR-0024                                   |
+| Tests   | @electric-sql/pglite / pglite-socket    | 0.6.1 / 0.3.1          | Apache-2.0       | PostgreSQL 19.0 in WASM for DB unit tests (ADR-0024)       |
 | Shared  | zod                                     | 4.6.7                  | MIT              | v4 API (`z.url()`, `{ error }`)                            |
 | Shared  | pino                                    | 10.4.0                 | MIT              |                                                            |
 | Web     | next                                    | 16.5.0                 | MIT              | App Router, Turbopack, `proxy.ts`                          |
@@ -184,3 +185,30 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 
 - Date: 2026-12-06 · Status: accepted
 - Decision: workspace packages are named `@formtools/*`. They are private and never published; the public brand comes only from admin Settings (AGENTS.md §1), so the internal scope never appears in the UI.
+
+## ADR-0022 — Local development services on non-default ports
+
+- Date: 2026-12-06 · Status: accepted
+- Context: developer machines often already run PostgreSQL or Redis on the default ports (this workstation runs a PostgreSQL 17 service on 5432). A client that silently reaches the wrong server fails with confusing authentication errors, and must never touch someone else's database.
+- Decision: `infra/compose.dev.yml` publishes Postgres on `127.0.0.1:55432` and Valkey on `127.0.0.1:56379` (loopback only); `pnpm setup:dev` writes matching URLs into `.env` (`DEV_PORTS` in `infra/scripts/lib/dev-env.ts`). Production services publish no ports at all; they are reachable only on the internal Docker network.
+- Consequences: the dev stack never collides with, or connects to, a locally installed database or cache.
+
+## ADR-0023 — License policy in CI, inventory refreshed after merge
+
+- Date: 2026-12-06 · Status: accepted
+- Context: THIRD_PARTY_LICENSES.md must list every dependency, but requiring every dependency-update pull request to regenerate it would leave Renovate PRs permanently red.
+- Decision: `pnpm licenses:policy` runs in CI on every pull request and push. It fails when a production dependency is outside the allowlist; SPDX expressions (`OR`/`AND`/`WITH`) are evaluated and anything unparseable fails closed. Exceptions exist only in a reviewed list keyed by the exact license string, so a license change forces a new review. The `License inventory` workflow regenerates the file on `main` after dependency changes and commits it as `github-actions[bot]`. `pnpm licenses:check` also fails when the committed inventory is stale; it is part of the release checklist.
+- Consequences: a forbidden license cannot merge; the inventory can lag a merge by one workflow run. If branch protection rejects the bot's push, run `pnpm licenses:write` locally and commit the result.
+
+## ADR-0024 — Database tests: PGlite in process, real PostgreSQL in containers
+
+- Date: 2026-12-06 · Status: accepted
+- Context: Docker is not available on the build workstation (owner-only install), yet schema constraints, privileges and migrations must be tested with real PostgreSQL semantics.
+- Decision: `pnpm test` runs migrations, constraint, privilege and schema-contract tests on PGlite 0.6.1 (PostgreSQL 19.0 compiled to WASM, in process) and drives the node-postgres code paths (`runMigrations`, `createDatabase`, the migrate CLI) through pglite-socket. PGlite serves one connection at a time and ignores credentials, so the concurrent-migration (advisory lock) and login-role tests live in `*.integration.test.ts`. That suite starts the exact `postgres` image pinned in `compose.dev.yml` with testcontainers and runs in the CI `integration` job, or locally once Docker is installed. testcontainers' transitive install scripts are denied in `allowBuilds`. `ssh2` and `cpu-features` only build optional native SSH speed-ups that have JavaScript fallbacks (used only for SSH Docker hosts), and the `protobufjs` postinstall only prints version-scheme warnings.
+- Consequences: nearly all database behavior is verified on every machine, including this one; the container suite covers the rest in CI.
+
+## ADR-0025 — CI pipeline and dependency updates
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: GitHub Actions workflow `CI` with three jobs. `verify` runs lint (ESLint + Prettier), typecheck, unit tests with coverage thresholds, build, `i18n:check`, `licenses:policy`, `db:check`, a migration drift check (`db:generate` must not change `packages/db/drizzle`) and `pnpm audit --prod --audit-level high`. `integration` runs the Docker-backed suites. `secrets` runs gitleaks over the full history from a digest-pinned image. Every action is pinned to a full commit SHA with its version in a comment, workflows default to `contents: read`, and checkouts do not persist credentials (except the inventory job, which must push). Later phases add e2e, Lighthouse CI, ZAP and the restore test as their own jobs. Renovate opens grouped PRs before 06:00 IST on Mondays, after a 3-day minimum release age, and keeps exact pins, action SHAs and image digests. Security fixes are not held to the schedule. TypeScript stays `<6.1.0` (ADR-0004) and Node.js stays on the 26 line.
+- Consequences: deploying never depends on CI (AGENTS.md §2), but every push to GitHub runs the same checks as the local `pnpm check`.

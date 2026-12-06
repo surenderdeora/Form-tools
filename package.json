@@ -23,8 +23,16 @@
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "format": "prettier --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "licenses": "node infra/scripts/check-licenses.mjs",
-    "i18n:check": "turbo run i18n:check"
+    "licenses:policy": "pnpm --filter @formtools/infra licenses:policy",
+    "licenses:check": "pnpm --filter @formtools/infra licenses:check",
+    "licenses:write": "pnpm --filter @formtools/infra licenses:write",
+    "i18n:check": "turbo run i18n:check",
+    "setup:dev": "pnpm --filter @formtools/infra setup:dev",
+    "services:up": "docker compose --env-file .env -f infra/compose.dev.yml up --detach --wait",
+    "services:down": "docker compose --env-file .env -f infra/compose.dev.yml down",
+    "db:check": "pnpm --filter @formtools/db db:check",
+    "db:generate": "pnpm --filter @formtools/db db:generate",
+    "db:migrate": "pnpm --filter @formtools/db db:migrate"
   },
   "devDependencies": {
     "prettier": "catalog:",

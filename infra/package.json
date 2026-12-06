@@ -1,0 +1,29 @@
+{
+  "name": "@formtools/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "setup:dev": "tsx scripts/setup.ts dev",
+    "licenses:policy": "tsx scripts/check-licenses.ts --policy",
+    "licenses:check": "tsx scripts/check-licenses.ts --check",
+    "licenses:write": "tsx scripts/check-licenses.ts --write"
+  },
+  "dependencies": {
+    "@formtools/config": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "fast-check": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

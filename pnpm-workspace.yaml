@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - infra
 
 # Exact versions only (AGENTS.md §0.5). New dependencies are added without a range prefix.
 savePrefix: ''
@@ -21,20 +22,32 @@ minimumReleaseAgeStrict: true
 strictDepBuilds: true
 allowBuilds:
   esbuild: true
+  # Denied (test-only, via testcontainers): optional native SSH speed-ups with pure-JS
+  # fallbacks, and a postinstall version check. Nothing needs them.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
 
 # Single source of truth for dependency versions (referenced as "catalog:" in package.json files).
 catalog:
+  '@electric-sql/pglite': 0.6.1
+  '@electric-sql/pglite-socket': 0.3.1
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/js': 10.0.1
   '@types/node': 26.6.11
+  '@types/pg': 8.23.1
   '@vitest/coverage-v8': 5.1.2
+  drizzle-kit: 0.31.11
+  drizzle-orm: 0.45.4
   esbuild: 0.28.2
   eslint: 10.16.0
   eslint-config-prettier: 10.1.9
   fast-check: 4.11.0
   globals: 17.15.0
+  pg: 8.23.1
   pino: 10.4.0
   prettier: 3.10.2
+  testcontainers: 12.2.2
   tsx: 4.23.15
   turbo: 2.11.13
   typescript: 6.0.3

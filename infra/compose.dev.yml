@@ -1,0 +1,52 @@
+# Local development services: PostgreSQL and Valkey (AGENTS.md §2).
+#   Start: pnpm services:up      Stop: pnpm services:down
+# Passwords come from the repository-root .env written by `pnpm setup:dev` (never committed).
+# Ports are bound to 127.0.0.1 only. Images are pinned by digest (Renovate proposes updates).
+name: formtools-dev
+
+services:
+  postgres:
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    environment:
+      POSTGRES_DB: formtools
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm setup:dev first}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      # Read by postgres/init/10-roles.sh on the first start only.
+      POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?run pnpm setup:dev first}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?run pnpm setup:dev first}
+    ports:
+      # Non-standard host port: never clashes with a locally installed PostgreSQL (ADR-0022).
+      - 127.0.0.1:55432:5432
+    volumes:
+      # PostgreSQL 18+ images keep PGDATA under /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready --username=postgres --dbname=formtools]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  valkey:
+    image: valkey/valkey:9.2.1-trixie@sha256:1b0f8bddc9e92cfb06880738844dcfab84133c7b6a4825f5379cfcd7b8d53c70
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?run pnpm setup:dev first}
+    # noeviction is required by BullMQ (ADR-0011); append-only persistence keeps queued jobs.
+    command:
+      - sh
+      - -c
+      - exec valkey-server --requirepass "$$VALKEY_PASSWORD" --maxmemory-policy noeviction --appendonly yes
+    ports:
+      - 127.0.0.1:56379:6379
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: [CMD-SHELL, valkey-cli --no-auth-warning -a "$$VALKEY_PASSWORD" ping | grep -q PONG]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
+  valkey-data:

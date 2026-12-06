@@ -29,6 +29,7 @@ infra/secrets/
 age-key.txt
 
 # local data
+.data/
 infra/data/
 *.log
 .DS_Store

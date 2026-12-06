@@ -1,6 +1,9 @@
 # AGENTS.md is the verbatim master prompt and must never be reformatted.
 AGENTS.md
 
+# Generated files (their generators own the format).
+THIRD_PARTY_LICENSES.md
+
 pnpm-lock.yaml
 node_modules/
 dist/
