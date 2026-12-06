@@ -11,8 +11,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // The CLI runs in a child process (tested behaviourally in migrate.test.ts).
-      exclude: ['src/**/*.test.ts', 'src/test-helpers.ts', 'src/cli/**'],
+      // The CLI runs in a child process (tested behaviourally in migrate.test.ts). The test
+      // helpers are test infrastructure; the Docker-backed ones run in the integration suites.
+      exclude: ['src/**/*.test.ts', 'src/test-helpers.ts', 'src/test-containers.ts', 'src/cli/**'],
       thresholds: { lines: 90, functions: 90, statements: 90, branches: 85 },
     },
   },

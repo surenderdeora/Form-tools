@@ -2,42 +2,27 @@
  * Real PostgreSQL 19 (the pinned image from infra/compose.dev.yml) with the real role init
  * script. Requires Docker: `pnpm test:integration` (runs in CI).
  */
-import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
-import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DATABASE_ROLES } from '@formtools/config/env';
 import { SETTINGS_KEYS } from '@formtools/shared/schemas/settings';
 import { createDatabase } from './client';
 import { MIGRATIONS_FOLDER, runMigrations } from './migrate';
 import { settings } from './schema/index';
 import { seedDefaults } from './seed';
+import { startPostgres, type PostgresService } from './test-containers';
 
-const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+let postgres: PostgresService | undefined;
 
-/** The image reference (tag@digest) used by a service in infra/compose.dev.yml. */
-function composeImage(service: string): string {
-  const lines = readFileSync(join(REPO_ROOT, 'infra', 'compose.dev.yml'), 'utf8').split(/\r?\n/);
-  const start = lines.findIndex((line) => line === `  ${service}:`);
-  const image = lines.slice(start + 1).find((line) => line.trimStart().startsWith('image:'));
-  if (start < 0 || image === undefined) throw new Error(`no image for service ${service}`);
-  return image.trim().slice('image:'.length).trim();
+function service(): PostgresService {
+  if (postgres === undefined) throw new Error('PostgreSQL container did not start');
+  return postgres;
 }
 
-const password = (): string => randomBytes(24).toString('hex');
-const passwords = { superuser: password(), migrator: password(), app: password() };
-
-let container: StartedTestContainer | undefined;
-
-function url(user: string, secret: string): string {
-  if (container === undefined) throw new Error('PostgreSQL container did not start');
-  return `postgres://${user}:${secret}@${container.getHost()}:${String(container.getMappedPort(5432))}/formtools`;
-}
-
-async function connectAs(user: string, secret: string): Promise<Client> {
-  const client = new Client({ connectionString: url(user, secret) });
+async function connect(url: string): Promise<Client> {
+  const client = new Client({ connectionString: url });
   await client.connect();
   return client;
 }
@@ -52,44 +37,25 @@ async function errorOf(client: Client, statement: string): Promise<string> {
 }
 
 beforeAll(async () => {
-  container = await new GenericContainer(composeImage('postgres'))
-    .withEnvironment({
-      POSTGRES_DB: 'formtools',
-      POSTGRES_USER: 'postgres',
-      POSTGRES_PASSWORD: passwords.superuser,
-      POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256',
-      POSTGRES_MIGRATOR_PASSWORD: passwords.migrator,
-      POSTGRES_APP_PASSWORD: passwords.app,
-    })
-    .withCopyFilesToContainer([
-      {
-        source: join(REPO_ROOT, 'infra', 'postgres', 'init', '10-roles.sh'),
-        target: '/docker-entrypoint-initdb.d/10-roles.sh',
-        mode: 0o755,
-      },
-    ])
-    .withExposedPorts(5432)
-    // The image starts a temporary server for init scripts, then the real one.
-    .withWaitStrategy(Wait.forLogMessage(/database system is ready to accept connections/, 2))
-    .withStartupTimeout(180_000)
-    .start();
+  postgres = await startPostgres();
 });
 
 afterAll(async () => {
-  await container?.stop();
+  await postgres?.container.stop();
 });
 
 describe('migrations on PostgreSQL 19', () => {
   it('two concurrent deploys apply each migration exactly once', async () => {
-    const migrator = url('formtools_migrator', passwords.migrator);
-    await Promise.all([
-      runMigrations({ url: migrator, appRole: 'formtools_app', afterMigrate: seedDefaults }),
-      runMigrations({ url: migrator, appRole: 'formtools_app', afterMigrate: seedDefaults }),
-    ]);
+    const options = {
+      url: service().migratorUrl,
+      appRole: DATABASE_ROLES.app,
+      afterMigrate: seedDefaults,
+    };
+    await Promise.all([runMigrations(options), runMigrations(options)]);
     const journal = JSON.parse(
       readFileSync(join(MIGRATIONS_FOLDER, 'meta', '_journal.json'), 'utf8'),
     ) as { entries: unknown[] };
-    const owner = await connectAs('formtools_migrator', passwords.migrator);
+    const owner = await connect(service().migratorUrl);
     const applied = await owner.query<{ count: number }>(
       'select count(*)::int as count from drizzle.__drizzle_migrations',
     );
@@ -101,7 +67,7 @@ describe('migrations on PostgreSQL 19', () => {
 describe('application role on PostgreSQL 19', () => {
   it('reads and writes through the connection factory', async () => {
     const handle = createDatabase({
-      url: url('formtools_app', passwords.app),
+      url: service().appUrl,
       applicationName: 'integration-test',
     });
     await handle.ping();
@@ -111,7 +77,7 @@ describe('application role on PostgreSQL 19', () => {
   });
 
   it('has DML only: no DDL, no history rewrites, no migration bookkeeping', async () => {
-    const app = await connectAs('formtools_app', passwords.app);
+    const app = await connect(service().appUrl);
     expect(
       await errorOf(app, `insert into audit_log (action, target_type) values ('test.run', 'test')`),
     ).toBe('ok');
@@ -126,7 +92,7 @@ describe('application role on PostgreSQL 19', () => {
   });
 
   it('cannot log in without the right password', async () => {
-    await expect(connectAs('formtools_app', 'wrong-password')).rejects.toThrow(
+    await expect(connect(service().url(DATABASE_ROLES.app, 'wrong-password'))).rejects.toThrow(
       /password authentication failed/,
     );
   });

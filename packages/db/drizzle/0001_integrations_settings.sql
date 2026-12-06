@@ -1,0 +1,2 @@
+ALTER TABLE "settings" DROP CONSTRAINT "settings_key_check";--> statement-breakpoint
+ALTER TABLE "settings" ADD CONSTRAINT "settings_key_check" CHECK ("settings"."key" in ('branding', 'legal', 'ads', 'analytics', 'seo', 'general', 'limits', 'integrations'));
