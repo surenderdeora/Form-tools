@@ -1,0 +1,50 @@
+{
+  "name": "@formtools/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./result": "./src/result.ts",
+    "./errors": "./src/errors.ts",
+    "./problem": "./src/problem.ts",
+    "./constants": "./src/constants.ts",
+    "./units": "./src/units.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./i18n/messages/en.json": "./src/i18n/messages/en.json",
+    "./i18n/messages/hi.json": "./src/i18n/messages/hi.json",
+    "./routes": "./src/routes.ts",
+    "./events": "./src/events.ts",
+    "./ads": "./src/ads.ts",
+    "./tools": "./src/tools/index.ts",
+    "./cache-keys": "./src/cache-keys.ts",
+    "./feature-flags": "./src/feature-flags.ts",
+    "./dates": "./src/dates.ts",
+    "./http": "./src/http.ts",
+    "./seo": "./src/seo.ts",
+    "./sources": "./src/sources.ts",
+    "./schemas/*": "./src/schemas/*.ts",
+    "./server/logger": "./src/server/logger.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "i18n:check": "tsx src/i18n/check.ts"
+  },
+  "dependencies": {
+    "pino": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@formtools/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "fast-check": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

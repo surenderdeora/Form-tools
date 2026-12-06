@@ -1,0 +1,148 @@
+# PROGRESS
+
+Source of truth for build status. Legend: `[x]` done and verified · `[ ]` not done · `[!]` blocked by an owner-only step (see notes; everything else continues).
+
+If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then continue from the first unchecked item.
+
+## P0 Recon
+
+- [x] Verify toolchain (Node 26, pnpm, git, Docker) and record findings (Docker missing → see Notes)
+- [x] Resolve latest stable versions (`npm view <pkg> dist-tags`) for every dependency (table in DECISIONS.md)
+- [x] Read migration notes: Next.js 16 (`proxy.ts`), Express 5, Drizzle 0.45, Tailwind CSS v4, next-intl
+- [x] Write DECISIONS.md (ADRs for stack, versions, deviations)
+
+## P1 Foundation
+
+- [x] Monorepo: pnpm workspace, Turborepo, root scripts, `.nvmrc`, `engines`, lifecycle-script allowlist, exact pins
+- [x] packages/config: tsconfig / ESLint / Prettier presets
+- [ ] packages/config: zod env schemas per app + `.env.example` (schemas done; `.env.example` pending)
+- [x] packages/shared: errors (ERROR_CODES, AppError, Result), routes, events, ads, constants, cache keys, feature flags, dates
+- [x] packages/shared: i18n message catalogs (en, hi) + missing-key check
+- [x] packages/shared: tool registry types + registry
+- [ ] packages/db: Drizzle schema, generated SQL migrations, seed, client factory
+- [ ] infra/compose.dev.yml (Postgres, Valkey)
+- [ ] CI workflow (GitHub Actions)
+- [ ] DoD: lint, typecheck, test, build green on a clean clone
+
+## P2 API core
+
+- [ ] Express app with the §13 middleware order; problem+json error handler
+- [ ] Logging (pino + redaction), requestId, trust proxy + CF-Connecting-IP
+- [ ] Health: `/healthz`, `/readyz`
+- [ ] Settings service + `GET /v1/public/settings` (safe subset, cached)
+- [ ] `GET /v1/public/presets`
+- [ ] `POST /v1/contact` (honeypot, Turnstile when configured, rate limit)
+- [ ] `POST /v1/csp-report`
+- [ ] Rate limits on Valkey store (CGNAT-aware)
+- [ ] OpenAPI from zod (non-production only)
+- [ ] Graceful shutdown + fatal handlers; HTTP client module (timeouts, retries, circuit breaker)
+- [ ] Integration tests against real Postgres/Valkey
+
+## P3 Public shell
+
+- [ ] Design tokens, themes (no-flash), fonts (Latin + Devanagari)
+- [ ] Layout: header, mega-menu, mobile bottom sheet, breadcrumbs, footer, toasts, offline banner
+- [ ] Command palette (Ctrl/Cmd+K) with Hinglish synonyms
+- [ ] i18n routing (en default unprefixed, hi), language switcher, language suggestion banner
+- [ ] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo)
+- [ ] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies)
+- [ ] System pages: 404 (logged), error, search (noindex), offline, maintenance (503)
+- [ ] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt
+- [ ] DoD: Lighthouse budgets on home; axe 0 violations
+
+## P4 Tool engine
+
+- [ ] Image decode/encode core, magic-byte detection, EXIF orientation + stripping
+- [ ] Target-size JPEG search (quality binary search, scaling, padding, verdict)
+- [ ] DPI writers/readers (JFIF APP0, PNG pHYs)
+- [ ] PNG quantization targets (UPNG.js), WebP feature detection
+- [ ] Signature cleanup (Otsu, whitening, auto-trim)
+- [ ] Name/date strip rendering
+- [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
+- [ ] Calculators: age, CGPA→percentage
+- [ ] Web Worker entrypoints (comlink), cancellation
+- [ ] Binary fixtures + unit tests + fast-check property tests; ≥ 90% line coverage
+
+## P5 Tools and content
+
+- [ ] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP)
+- [ ] All v1 image tools
+- [ ] All v1 PDF tools
+- [ ] Calculators
+- [ ] Preset pages (≤ 25)
+- [ ] Exam/passport preset system (DRAFT → VERIFIED → PUBLISHED → ARCHIVED); seed only verified presets
+- [ ] Guides (≤ 6) EN + HI
+- [ ] E2E: 3 browsers × mobile/desktop, upload → process → download → assert output
+
+## P6 Ads
+
+- [ ] Slot registry + AdSlot component (label, reservation, lazy load, collapse)
+- [ ] Eligibility + placement guards; AdSense script loading rules; publisher meta
+- [ ] ads.txt from Settings
+- [ ] Readiness checklist
+- [ ] Playwright geometry tests (distances, density, ineligible pages, CLS)
+
+## P7 Analytics
+
+- [ ] Tracker (< 3 KB gz), events, pings, vitals, errors
+- [ ] Ingest: validation, bot filter, CGNAT-aware limits, enrichment, Valkey stream
+- [ ] Worker batch insert, partitions, rollups, retention, salt rotation
+- [ ] Live presence + admin SSE
+- [ ] Load test (`/e` 500 req/s) + privacy test (no PII persisted)
+
+## P8 Admin
+
+- [ ] Admin route group + secret prefix rewrite in `proxy.ts`
+- [ ] Setup wizard (SETUP_TOKEN), auth (argon2id), TOTP 2FA, recovery codes, sessions, CSRF, lockout
+- [ ] RBAC + audit log
+- [ ] Sections 1–13
+- [ ] Report filter bar, saved views, CSV export
+- [ ] Media uploads (sharp re-encode, content-hash names)
+- [ ] Revalidation pipeline (HMAC) + optional Cloudflare purge
+- [ ] E2E: login / 2FA / lockout; settings → public site update
+
+## P9 Integrations
+
+- [ ] AdSense Management API v2 (read-only) + CSV import
+- [ ] Search Console API
+- [ ] IndexNow
+- [ ] Turnstile
+- [ ] Email / Telegram alerts
+- [ ] Cloudflare purge
+- [ ] In-admin "Connect" guides
+
+## P10 Security hardening
+
+- [ ] Headers + CSP split (static public / nonce admin)
+- [ ] CSRF, rate limits review, secret encryption (AES-256-GCM, rotation)
+- [ ] Container hardening
+- [ ] ZAP baseline 0 high; `pnpm audit --prod` 0 high/critical; gitleaks clean
+- [ ] docs/SECURITY.md
+
+## P11 Performance + accessibility
+
+- [ ] Bundle analysis; initial JS ≤ 120 KB gz on tool pages
+- [ ] Lighthouse CI green (home + 5 key tools)
+- [ ] axe 0 violations on every template
+- [ ] PWA (manifest, service worker for static assets/engine chunks only, offline page)
+
+## P12 Production kit
+
+- [ ] Multi-stage Dockerfiles (web standalone, api, worker)
+- [ ] compose.prod.yml (web, api, worker, postgres, valkey, caddy, cloudflared, backup scheduler)
+- [ ] Caddyfile
+- [ ] Scripts: bootstrap-server.sh, setup.ts, cloudflare-setup.ts, deploy.sh, rollback.sh, warmup.ts, backup.sh, restore.sh
+- [ ] Optional GitHub Actions deploy
+- [ ] docs/DEPLOY.md + docs/RUNBOOK.md (simple English + Hindi)
+
+## P13 Final verification
+
+- [ ] Fresh clone → setup → prod compose up locally
+- [ ] Smoke + e2e against production build
+- [ ] Backup/restore rehearsal; deploy/rollback rehearsal
+- [ ] §18 release checklist all ✓
+- [ ] docs/HANDOFF.md
+
+## Notes / blockers
+
+- [!] Docker is not installed on the build workstation (WSL 2 is also missing). Docker-based checks — `pnpm test:integration`, the ZAP baseline scan, compose rehearsals and the restore test — cannot run locally until the owner installs Docker Desktop (one step: install Docker Desktop for Windows with the WSL 2 backend, then restart). CI runs them once the repo is pushed. These checks are reported as "not run", never as passing.

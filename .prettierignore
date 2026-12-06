@@ -1,0 +1,16 @@
+# AGENTS.md is the verbatim master prompt and must never be reformatted.
+AGENTS.md
+
+pnpm-lock.yaml
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+.vitest/
+playwright-report/
+test-results/
+.lighthouseci/
+**/drizzle/meta/
+**/*.d.json.ts
+**/fixtures/

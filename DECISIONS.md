@@ -1,0 +1,186 @@
+# DECISIONS (ADR log)
+
+Architecture decision records for this repository. Each entry states the context, the decision and its consequences. A decision changes only through a new ADR that supersedes the old one. Versions were verified against the npm registry / official images on the date shown.
+
+## Version table (verified 2026-12-06)
+
+Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge`), never `rc`/`beta`/`canary`/`next` tags. Packages added in later phases are verified with `npm view <pkg> dist-tags` at install time and appended here.
+
+| Area    | Package / image                         | Version                | License          | Notes                                                      |
+| ------- | --------------------------------------- | ---------------------- | ---------------- | ---------------------------------------------------------- |
+| Runtime | Node.js                                 | 26.14.0                | MIT              | Active LTS; downloaded by pnpm (ADR-0002)                  |
+| Tooling | pnpm                                    | 12.26.0                | MIT              | `packageManager` field                                     |
+| Tooling | turbo                                   | 2.11.13                | MIT              | 2.11.14 was < 24 h old when pinned                         |
+| Tooling | typescript                              | 6.0.3                  | Apache-2.0       | ADR-0004                                                   |
+| Tooling | eslint / @eslint/js                     | 10.16.0 / 10.0.1       | MIT              | ADR-0005                                                   |
+| Tooling | typescript-eslint                       | 8.74.0                 | MIT              | supports TS < 6.1                                          |
+| Tooling | prettier                                | 3.10.2                 | MIT              |                                                            |
+| Tooling | tsx / esbuild                           | 4.23.15 / 0.28.2       | MIT              | scripts / server bundles                                   |
+| Tests   | vitest / @vitest/coverage-v8 / vite     | 5.1.2 / 5.1.2 / 8.4.1  | MIT              | vite is an explicit peer                                   |
+| Tests   | fast-check                              | 4.11.0                 | MIT              | property tests                                             |
+| Tests   | @playwright/test                        | 1.65.2                 | Apache-2.0       |                                                            |
+| Tests   | @axe-core/playwright                    | 4.14.1                 | MPL-2.0          | test-only, never bundled                                   |
+| Tests   | @lhci/cli                               | 0.16.1                 | Apache-2.0       |                                                            |
+| Tests   | supertest / autocannon / testcontainers | 7.3.2 / 9.0.0 / 12.2.2 | MIT              |                                                            |
+| Shared  | zod                                     | 4.6.7                  | MIT              | v4 API (`z.url()`, `{ error }`)                            |
+| Shared  | pino                                    | 10.4.0                 | MIT              |                                                            |
+| Web     | next                                    | 16.5.0                 | MIT              | App Router, Turbopack, `proxy.ts`                          |
+| Web     | react / react-dom                       | 19.3.1                 | MIT              |                                                            |
+| Web     | next-intl                               | 4.16.3                 | MIT              | ADR-0008                                                   |
+| Web     | tailwindcss / @tailwindcss/postcss      | 4.3.5                  | MIT              | CSS-first config                                           |
+| Web     | radix-ui                                | 1.8.2                  | MIT              | shadcn/ui primitives                                       |
+| Web     | lucide-react                            | 1.88.0                 | ISC              |                                                            |
+| Web     | web-vitals                              | 6.2.3                  | Apache-2.0       |                                                            |
+| Engine  | pdf-lib                                 | 1.17.1                 | MIT              |                                                            |
+| Engine  | pdfjs-dist                              | 6.5.438                | Apache-2.0       | legacy build (ADR-0012)                                    |
+| Engine  | upng-js                                 | 2.1.0                  | MIT              | PNG quantization                                           |
+| Engine  | fflate                                  | 0.8.3                  | MIT              | ZIP                                                        |
+| Engine  | comlink                                 | 4.4.2                  | Apache-2.0       | worker RPC                                                 |
+| Engine  | date-fns                                | 4.4.0                  | MIT              |                                                            |
+| API     | express / @types/express                | 5.3.0 / 5.0.6          | MIT              |                                                            |
+| API     | helmet / cors                           | 8.3.0 / 2.8.6          | MIT              |                                                            |
+| API     | express-rate-limit / rate-limit-redis   | 8.7.5 / 6.0.2          | MIT              |                                                            |
+| API     | pino-http                               | 11.0.0                 | MIT              |                                                            |
+| API     | argon2                                  | 0.45.2                 | MIT              | argon2id                                                   |
+| API     | otplib                                  | 13.6.0                 | MIT              | TOTP                                                       |
+| API     | bowser / isbot                          | 2.15.1 / 5.2.5         | MIT / Unlicense  |                                                            |
+| API     | sharp                                   | 0.35.6                 | Apache-2.0       | bundles libvips (LGPL-3.0, unmodified, dynamically linked) |
+| API     | file-type                               | 22.3.0                 | MIT              | magic bytes                                                |
+| API     | nodemailer                              | 10.6.3                 | MIT-0            | optional alerts                                            |
+| Jobs    | bullmq / ioredis                        | 6.7.12 / 6.1.1         | MIT              | ADR-0011                                                   |
+| Data    | drizzle-orm / drizzle-kit               | 0.45.4 / 0.31.11       | Apache-2.0 / MIT | ADR-0010                                                   |
+| Data    | pg / @types/pg                          | 8.23.1                 | MIT              | node-postgres                                              |
+| Image   | postgres (official)                     | 19.0                   | PostgreSQL       | pinned by digest                                           |
+| Image   | valkey (official)                       | 9.2.1                  | BSD-3-Clause     | pinned by digest                                           |
+
+---
+
+## ADR-0001 — Source-of-truth files and commit workflow
+
+- Date: 2026-12-06 · Status: accepted
+- Context: The build runs autonomously across many sessions; the owner deploys later and is non-technical.
+- Decision: `AGENTS.md` (verbatim brief), `PROGRESS.md` (checklist) and this file are authoritative. Work is committed on the local `main` branch in Conventional Commits after every completed task; the owner pushes to GitHub when ready (CI then runs). Git identity is configured repo-locally only.
+- Consequences: Any session can resume from the first unchecked item. No remote is assumed during the build.
+
+## ADR-0002 — Node.js 26 provisioned by pnpm
+
+- Date: 2026-12-06 · Status: accepted
+- Context: The workstation has Node.js 24 installed system-wide; installing system software is an owner-only step, and the stack requires Node 26.
+- Decision: `package.json` declares `engines.node: ">=26 <27"` and `devEngines.runtime: { name: "node", version: "26.14.0", onFail: "download" }`; pnpm downloads and uses Node 26.14.0 for every script. `.nvmrc` holds the same version for nvm/fnm users and Docker images.
+- Consequences: `pnpm <script>` always runs on 26.14.0. Running `npm` inside the repo fails the devEngines check, so one-off `npm view` lookups run outside the repo. Docker images pin the same Node version.
+
+## ADR-0003 — Dependency install policy (supply chain)
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: all versions live once in the pnpm `catalog:`; `savePrefix: ''` (exact pins); lockfile committed; `minimumReleaseAge: 1440` with `minimumReleaseAgeStrict: true` (never install a release younger than 24 h — pick the previous one instead of exempting); `strictDepBuilds: true` with an explicit `allowBuilds` list for lifecycle scripts; `engineStrict` and `strictPeerDependencies`.
+- Consequences: a freshly published compromised version cannot enter the lockfile on day one; every native build script is reviewed before it is allowed. Renovate (weekly, grouped) proposes updates.
+
+## ADR-0004 — TypeScript 6.0.x instead of 7.x
+
+- Date: 2026-12-06 · Status: accepted
+- Context: TypeScript 7 (native compiler) is published, but typescript-eslint 8.74 supports `<6.1.0` and needs the classic compiler API, which TS 7 does not provide.
+- Decision: pin TypeScript 6.0.3. Every tsconfig sets the strict flags required by AGENTS.md §0.5 and lists `types` explicitly (TS 6 defaults `types` to `[]`).
+- Consequences: revisit when typescript-eslint and Next.js type checking support TS 7.
+
+## ADR-0005 — ESLint 10 flat config and plugin set
+
+- Date: 2026-12-06 · Status: accepted
+- Context: ESLint 9 is deprecated upstream. `eslint-config-next` bundles `eslint-plugin-react`, `eslint-plugin-import` and `eslint-plugin-jsx-a11y`, which do not declare ESLint 10 support.
+- Decision: ESLint 10.16.0 with one shared preset (`packages/config/eslint`): typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, eslint-comments (every disable needs a description), bans on `any`, ts-comments, non-null assertions, TODO/FIXME comments and `console`. The web app adds `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `@eslint-react/eslint-plugin` and `eslint-plugin-jsx-a11y-x` (ESLint 10-compatible equivalents), verified when the web app is created.
+- Consequences: same rule coverage as `eslint-config-next` without unsupported peer ranges.
+
+## ADR-0006 — Internal packages ship TypeScript source
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: `@formtools/*` workspace packages export `.ts` source (no per-package build). Next.js compiles them via `transpilePackages`; the API and worker are bundled with esbuild into single files for their Docker images; scripts run with `tsx`.
+- Consequences: no stale `dist/` folders, instant cross-package type checking. Every package is type-checked and tested on its own.
+
+## ADR-0007 — Next.js 16 rendering model
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: App Router with classic static generation + ISR (`cacheComponents` stays off). `proxy.ts` (Node.js runtime) rewrites the secret admin prefix to an internal route group, returns 404 for direct internal access, and sets the nonce-based CSP for admin/setup only. Public pages never read cookies or headers, so they stay static and CDN-cacheable. On-demand revalidation goes through an HMAC-signed internal route handler.
+- Consequences: public HTML is cacheable at Cloudflare; the admin is dynamic (nonce CSP forces dynamic rendering, ADR-0016).
+
+## ADR-0008 — Internationalization with next-intl
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: next-intl 4.16.3 with `localePrefix: 'as-needed'` (English unprefixed, Hindi under `/hi`), `localeDetection: false` (no locale/IP auto-redirects, AGENTS.md §8), `localeCookie: false` (no cookies on public pages), `alternateLinks: false` (hreflang comes from page metadata and the sitemap, one source). Static rendering via `setRequestLocale` + `generateStaticParams`. Message catalogs live in `packages/shared/src/i18n/messages`, and `i18n:check` fails CI on missing keys or mismatched ICU placeholders.
+- Consequences: adding a locale needs only catalogs and content files plus one entry in `LOCALES`.
+
+## ADR-0009 — Web ↔ API data boundary
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: the web app never connects to Postgres or Valkey. It reads settings, content overrides, presets and redirects from the API's public endpoints with the shared HTTP client. Docker builds have no API, so build output uses neutral defaults; the post-deploy `warmup.ts` revalidates every page so real branding appears immediately. A failed fetch during ISR regeneration throws, so Next.js keeps serving the last good page instead of caching a degraded one.
+- Consequences: one security boundary for data; public pages and tools keep working when the API, DB or Valkey is down.
+
+## ADR-0010 — PostgreSQL 19 with Drizzle ORM 0.45
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: official `postgres:19.0` image pinned by digest; Drizzle ORM 0.45.4 + drizzle-kit 0.31.11 + node-postgres. SQL migrations are generated with drizzle-kit and committed; production runs `migrate` only (never `push`). The monthly-partitioned `events` table and its BRIN/btree indexes are created in a hand-written custom migration because drizzle-kit does not model declarative partitioning; its Drizzle table definition is used for typed queries only and is kept out of drizzle-kit's schema input. Two roles: a migrator (DDL owner) and an app role with DML only.
+- Consequences: schema drift is caught by `drizzle-kit check`; partitions are created ahead of time and expired by scheduled jobs.
+
+## ADR-0011 — Valkey with BullMQ
+
+- Date: 2026-12-06 · Status: accepted (compatibility to be confirmed by integration tests)
+- Decision: Valkey 9.2.1 (BSD) for cache, rate limits, analytics stream, live presence and BullMQ 6.7.12 queues via ioredis 6.1.1. Valkey runs with `maxmemory-policy noeviction` (required by BullMQ), a password, and only on the internal Docker network. Workers use `maxRetriesPerRequest: null`; recurring jobs use `upsertJobScheduler`.
+- Consequences: if the BullMQ integration suite fails on Valkey, switch to the last BSD-licensed Redis line through a superseding ADR.
+
+## ADR-0012 — Browser engine libraries
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: Canvas/OffscreenCanvas in Web Workers (comlink RPC); pdf-lib for writing PDFs; pdfjs-dist (legacy build, wider browser support) for rendering, loaded only on PDF tools; UPNG.js for PNG quantization; fflate for ZIP; date-fns for calculators. Each engine chunk loads on first interaction or idle. If pdf.js cannot run in a browser, raster modes report `PDF_RENDERER_UNSUPPORTED` and lossless mode still works.
+- Consequences: all engine code is permissively licensed and stays out of the initial bundle.
+
+## ADR-0013 — HEIC: native decoding only
+
+- Date: 2026-12-06 · Status: accepted
+- Context: available JavaScript/WASM HEIC decoders bundle libheif/libde265 (LGPL-3.0), which AGENTS.md §0.5 forbids in browser bundles.
+- Decision: decode HEIC only where the browser supports it natively (e.g., Safari). Elsewhere the tool shows `HEIC_UNSUPPORTED` with clear steps to get a JPG (camera "Most Compatible" setting, or sharing the photo as JPG).
+- Consequences: no license risk; some Android/desktop users need one extra step.
+
+## ADR-0014 — Testing stack and Docker-dependent suites
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: Vitest (+ coverage v8, fast-check) for unit tests run by `pnpm test`; integration tests against real Postgres/Valkey run with `pnpm test:integration` (Docker required), Playwright e2e with `pnpm test:e2e`. CI runs all of them.
+- Consequences: on a machine without Docker, unit tests, lint, typecheck and build still run; Docker-based checks are reported as not run (never faked).
+
+## ADR-0015 — Analytics pipeline and privacy
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: the tracker posts batches to same-origin `POST /e`; the API validates, filters bots, enriches and appends to a Valkey stream; the worker batch-inserts every ≤ 2 s. `visitorHash = sha256(dailySalt ‖ ip ‖ userAgent)`, salts rotate daily and are deleted after 48 h; raw IPs, file names and file contents are never stored. Live presence uses Valkey sorted sets only. Any analytics failure is swallowed; the site never fails because of analytics.
+- Consequences: cookieless by default; the optional persistent anonymous ID is disabled for EEA/UK/CH visitors and when GPC is set.
+
+## ADR-0016 — CSP split (public static vs admin nonce)
+
+- Date: 2026-12-06 · Status: accepted (mandated by AGENTS.md §14)
+- Decision: public pages enforce a non-nonce baseline (`object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`) plus a strict Report-Only policy reporting to `/v1/csp-report`; admin and setup enforce a strict nonce + `strict-dynamic` CSP from `proxy.ts`.
+- Consequences: public pages remain static and cacheable with AdSense; the admin gets the strongest policy.
+
+## ADR-0017 — Traffic sources: the most specific host pattern wins
+
+- Date: 2026-12-06 · Status: accepted
+- Context: default rules overlap (`google.*` is search, `mail.google.com` is email, `gemini.google.com` is an AI assistant), and admins can reorder rules.
+- Decision: when several host patterns match a referrer, the pattern with the most fixed labels wins (exact beats `label.*` wildcards); ties keep rule order. UTM parameters are checked before referrers.
+- Consequences: classification does not depend on rule order for overlapping hosts.
+
+## ADR-0018 — Text lengths are measured in grapheme clusters
+
+- Date: 2026-12-06 · Status: accepted
+- Context: Devanagari vowel signs are separate code points, so `.length` overcounts Hindi copy (e.g., "हिंदी" is 5 code points but 2 user-perceived characters).
+- Decision: SEO title/description limits and visible headline limits are measured with `Intl.Segmenter` grapheme clusters (`graphemeLength` in `@formtools/shared/seo`); raw-length caps remain only as abuse bounds.
+- Consequences: English and Hindi copy follow the same visible limits.
+
+## ADR-0019 — OpenAPI from zod 4 JSON Schema
+
+- Date: 2026-12-06 · Status: accepted (confirmed when P2 implements it)
+- Decision: build the OpenAPI 3.1 document from the shared zod schemas with zod 4's native JSON Schema output (draft 2020-12, which OpenAPI 3.1 uses), avoiding an extra dependency. Served only outside production.
+
+## ADR-0020 — One outbound HTTP client
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: all outbound calls (Google APIs, IndexNow, Cloudflare, internal web↔API) go through `@formtools/shared/http` on global `fetch`: per-request timeouts, retries with full-jitter backoff for idempotent requests only, Retry-After support, a circuit breaker, `redirect: 'error'`, typed AppErrors. URLs come only from code or owner settings, never from visitors.
+
+## ADR-0021 — Package scope `@formtools`
+
+- Date: 2026-12-06 · Status: accepted
+- Decision: workspace packages are named `@formtools/*`. They are private and never published; the public brand comes only from admin Settings (AGENTS.md §1), so the internal scope never appears in the UI.

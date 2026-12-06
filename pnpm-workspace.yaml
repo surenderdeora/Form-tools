@@ -1,0 +1,44 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Exact versions only (AGENTS.md §0.5). New dependencies are added without a range prefix.
+savePrefix: ''
+
+# Refuse to install with a Node.js version outside package.json "engines".
+engineStrict: true
+
+# Fail the install on peer dependency conflicts instead of printing warnings.
+strictPeerDependencies: true
+
+# Supply-chain guard: never install a version published less than 24 hours ago (fail, do not
+# silently exempt). Pick the previous release instead.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+
+# Dependency lifecycle scripts are denied unless explicitly allowed here (pnpm 11+ replaced
+# onlyBuiltDependencies with allowBuilds; strictDepBuilds fails the install on unreviewed builds).
+strictDepBuilds: true
+allowBuilds:
+  esbuild: true
+
+# Single source of truth for dependency versions (referenced as "catalog:" in package.json files).
+catalog:
+  '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
+  '@eslint/js': 10.0.1
+  '@types/node': 26.6.11
+  '@vitest/coverage-v8': 5.1.2
+  esbuild: 0.28.2
+  eslint: 10.16.0
+  eslint-config-prettier: 10.1.9
+  fast-check: 4.11.0
+  globals: 17.15.0
+  pino: 10.4.0
+  prettier: 3.10.2
+  tsx: 4.23.15
+  turbo: 2.11.13
+  typescript: 6.0.3
+  typescript-eslint: 8.74.0
+  vite: 8.4.1
+  vitest: 5.1.2
+  zod: 4.6.7

@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds and caches
+dist/
+.next/
+out/
+.turbo/
+coverage/
+.vitest/
+*.tsbuildinfo
+next-env.d.ts
+
+# test output
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+
+# environment and secrets (examples are committed)
+.env
+.env.*
+!.env.example
+infra/.env.prod
+infra/secrets/
+*.pem
+*.key
+age-key.txt
+
+# local data
+infra/data/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
