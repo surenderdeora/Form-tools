@@ -85,6 +85,12 @@ export const publicContentOverridesSchema = z.object({
   ),
 });
 
+/** Publication workflow for guides; only PUBLISHED guides are public. */
+export const GUIDE_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+export type GuideStatus = (typeof GUIDE_STATUSES)[number];
+
+export type SourceLink = z.infer<typeof sourceLinkSchema>;
+
 /** An evergreen guide in one locale (Markdown body, sanitized on render). */
 export const guideSchema = z.object({
   slug: slugSchema,

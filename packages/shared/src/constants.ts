@@ -66,6 +66,21 @@ export const AUTH = {
   lockout: { freeAttempts: 5, baseDelayMs: 60_000, maxDelayMs: 60 * 60_000 },
 } as const;
 
+/** Outcomes recorded in the admin login history. */
+export const LOGIN_OUTCOMES = [
+  'success',
+  'bad_credentials',
+  'bad_second_factor',
+  'locked',
+  'disabled',
+  'rate_limited',
+] as const;
+export type LoginOutcome = (typeof LOGIN_OUTCOMES)[number];
+
+/** Redirect status codes the admin can choose (permanent only, AGENTS.md §8). */
+export const REDIRECT_STATUS_CODES = [301, 308] as const;
+export type RedirectStatusCode = (typeof REDIRECT_STATUS_CODES)[number];
+
 /** API request size limits (AGENTS.md §13). */
 export const BODY_LIMITS = {
   json: 100 * KIB,
@@ -78,6 +93,11 @@ export const MEDIA = {
   allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
   urlPrefix: '/media/',
 } as const;
+export type MediaMimeType = (typeof MEDIA.allowedMimeTypes)[number];
+
+/** What an uploaded media file is used for (admin Branding). */
+export const MEDIA_PURPOSES = ['logo-light', 'logo-dark', 'favicon', 'og-image'] as const;
+export type MediaPurpose = (typeof MEDIA_PURPOSES)[number];
 
 /** Report day boundaries use this time zone unless changed in Settings. */
 export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';

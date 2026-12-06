@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  allEnvKeys,
   apiEnvSchema,
+  devServicesEnvSchema,
   EnvValidationError,
   encryptionKeysSchema,
   migrateEnvSchema,
@@ -170,5 +173,28 @@ describe('trustProxySchema', () => {
     expect(trustProxySchema.safeParse('10.0.0.0/8/1').success).toBe(false);
     expect(trustProxySchema.safeParse('10.0.0.0/8; rm -rf').success).toBe(false);
     expect(trustProxySchema.safeParse(' , ').success).toBe(false);
+  });
+});
+
+describe('.env.example', () => {
+  const example = readFileSync(new URL('../../../../.env.example', import.meta.url), 'utf8');
+  const keys = example
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'))
+    .map((line) => line.slice(0, line.indexOf('=')));
+
+  it('documents exactly the variables defined by the schemas, once each', () => {
+    expect([...keys].sort()).toEqual(allEnvKeys());
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('contains no secret values', () => {
+    for (const key of Object.keys(devServicesEnvSchema.shape)) {
+      expect(example).toContain(`\n${key}=\n`);
+    }
+    for (const key of ['ADMIN_PATH', 'REVALIDATE_SECRET', 'ENCRYPTION_KEYS', 'SETUP_TOKEN']) {
+      expect(example).toContain(`\n${key}=\n`);
+    }
   });
 });

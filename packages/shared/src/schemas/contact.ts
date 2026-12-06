@@ -12,6 +12,11 @@ export const CONTACT_CATEGORIES = [
 export type ContactCategory = (typeof CONTACT_CATEGORIES)[number];
 
 export const PRIVACY_REQUEST_TYPES = ['access', 'export', 'delete', 'correct', 'other'] as const;
+export type PrivacyRequestType = (typeof PRIVACY_REQUEST_TYPES)[number];
+
+/** Inbox workflow for contact messages in the admin. */
+export const CONTACT_STATUSES = ['NEW', 'OPEN', 'CLOSED', 'SPAM'] as const;
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 
 /** `POST /v1/contact` body. `website` is a honeypot that must stay empty. */
 export const contactRequestSchema = z.object({
