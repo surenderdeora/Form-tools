@@ -3,7 +3,7 @@
  * validated with the same zod schemas the apps use at boot, so a fresh `.env` always starts.
  */
 import { join } from 'node:path';
-import { ENV_SCHEMAS, parseEnv } from '@formtools/config/env';
+import { DATABASE_NAME, DATABASE_ROLES, ENV_SCHEMAS, parseEnv } from '@formtools/config/env';
 import type { EnvEntry } from './env-file';
 import {
   encryptionKeyEntry,
@@ -13,11 +13,6 @@ import {
   systemRandom,
   type RandomSource,
 } from './secrets';
-
-/** Fixed role and database names created by infra/postgres/init/10-roles.sh. */
-export const DATABASE_NAME = 'formtools';
-export const MIGRATOR_ROLE = 'formtools_migrator';
-export const APP_ROLE = 'formtools_app';
 
 /**
  * Host ports for local development. PostgreSQL and Valkey use non-standard host ports so they
@@ -79,14 +74,14 @@ export function buildDevEnv(options: DevEnvOptions): EnvEntry[] {
     { key: 'VALKEY_PASSWORD', value: valkeyPassword },
     {
       key: 'DATABASE_URL',
-      value: `postgres://${APP_ROLE}:${postgresAppPassword}@${host}:${String(DEV_PORTS.postgres)}/${DATABASE_NAME}`,
+      value: `postgres://${DATABASE_ROLES.app}:${postgresAppPassword}@${host}:${String(DEV_PORTS.postgres)}/${DATABASE_NAME}`,
       comment: ['Connections'],
     },
     {
       key: 'MIGRATION_DATABASE_URL',
-      value: `postgres://${MIGRATOR_ROLE}:${postgresMigratorPassword}@${host}:${String(DEV_PORTS.postgres)}/${DATABASE_NAME}`,
+      value: `postgres://${DATABASE_ROLES.migrator}:${postgresMigratorPassword}@${host}:${String(DEV_PORTS.postgres)}/${DATABASE_NAME}`,
     },
-    { key: 'APP_DB_USER', value: APP_ROLE },
+    { key: 'APP_DB_USER', value: DATABASE_ROLES.app },
     {
       key: 'VALKEY_URL',
       value: `redis://default:${valkeyPassword}@${host}:${String(DEV_PORTS.valkey)}/0`,

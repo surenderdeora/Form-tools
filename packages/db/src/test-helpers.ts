@@ -3,11 +3,12 @@ import { PGlite } from '@electric-sql/pglite';
 import { sql } from 'drizzle-orm';
 import { drizzle, type PgliteDatabase } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { DATABASE_ROLES } from '@formtools/config/env';
 import { grantAppPrivileges, MIGRATIONS_FOLDER } from './migrate';
 import * as schema from './schema/index';
 import { seedDefaults } from './seed';
 
-export const TEST_APP_ROLE = 'formtools_app';
+export const TEST_APP_ROLE = DATABASE_ROLES.app;
 
 export interface TestDatabase {
   readonly client: PGlite;

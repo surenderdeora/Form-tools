@@ -248,6 +248,18 @@ export const workerEnvSchema = z.object({
 });
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
+/**
+ * Fixed database and role names. infra/postgres/init/10-roles.sh creates them (a shell script
+ * cannot import this module; an infra test keeps the two in sync).
+ */
+export const DATABASE_NAME = 'formtools';
+export const DATABASE_ROLES = {
+  /** Owns the database and the public schema; runs migrations (DDL). */
+  migrator: 'formtools_migrator',
+  /** Used by the API and worker; DML-only privileges granted after every migration. */
+  app: 'formtools_app',
+} as const;
+
 /** Database migrations (run with the migrator role, which owns the schema). */
 export const migrateEnvSchema = z.object({
   ...commonSchema,
