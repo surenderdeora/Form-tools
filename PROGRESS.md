@@ -47,7 +47,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo) — SSG in both locales; passport hub 404s until a passport/visa preset is published
 - [x] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies) — typed EN/HI content modules with a parity test over all 768 settings combinations (ADR-0044); contact form with honeypot, optional Turnstile and no zod in the browser (ADR-0045); browser + axe tests for both templates
 - [x] System pages: 404 (logged), error, search (noindex), offline, maintenance (503) — 404s prerendered with status 404 (ADR-0042) and kept in place through hydration, so taps made meanwhile are not lost (ADR-0046); the tracker reports `data-page-type="not-found"` in P7; the service worker serves /offline in P11
-- [ ] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt
+- [x] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt — root files are static route handlers filled from Settings and revalidated with the pages; OG image and icons drawn with next/og (ADR-0047); the license check also reads code compiled into `next`; browser tests open every sitemap URL and check its status, canonical, hreflang, title and description
 - [x] Browser suites (ADR-0043): Playwright in Chromium, WebKit and Firefox × phone and desktop against the production build with the API down; axe 0 violations on every P3 template in light and dark themes (444 tests green, 2026-12-07); CI `e2e` job
 - [ ] DoD: Lighthouse budgets on home; axe 0 violations
 
@@ -73,6 +73,8 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Preset pages (≤ 25)
 - [ ] Exam/passport preset system (DRAFT → VERIFIED → PUBLISHED → ARCHIVED); seed only verified presets
 - [ ] Guides (≤ 6) EN + HI
+- [ ] docs/CONTENT_GUIDE.md and docs/ADDING_A_TOOL.md
+- [ ] Tool, guide and preset pages in the sitemap and llms.txt; WebApplication, FAQPage and Article JSON-LD for their visible content
 - [ ] E2E: 3 browsers × mobile/desktop, upload → process → download → assert output
 
 ## P6 Ads
@@ -135,6 +137,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Scripts: bootstrap-server.sh, setup.ts, cloudflare-setup.ts, deploy.sh, rollback.sh, warmup.ts, backup.sh, restore.sh
 - [ ] Optional GitHub Actions deploy
 - [ ] docs/DEPLOY.md + docs/RUNBOOK.md (simple English + Hindi)
+- [ ] docs/BRANDING.md (unique, trademark-safe name and domain; generated images draw Latin-script names only, ADR-0047)
 
 ## P13 Final verification
 

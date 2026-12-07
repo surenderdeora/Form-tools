@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import type { AppPath } from '@formtools/shared/routes';
+import { SEARCH_QUERY_PARAM, type AppPath } from '@formtools/shared/routes';
 import { fillPlaceholders } from '@/lib/placeholders';
 import { searchEntries, type SearchEntry } from '@/lib/search';
 import { CardGrid } from './page-parts';
@@ -30,7 +30,9 @@ export function SearchResults({
   readonly entries: readonly SearchEntry[];
   readonly labels: SearchResultsLabels;
 }) {
-  const query = (useSearchParams().get('q') ?? '').slice(0, SEARCH_QUERY_MAX_LENGTH).trim();
+  const query = (useSearchParams().get(SEARCH_QUERY_PARAM) ?? '')
+    .slice(0, SEARCH_QUERY_MAX_LENGTH)
+    .trim();
   const results = query === '' ? [] : searchEntries(entries, query, SEARCH_PAGE_RESULT_LIMIT);
 
   return (

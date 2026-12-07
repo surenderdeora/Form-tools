@@ -23,8 +23,11 @@ import { err, isErr, isOk, mapResult, ok, unwrap } from './result';
 import {
   absoluteUrl,
   API_ROUTES,
+  COMPANY_PAGES,
   isApiPath,
+  LEGAL_PAGES,
   localizePath,
+  POLICY_PAGES,
   presetPath,
   RESERVED_SEGMENTS,
   ROUTES,
@@ -245,6 +248,10 @@ describe('routes', () => {
     expect(absoluteUrl('https://example.com', '/hi/compress-pdf')).toBe(
       'https://example.com/hi/compress-pdf',
     );
+  });
+
+  it('groups every trust page exactly once', () => {
+    expect([...COMPANY_PAGES, ...POLICY_PAGES].sort()).toEqual([...LEGAL_PAGES].sort());
   });
 
   it('splits locale prefixes', () => {

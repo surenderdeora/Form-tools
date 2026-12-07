@@ -5,16 +5,26 @@
  *                        this on main after merges, so dependency-update PRs never get stuck).
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  BUNDLES,
+  bundleDrift,
+  COMPILED_FOLDERS,
   comparableInventory,
+  compiledPackageFrom,
+  findCompiledViolations,
   findViolations,
   flattenReport,
+  installPaths,
   licenseReportSchema,
+  modulesMarkedIn,
   renderInventory,
-  type PackageLicense,
+  type Bundle,
+  type BundleContents,
+  type CompiledPackage,
+  type LicenseReport,
 } from './lib/licenses';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -47,9 +57,63 @@ function isPlatformSpecific(paths: readonly string[]): boolean {
   }
 }
 
-function listLicenses(scope: '--prod' | '--dev'): PackageLicense[] {
+function licenseReport(scope: '--prod' | '--dev'): LicenseReport {
   const output = runPnpm(['-r', 'licenses', 'list', '--json', scope]);
-  return flattenReport(licenseReportSchema.parse(JSON.parse(output)), isPlatformSpecific);
+  return licenseReportSchema.parse(JSON.parse(output));
+}
+
+/** Files under a folder, as paths relative to it with `/` separators. */
+function filesUnder(folder: string): string[] {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+}
+
+/** Every manifest in a compiled folder (nested node_modules excluded). */
+function readCompiled(report: LicenseReport): CompiledPackage[] {
+  return COMPILED_FOLDERS.flatMap(({ package: name, folder }) =>
+    installPaths(report, name).flatMap((installPath) =>
+      filesUnder(join(installPath, folder))
+        .filter((file) => basename(file) === 'package.json' && !file.includes('node_modules/'))
+        .map((file) => {
+          const manifest: unknown = JSON.parse(
+            readFileSync(join(installPath, folder, file), 'utf8'),
+          );
+          const location = [name, folder, dirname(file)].filter((part) => part !== '.').join('/');
+          return compiledPackageFrom(manifest, location);
+        })
+        .filter((pkg) => pkg !== null),
+    ),
+  );
+}
+
+const SCRIPT = /\.[cm]?js$/u;
+/** Type declarations, manifests and license texts are not components. */
+const NOT_A_COMPONENT = /(\.d\.ts|\.json|(^|\/)LICENSE[^/]*)$/u;
+
+function readBundle(installPath: string, bundle: Bundle): BundleContents {
+  const folder = join(installPath, bundle.folder);
+  const files = filesUnder(folder);
+  return {
+    modules: [
+      ...new Set(
+        files
+          .filter((file) => SCRIPT.test(file))
+          .flatMap((file) => modulesMarkedIn(readFileSync(join(folder, file), 'utf8'))),
+      ),
+    ].sort(),
+    files: files.filter((file) => !SCRIPT.test(file) && !NOT_A_COMPONENT.test(file)),
+  };
+}
+
+/** Differences between each reviewed bundle and the installed one. */
+function bundleProblems(report: LicenseReport): string[] {
+  return BUNDLES.flatMap((bundle) => {
+    const paths = installPaths(report, bundle.package);
+    if (paths.length === 0) return [`${bundle.package} is not installed; review BUNDLES`];
+    return paths.flatMap((installPath) => bundleDrift(bundle, readBundle(installPath, bundle)));
+  });
 }
 
 /** The committed inventory with normalized line endings ('' when it does not exist yet). */
@@ -66,21 +130,32 @@ function main(mode: string | undefined): void {
     process.stderr.write('Usage: check-licenses.ts --policy | --check | --write\n');
     process.exit(1);
   }
-  const production = listLicenses('--prod');
-  const development = listLicenses('--dev');
-  const violations = findViolations(production);
-  if (violations.length > 0) {
-    process.stderr.write('Production dependencies outside the license policy:\n');
-    for (const pkg of violations) {
-      process.stderr.write(`  - ${pkg.name}@${pkg.versions.join(', ')}: ${pkg.license}\n`);
-    }
+  const productionReport = licenseReport('--prod');
+  const production = flattenReport(productionReport, isPlatformSpecific);
+  const development = flattenReport(licenseReport('--dev'), isPlatformSpecific);
+  const compiled = readCompiled(productionReport);
+  const problems = [
+    ...findViolations(production).map(
+      (pkg) => `${pkg.name}@${pkg.versions.join(', ')}: ${pkg.license}`,
+    ),
+    ...findCompiledViolations(compiled),
+    ...bundleProblems(productionReport),
+  ];
+  if (problems.length > 0) {
+    process.stderr.write(
+      'Outside the license policy, or compiled code that changed since its review (ADR-0036, ADR-0047):\n',
+    );
+    for (const problem of problems) process.stderr.write(`  - ${problem}\n`);
     process.exit(1);
   }
   if (mode === '--policy') {
     process.stdout.write(`License policy OK (${String(production.length)} production packages).\n`);
     return;
   }
-  const inventory = renderInventory(production, development);
+  const inventory = renderInventory(production, development, undefined, {
+    packages: compiled,
+    bundles: BUNDLES,
+  });
   if (mode === '--write') {
     writeFileSync(inventoryPath, inventory);
     process.stdout.write(

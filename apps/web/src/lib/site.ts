@@ -5,6 +5,12 @@
 import { absoluteUrl, SITE_FILES, type AppPath } from '@formtools/shared/routes';
 import type { PublicSettings } from '@formtools/shared/schemas/settings';
 
+/** The share image size Open Graph and X recommend for large cards. */
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
+
+/** Generated icons: 192 px for browsers and Android, 180 px for iOS home screens. */
+export const ICON_SIZES = { icon: 192, appleIcon: 180 } as const;
+
 /** Cache-busting version for generated brand images, so social networks refetch after edits. */
 export function brandVersion(settings: PublicSettings): string {
   const time = Date.parse(settings.updatedAt);

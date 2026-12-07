@@ -1,14 +1,17 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@formtools/shared/i18n';
-import { localizePath, ROUTES, type LegalPage } from '@formtools/shared/routes';
+import {
+  COMPANY_PAGES,
+  localizePath,
+  POLICY_PAGES,
+  ROUTES,
+  type LegalPage,
+} from '@formtools/shared/routes';
 import { SOCIAL_NETWORKS, type PublicSettings } from '@formtools/shared/schemas/settings';
 import { Container } from '@formtools/ui/components/container';
 import type { HubLink, ToolLink } from '@/lib/catalog';
 import { LanguageSwitcher } from './language-switcher';
-
-const COMPANY_PAGES: readonly LegalPage[] = ['about', 'contact'];
-const LEGAL_LINKS: readonly LegalPage[] = ['privacy', 'terms', 'disclaimer', 'cookies'];
 
 const LINK_CLASS =
   'inline-flex min-h-11 items-center text-sm text-fg-muted transition-colors hover:text-fg lg:min-h-9';
@@ -85,7 +88,7 @@ export async function SiteFooter({
             links={hubs.map((hub) => ({ href: hub.href, label: hub.name }))}
           />
           <FooterColumn title={t('footer.company')} links={COMPANY_PAGES.map(pageLink)} />
-          <FooterColumn title={t('footer.legal')} links={LEGAL_LINKS.map(pageLink)} />
+          <FooterColumn title={t('footer.legal')} links={POLICY_PAGES.map(pageLink)} />
         </div>
         <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border pt-6">
           <p className="mr-auto text-sm text-fg-muted">

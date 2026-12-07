@@ -1,8 +1,10 @@
 /**
  * License policy (AGENTS.md §0.5): every production dependency — which includes everything that
  * can be bundled into the browser — must be permissively licensed. The only exceptions are
- * reviewed ones listed in LICENSE_EXCEPTIONS with their reason (ADR-0036): unmodified,
- * dynamically linked server-side native libraries, font files and build-time data.
+ * reviewed ones listed in LICENSE_EXCEPTIONS with their reason (ADR-0036, ADR-0047): unmodified,
+ * dynamically linked server-side native libraries, font files, build-time data and the unmodified
+ * server-side image renderer compiled into Next.js (next/og). Code that an installed package
+ * ships compiled in is checked as well (COMPILED_FOLDERS, BUNDLES).
  */
 import { z } from 'zod';
 
@@ -27,7 +29,7 @@ export interface LicenseException {
   readonly reason: string;
 }
 
-/** Reviewed production exceptions (ADR-0036). */
+/** Reviewed production exceptions (ADR-0036, ADR-0047). */
 export const LICENSE_EXCEPTIONS: readonly LicenseException[] = [
   {
     packages: '@fontsource-variable/inter',
@@ -52,6 +54,30 @@ export const LICENSE_EXCEPTIONS: readonly LicenseException[] = [
     licenses: ['CC-BY-4.0'],
     reason:
       'Browser-support data read by Browserslist during builds; never sent to browsers. Attribution: Can I use data by Alexis Deveria (caniuse.com), CC BY 4.0.',
+  },
+  {
+    packages: '@vercel/og',
+    licenses: ['MPL-2.0'],
+    reason:
+      'Compiled into next as next/og, which AGENTS.md §8 asks for: draws the share image and app icons on the server; never sent to browsers (ADR-0047). Used unmodified. MPL-2.0 is file-level copyleft: it does not extend to the rest of the site, and the source of these files stays available from npm.',
+  },
+  {
+    packages: '@resvg/resvg-wasm',
+    licenses: ['MPL-2.0'],
+    reason:
+      'Part of next/og (see @vercel/og): turns the generated SVG into a PNG on the server. Unmodified and server-only.',
+  },
+  {
+    packages: 'satori',
+    licenses: ['MPL-2.0'],
+    reason:
+      'Part of next/og (see @vercel/og): lays the image out as SVG on the server. Unmodified and server-only.',
+  },
+  {
+    packages: 'Geist',
+    licenses: ['OFL-1.1'],
+    reason:
+      'Font file, not code: next/og draws image text with Geist Regular on the server. The SIL Open Font License 1.1 allows embedding and redistribution with any software.',
   },
 ];
 
@@ -191,6 +217,199 @@ export function findViolations(
   );
 }
 
+/** Install folders of a package in a license report (one per installed version). */
+export function installPaths(report: LicenseReport, name: string): string[] {
+  return Object.values(report)
+    .flat()
+    .filter((entry) => entry.name === name)
+    .flatMap((entry) => entry.paths ?? []);
+}
+
+/**
+ * Installed packages that ship other packages compiled in (`pnpm licenses list` sees only the
+ * outer package). The check reads every manifest in the folder (ADR-0047).
+ */
+export const COMPILED_FOLDERS = [{ package: 'next', folder: 'dist/compiled' }] as const;
+
+/** A package compiled into an installed one, as its manifest there describes it. */
+export interface CompiledPackage {
+  readonly name: string;
+  readonly version: string | null;
+  /**
+   * `null` when the compiled manifest declares none (Next.js's own React builds, for example):
+   * listed as such and covered by the review of the package that ships it.
+   */
+  readonly license: string | null;
+  /** The manifest's folder, relative to the package that ships it. */
+  readonly location: string;
+}
+
+const compiledManifestSchema = z.object({
+  name: z.string().min(1),
+  version: z.string().optional(),
+  license: z.unknown().optional(),
+});
+
+/** The package a compiled manifest describes, or `null` for a manifest without a name. */
+export function compiledPackageFrom(manifest: unknown, location: string): CompiledPackage | null {
+  const parsed = compiledManifestSchema.safeParse(manifest);
+  if (!parsed.success) return null;
+  const { name, version, license } = parsed.data;
+  return {
+    name,
+    version: version ?? null,
+    license: typeof license === 'string' ? license : null,
+    location,
+  };
+}
+
+/** A component of a bundle inside an installed package. */
+export interface BundledComponent {
+  readonly name: string;
+  /** `null` when the bundle does not record it. */
+  readonly version: string | null;
+  readonly license: string;
+  /** Whether the bundle's scripts contain it as code (esbuild marks each module with its path). */
+  readonly code: boolean;
+  /** Its files shipped beside the scripts (WebAssembly, fonts). */
+  readonly files: readonly string[];
+}
+
+/**
+ * A single-file bundle inside a compiled folder: its manifest covers only the outer package, so
+ * the components inside are listed here and the check compares them with the installed bundle.
+ */
+export interface Bundle {
+  readonly package: string;
+  readonly folder: string;
+  readonly purpose: string;
+  readonly components: readonly BundledComponent[];
+}
+
+/** Reviewed for next 16.5.0 (ADR-0047); the check fails when the bundle stops matching. */
+export const BUNDLES: readonly Bundle[] = [
+  {
+    package: 'next',
+    folder: 'dist/compiled/@vercel/og',
+    purpose: 'next/og: draws the share image and app icons on the server (ADR-0047).',
+    components: [
+      {
+        name: '@resvg/resvg-wasm',
+        version: '2.4.1',
+        license: 'MPL-2.0',
+        code: true,
+        files: ['resvg.wasm'],
+      },
+      {
+        name: '@shuding/opentype.js',
+        version: '1.4.0-beta.0',
+        license: 'MIT',
+        code: true,
+        files: [],
+      },
+      { name: 'base64-js', version: '0.0.8', license: 'MIT', code: true, files: [] },
+      { name: 'camelize', version: '1.0.1', license: 'MIT', code: true, files: [] },
+      { name: 'color-name', version: '1.1.4', license: 'MIT', code: true, files: [] },
+      { name: 'css-background-parser', version: '0.1.0', license: 'MIT', code: true, files: [] },
+      { name: 'css-box-shadow', version: '1.0.0-3', license: 'MIT', code: true, files: [] },
+      { name: 'css-color-keywords', version: '1.0.0', license: 'ISC', code: true, files: [] },
+      { name: 'css-gradient-parser', version: '0.0.17', license: 'MIT', code: true, files: [] },
+      { name: 'css-to-react-native', version: '3.2.0', license: 'MIT', code: true, files: [] },
+      { name: 'escape-html', version: '1.0.3', license: 'MIT', code: true, files: [] },
+      {
+        name: 'Geist',
+        version: '1.800',
+        license: 'OFL-1.1',
+        code: false,
+        files: ['Geist-Regular.ttf'],
+      },
+      { name: 'hex-rgb', version: '4.3.0', license: 'MIT', code: true, files: [] },
+      { name: 'linebreak', version: '1.1.0', license: 'MIT', code: true, files: [] },
+      { name: 'parse-css-color', version: '0.2.1', license: 'MIT', code: true, files: [] },
+      { name: 'postcss-value-parser', version: '4.2.0', license: 'MIT', code: true, files: [] },
+      { name: 'satori', version: '0.29.0', license: 'MPL-2.0', code: true, files: [] },
+      { name: 'tiny-inflate', version: '1.0.3', license: 'MIT', code: true, files: [] },
+      { name: 'unicode-trie', version: '2.0.0', license: 'MIT', code: true, files: [] },
+      { name: 'yoga-layout', version: null, license: 'MIT', code: false, files: ['yoga.wasm'] },
+    ],
+  },
+];
+
+/**
+ * esbuild writes `// node_modules/.pnpm/<folder>/node_modules/<name>/<file>` above each module it
+ * bundles; pnpm's folder is `<name>@<version>` with `/` written as `+`, and `_<peers>` after it
+ * when peer dependencies differ.
+ */
+const MODULE_PATH_COMMENT = /^[ \t]*\/\/ node_modules\/\.pnpm\/([^/\s]+)\/node_modules\//gmu;
+
+/** `name@version` of every module a bundled script marks, sorted. */
+export function modulesMarkedIn(source: string): string[] {
+  const found = new Set<string>();
+  for (const [, folder = ''] of source.matchAll(MODULE_PATH_COMMENT)) {
+    const at = folder.indexOf('@', 1);
+    if (at === -1) continue;
+    const [version = ''] = folder.slice(at + 1).split('_');
+    found.add(`${folder.slice(0, at).replace('+', '/')}@${version}`);
+  }
+  return [...found].sort();
+}
+
+/** What the installed bundle holds: marked modules and the files beside its scripts. */
+export interface BundleContents {
+  readonly modules: readonly string[];
+  readonly files: readonly string[];
+}
+
+/** Differences between a reviewed bundle and the installed one; empty when they match. */
+export function bundleDrift(bundle: Bundle, contents: BundleContents): string[] {
+  const listedModules = new Set(
+    bundle.components
+      .filter((component) => component.code)
+      .map((component) => `${component.name}@${component.version ?? ''}`),
+  );
+  const listedFiles = new Set(bundle.components.flatMap((component) => component.files));
+  const foundModules = new Set(contents.modules);
+  const foundFiles = new Set(contents.files);
+  const where = `${bundle.package}/${bundle.folder}`;
+  return [
+    ...[...foundModules]
+      .filter((module) => !listedModules.has(module))
+      .map((module) => `${where} bundles ${module}, which is not reviewed`),
+    ...[...listedModules]
+      .filter((module) => !foundModules.has(module))
+      .map((module) => `${where} no longer bundles ${module}`),
+    ...[...foundFiles]
+      .filter((file) => !listedFiles.has(file))
+      .map((file) => `${where} ships ${file}, which is not reviewed`),
+    ...[...listedFiles]
+      .filter((file) => !foundFiles.has(file))
+      .map((file) => `${where} no longer ships ${file}`),
+  ].sort();
+}
+
+/** Compiled packages and bundled components whose license is outside the policy. */
+export function findCompiledViolations(
+  compiled: readonly CompiledPackage[],
+  bundles: readonly Bundle[] = BUNDLES,
+  exceptions: readonly LicenseException[] = LICENSE_EXCEPTIONS,
+): string[] {
+  const outside = (name: string, license: string) =>
+    !isLicenseAllowed(license) && exceptionFor({ name, license }, exceptions) === undefined;
+  return [
+    ...compiled
+      .filter((pkg) => pkg.license !== null && outside(pkg.name, pkg.license))
+      .map((pkg) => `${pkg.name}@${pkg.version ?? '?'} (${pkg.location}): ${pkg.license ?? ''}`),
+    ...bundles.flatMap((bundle) =>
+      bundle.components
+        .filter((component) => outside(component.name, component.license))
+        .map(
+          (component) =>
+            `${component.name}@${component.version ?? '?'} (${bundle.package}/${bundle.folder}): ${component.license}`,
+        ),
+    ),
+  ];
+}
+
 function table(packages: readonly PackageLicense[]): string[] {
   const rows = packages.map(
     (pkg) => `| ${pkg.name} | ${pkg.versions.join(', ')} | ${pkg.license} |`,
@@ -204,11 +423,64 @@ function table(packages: readonly PackageLicense[]): string[] {
  */
 export const PLATFORM_SECTION_HEADING = '## Platform-specific binaries';
 
+/** What installed packages ship compiled in (see COMPILED_FOLDERS and BUNDLES). */
+export interface CompiledInventory {
+  readonly packages: readonly CompiledPackage[];
+  readonly bundles: readonly Bundle[];
+}
+
+const NOTHING_COMPILED: CompiledInventory = { packages: [], bundles: [] };
+
+function compiledSection(compiled: CompiledInventory): string[] {
+  const packageRows = [...compiled.packages]
+    .sort(
+      (a, b) => a.name.localeCompare(b.name, 'en') || a.location.localeCompare(b.location, 'en'),
+    )
+    .map(
+      (pkg) =>
+        `| ${pkg.name} | ${pkg.version ?? 'not recorded'} | ${pkg.license ?? 'not declared'} | ${pkg.location} |`,
+    );
+  const lines = [
+    `## Compiled into installed packages (${String(compiled.packages.length)})`,
+    '',
+    '`pnpm licenses list` sees only installed packages. These are compiled into one of them; the license check reads their manifests from the installed package and fails on a declared license outside the policy (ADR-0047).',
+    '',
+    ...(packageRows.length === 0
+      ? ['None.']
+      : [
+          '| Package | Version | License | Location |',
+          '| --- | --- | --- | --- |',
+          ...packageRows,
+        ]),
+    '',
+  ];
+  for (const bundle of compiled.bundles) {
+    const rows = [...bundle.components]
+      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+      .map(
+        (component) =>
+          `| ${component.name} | ${component.version ?? 'not recorded'} | ${component.license} | ${component.files.length === 0 ? '—' : component.files.join(', ')} |`,
+      );
+    lines.push(
+      `## Bundled in ${bundle.package}/${bundle.folder} (${String(bundle.components.length)})`,
+      '',
+      `${bundle.purpose} A single bundle whose manifest covers only the outer package; the check compares this list with the modules and files of the installed bundle and fails when they differ.`,
+      '',
+      '| Component | Version | License | Files |',
+      '| --- | --- | --- | --- |',
+      ...rows,
+      '',
+    );
+  }
+  return lines;
+}
+
 /** Deterministic THIRD_PARTY_LICENSES.md content. */
 export function renderInventory(
   production: readonly PackageLicense[],
   development: readonly PackageLicense[],
   exceptions: readonly LicenseException[] = LICENSE_EXCEPTIONS,
+  compiled: CompiledInventory = NOTHING_COMPILED,
 ): string {
   const key = (pkg: PackageLicense) => `${pkg.name}@${pkg.versions.join()}`;
   const productionKeys = new Set(production.map(key));
@@ -236,7 +508,7 @@ export function renderInventory(
     '',
     'Generated by `pnpm licenses:write` from the installed dependency tree; do not edit by hand. CI enforces the license policy on every pull request and regenerates this file on `main` after merges.',
     '',
-    `Policy (AGENTS.md §0.5): production dependencies — including everything bundled into the browser — use one of ${[...ALLOWED_LICENSES].sort().join(', ')}. The only exceptions are the reviewed ones listed below (ADR-0036). Development-only tools are not shipped and are listed for completeness.`,
+    `Policy (AGENTS.md §0.5): production dependencies — including everything bundled into the browser — use one of ${[...ALLOWED_LICENSES].sort().join(', ')}. The only exceptions are the reviewed ones listed below (ADR-0036, ADR-0047). Development-only tools are not shipped and are listed for completeness.`,
     '',
     '## Reviewed exceptions',
     '',
@@ -252,6 +524,7 @@ export function renderInventory(
     '',
     ...table(portable(devOnly)),
     '',
+    ...compiledSection(compiled),
     PLATFORM_SECTION_HEADING,
     '',
     'Native builds published per operating system and CPU. Each machine installs only its own, so this list shows the platform that generated the file (Linux on CI). The policy check covers the binaries of every platform it runs on.',

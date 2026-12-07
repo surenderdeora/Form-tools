@@ -25,6 +25,18 @@ export const LEGAL_PAGES = [
 ] as const;
 export type LegalPage = (typeof LEGAL_PAGES)[number];
 
+/** The trust pages in two groups, as the footer and llms.txt list them. */
+export const COMPANY_PAGES = ['about', 'contact'] as const satisfies readonly LegalPage[];
+export const POLICY_PAGES = [
+  'privacy',
+  'terms',
+  'disclaimer',
+  'cookies',
+] as const satisfies readonly LegalPage[];
+
+/** Query parameter of the search page (`/search?q=…`): its form, its results and OpenSearch. */
+export const SEARCH_QUERY_PARAM = 'q';
+
 /** Locale-neutral paths (the active locale prefix is added by `localizePath`). */
 export const ROUTES = {
   home: (): AppPath => '/',

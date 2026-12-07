@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUNDLES,
+  bundleDrift,
   comparableInventory,
+  compiledPackageFrom,
   exceptionFor,
+  findCompiledViolations,
   findViolations,
   flattenReport,
+  installPaths,
   isLicenseAllowed,
   LICENSE_EXCEPTIONS,
   licenseReportSchema,
+  modulesMarkedIn,
   PLATFORM_SECTION_HEADING,
   renderInventory,
+  type Bundle,
   type LicenseException,
 } from './licenses';
 
@@ -153,5 +160,148 @@ describe('license report', () => {
     expect(comparableInventory(windows)).toBe(comparableInventory(linux));
     expect(comparableInventory(linux)).not.toContain(PLATFORM_SECTION_HEADING);
     expect(comparableInventory('no platform section')).toBe('no platform section');
+  });
+});
+
+describe('compiled packages', () => {
+  it('finds the install folders of a package in the report', () => {
+    const report = licenseReportSchema.parse({
+      MIT: [
+        { name: 'next', versions: ['16.5.0'], license: 'MIT', paths: ['/repo/next-a'] },
+        { name: 'zod', versions: ['4.6.7'], license: 'MIT', paths: ['/repo/zod'] },
+      ],
+      ISC: [{ name: 'next', versions: ['16.4.0'], license: 'ISC' }],
+    });
+    expect(installPaths(report, 'next')).toEqual(['/repo/next-a']);
+    expect(installPaths(report, 'react')).toEqual([]);
+  });
+
+  it('reads name, version and a declared license from a compiled manifest', () => {
+    expect(
+      compiledPackageFrom(
+        { name: 'zod', version: '4.1.0', license: 'MIT' },
+        'next/dist/compiled/zod',
+      ),
+    ).toEqual({
+      name: 'zod',
+      version: '4.1.0',
+      license: 'MIT',
+      location: 'next/dist/compiled/zod',
+    });
+    expect(compiledPackageFrom({ name: 'react-builtin', license: { type: 'MIT' } }, 'x')).toEqual({
+      name: 'react-builtin',
+      version: null,
+      license: null,
+      location: 'x',
+    });
+    expect(compiledPackageFrom({ type: 'module' }, 'x')).toBeNull();
+    expect(compiledPackageFrom('not a manifest', 'x')).toBeNull();
+  });
+
+  it('reads the modules esbuild marks in a bundle', () => {
+    const source = [
+      '// node_modules/.pnpm/satori@0.29.0/node_modules/satori/dist/index.js',
+      'var a = 1;',
+      '  // node_modules/.pnpm/@shuding+opentype.js@1.4.0-beta.0/node_modules/@shuding/opentype.js/dist/x.js',
+      '// node_modules/.pnpm/string_decoder@1.3.0/node_modules/string_decoder/lib/index.js',
+      '// node_modules/.pnpm/use-sync@1.0.0_react@19.2.0/node_modules/use-sync/index.js',
+      '// node_modules/.pnpm/satori@0.29.0/node_modules/satori/dist/index.js',
+      'const path = "node_modules/.pnpm/hidden@1.0.0/node_modules/hidden/index.js";',
+      '// src/index.ts',
+    ].join('\n');
+    expect(modulesMarkedIn(source)).toEqual([
+      '@shuding/opentype.js@1.4.0-beta.0',
+      'satori@0.29.0',
+      'string_decoder@1.3.0',
+      'use-sync@1.0.0',
+    ]);
+  });
+
+  const bundle: Bundle = {
+    package: 'next',
+    folder: 'dist/compiled/og',
+    purpose: 'Images.',
+    components: [
+      { name: 'satori', version: '0.29.0', license: 'MPL-2.0', code: true, files: [] },
+      { name: 'resvg', version: '2.4.1', license: 'MPL-2.0', code: true, files: ['resvg.wasm'] },
+      { name: 'Geist', version: '1.800', license: 'OFL-1.1', code: false, files: ['font.ttf'] },
+    ],
+  };
+
+  it('report every difference between a reviewed bundle and the installed one', () => {
+    expect(
+      bundleDrift(bundle, {
+        modules: ['resvg@2.4.1', 'satori@0.29.0'],
+        files: ['font.ttf', 'resvg.wasm'],
+      }),
+    ).toEqual([]);
+    expect(
+      bundleDrift(bundle, {
+        modules: ['left-pad@1.3.0', 'resvg@2.4.1', 'satori@0.30.0'],
+        files: ['extra.wasm', 'resvg.wasm'],
+      }),
+    ).toEqual([
+      'next/dist/compiled/og bundles left-pad@1.3.0, which is not reviewed',
+      'next/dist/compiled/og bundles satori@0.30.0, which is not reviewed',
+      'next/dist/compiled/og no longer bundles satori@0.29.0',
+      'next/dist/compiled/og no longer ships font.ttf',
+      'next/dist/compiled/og ships extra.wasm, which is not reviewed',
+    ]);
+  });
+
+  it('flag declared licenses outside the policy unless reviewed', () => {
+    const compiled = [
+      { name: 'zod', version: '4.1.0', license: 'MIT', location: 'next/dist/compiled/zod' },
+      { name: 'react-builtin', version: null, license: null, location: 'next/dist/compiled/react' },
+      {
+        name: 'copyleft',
+        version: null,
+        license: 'GPL-3.0-only',
+        location: 'next/dist/compiled/c',
+      },
+    ];
+    const reviewed: readonly LicenseException[] = [
+      { packages: 'satori', licenses: ['MPL-2.0'], reason: 'r' },
+      { packages: 'resvg', licenses: ['MPL-2.0'], reason: 'r' },
+      { packages: 'Geist', licenses: ['OFL-1.1'], reason: 'r' },
+    ];
+    expect(findCompiledViolations(compiled, [bundle], reviewed)).toEqual([
+      'copyleft@? (next/dist/compiled/c): GPL-3.0-only',
+    ]);
+    expect(findCompiledViolations([], [bundle], reviewed.slice(1))).toEqual([
+      'satori@0.29.0 (next/dist/compiled/og): MPL-2.0',
+    ]);
+  });
+
+  it('keep the reviewed bundles within the policy and matchable', () => {
+    expect(findCompiledViolations([], BUNDLES)).toEqual([]);
+    for (const component of BUNDLES.flatMap((reviewed) => reviewed.components)) {
+      // Code is matched by `name@version`, and a component without code is found by its files.
+      expect(component.code ? component.version !== null : component.files.length > 0).toBe(true);
+    }
+  });
+
+  it('list compiled packages and bundles before the platform section', () => {
+    const inventory = renderInventory([], [], [], {
+      packages: [
+        { name: 'zod', version: '4.1.0', license: 'MIT', location: 'next/dist/compiled/zod' },
+        {
+          name: 'react-builtin',
+          version: null,
+          license: null,
+          location: 'next/dist/compiled/react',
+        },
+      ],
+      bundles: [bundle],
+    });
+    expect(inventory).toContain('## Compiled into installed packages (2)');
+    expect(inventory).toContain(
+      '| react-builtin | not recorded | not declared | next/dist/compiled/react |',
+    );
+    expect(inventory).toContain('## Bundled in next/dist/compiled/og (3)');
+    expect(inventory).toContain('| Geist | 1.800 | OFL-1.1 | font.ttf |');
+    expect(inventory).toContain('| satori | 0.29.0 | MPL-2.0 | — |');
+    expect(comparableInventory(inventory)).toContain('## Bundled in next/dist/compiled/og');
+    expect(renderInventory([], [], [])).toContain('## Compiled into installed packages (0)');
   });
 });

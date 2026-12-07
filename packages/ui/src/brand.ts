@@ -14,6 +14,9 @@ export interface Rgb {
 export const SURFACES = { light: '#ffffff', dark: '#0b0f14' } as const;
 export type ThemeName = keyof typeof SURFACES;
 
+/** Light-theme text colours from theme.css (checked by theme.test.ts), for generated images. */
+export const INK = { fg: '#0b0f14', fgMuted: '#4b5563' } as const;
+
 /** WCAG 2.2: normal text 4.5:1, non-text UI parts (focus rings, borders) 3:1. */
 export const CONTRAST = { text: 4.5, ui: 3 } as const;
 

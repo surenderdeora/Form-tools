@@ -5,6 +5,7 @@ import {
   AD_SLOTS,
   adsSettingsSchema,
   adsTxtLineFor,
+  buildAdsTxt,
   enabledSlotsFor,
   isAdScriptAllowed,
   validateAdsTxt,
@@ -23,9 +24,11 @@ import {
   buildRobotsTxt,
   checkMetaLengths,
   DEFAULT_CRAWLER_POLICY,
+  codePointLength,
   graphemeLength,
   serializeJsonLd,
   TRAINING_AGENTS,
+  truncateGraphemes,
 } from './seo';
 import { classifySource, hostMatches, hostPatternSpecificity } from './sources';
 import {
@@ -162,6 +165,18 @@ describe('seo', () => {
     expect('हिंदी'.length).toBe(5);
     expect(graphemeLength('हिंदी')).toBe(2);
     expect(graphemeLength('👍🏽 ok')).toBe(4);
+    expect(truncateGraphemes('हिंदी टूल', 20)).toBe('हिंदी टूल');
+    expect(truncateGraphemes('Resize photos for forms', 10)).toBe('Resize ph…');
+    expect(truncateGraphemes('Resize photos', 8)).toBe('Resize…');
+    // 'हिंदी' is two user-perceived characters: हिं + दी.
+    expect(truncateGraphemes('हिंदी टूल', 3)).toBe('हिंदी…');
+    // Counted in code points, the cut still falls between graphemes: हिं is 3, दी is 2.
+    expect(codePointLength('हिंदी')).toBe(5);
+    expect(truncateGraphemes('हिंदी टूल', 5, codePointLength)).toBe('हिं…');
+    expect(truncateGraphemes('Form Ready Tools Online', 16, codePointLength)).toBe(
+      'Form Ready Tool…',
+    );
+    expect(truncateGraphemes('Short', 16, codePointLength)).toBe('Short');
     const hindiTitle = 'फोटो का साइज़ KB में कम करें — ऑनलाइन और मुफ़्त';
     expect(hindiTitle.length).toBeGreaterThan(graphemeLength(hindiTitle));
     expect(checkMetaLengths(hindiTitle, 'x'.repeat(120))).toEqual([]);
@@ -379,5 +394,21 @@ describe('ads', () => {
       { line: 1, message: 'expected: domain, account id, DIRECT or RESELLER[, certification id]' },
     ]);
     expect(adsSettingsSchema.safeParse({ publisherId: 'pub-123' }).success).toBe(false);
+  });
+
+  it('writes the ads.txt file only once there is something to declare', () => {
+    expect(buildAdsTxt({ publisherId: null, adsTxtExtra: '' })).toBeNull();
+    expect(buildAdsTxt({ publisherId: null, adsTxtExtra: ' \n\r\n ' })).toBeNull();
+    expect(buildAdsTxt({ publisherId: 'ca-pub-1234567890123456', adsTxtExtra: '' })).toBe(
+      'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n',
+    );
+    expect(
+      buildAdsTxt({
+        publisherId: 'ca-pub-1234567890123456',
+        adsTxtExtra: '  example.com, 42, RESELLER\r\n\n# managed by us\n',
+      }),
+    ).toBe(
+      'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\nexample.com, 42, RESELLER\n# managed by us\n',
+    );
   });
 });

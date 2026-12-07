@@ -1,13 +1,12 @@
-import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
-import { E2E_BASE_URL, E2E_PORT } from './e2e/support/constants';
+import { E2E_BASE_URL } from './e2e/support/constants';
+import { E2E_HEALTH_URL, testServerEnv } from './e2e/support/server';
 
 const ci = process.env.CI !== undefined;
 
 /**
  * Browser suites (AGENTS.md §2): Chromium, WebKit and Firefox on mobile and desktop, against the
- * production build served like the container. Nothing listens on API_INTERNAL_URL, so every run
- * also proves that public pages work while the API is down (AGENTS.md §15).
+ * production build served like the container, with the API down (see e2e/support/server.ts).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -34,22 +33,11 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node e2e/serve-build.ts',
-    url: `${E2E_BASE_URL}/api/internal/health`,
+    url: E2E_HEALTH_URL,
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: 'ignore',
     stderr: 'pipe',
-    env: {
-      NODE_ENV: 'production',
-      LOG_LEVEL: 'warn',
-      PORT: String(E2E_PORT),
-      // IPv4 and IPv6 (`::` is dual-stack): Node resolves `localhost` to ::1 only, while browsers
-      // may try 127.0.0.1 first, and a refused first attempt made Firefox fail under load.
-      HOSTNAME: '::',
-      SITE_URL: E2E_BASE_URL,
-      API_INTERNAL_URL: 'http://127.0.0.1:4999',
-      ADMIN_PATH: 'e2e-admin-area-0123456789',
-      REVALIDATE_SECRET: randomBytes(32).toString('hex'),
-    },
+    env: testServerEnv(),
   },
 });

@@ -182,6 +182,24 @@ export function adsTxtLineFor(publisherId: string): string {
   return `google.com, ${publisherId.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0`;
 }
 
+/**
+ * The ads.txt file (AGENTS.md §9): the Google line for the publisher, then the owner's extra
+ * lines. Null while neither is set (the file does not exist yet).
+ */
+export function buildAdsTxt(input: {
+  readonly publisherId: string | null;
+  readonly adsTxtExtra: string;
+}): string | null {
+  const lines = [
+    ...(input.publisherId === null ? [] : [adsTxtLineFor(input.publisherId)]),
+    ...input.adsTxtExtra
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== ''),
+  ];
+  return lines.length === 0 ? null : `${lines.join('\n')}\n`;
+}
+
 const ADS_TXT_LINE =
   /^([a-z0-9.-]+\.[a-z]{2,}),\s*([A-Za-z0-9-_.]+),\s*(DIRECT|RESELLER)(?:,\s*([a-z0-9]+))?$/;
 

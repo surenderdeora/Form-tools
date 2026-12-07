@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { waitForHydration } from './support/hydration';
 
 const NOT_FOUND_CASES = [
   { path: '/no-such-page', lang: 'en', heading: 'Page not found' },
@@ -54,8 +55,7 @@ test.describe('404 pages (ADR-0042)', () => {
       .getByRole('heading', { level: 1, name: 'Page not found' })
       .elementHandle();
     releaseScripts();
-    // Next.js mounts its route announcer once hydration has committed.
-    await expect(page.locator('next-route-announcer')).toHaveCount(1);
+    await waitForHydration(page);
     await page.waitForLoadState('networkidle');
     // A swapped-in copy would leave the server's heading detached, and taps made meanwhile lost.
     expect(await heading.evaluate((node) => node.isConnected)).toBe(true);

@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import type { AppPath } from '@formtools/shared/routes';
+import { SEARCH_QUERY_PARAM, type AppPath } from '@formtools/shared/routes';
 import { buttonClassName } from '@formtools/ui/components/button';
 
 /** Longest query the search page accepts (longer input is cut, never sent anywhere). */
@@ -39,7 +39,7 @@ export function SearchForm({
         />
         <input
           id={id}
-          name="q"
+          name={SEARCH_QUERY_PARAM}
           type="search"
           defaultValue={defaultValue}
           maxLength={SEARCH_QUERY_MAX_LENGTH}

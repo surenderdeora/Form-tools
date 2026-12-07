@@ -5,3 +5,6 @@
  */
 export const E2E_PORT = 3000;
 export const E2E_BASE_URL = `http://localhost:${String(E2E_PORT)}`;
+
+/** The secret admin prefix the server under test gets; it must never appear in public files. */
+export const E2E_ADMIN_PATH = 'e2e-admin-area-0123456789';

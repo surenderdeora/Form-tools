@@ -1,6 +1,6 @@
 /** SEO rules shared by page metadata, robots.txt, the admin content editor and tests. */
 import { LOCALES } from './i18n/index';
-import { localizePath, ROUTES } from './routes';
+import { absoluteUrl, localizePath, ROUTES, SITE_FILES } from './routes';
 
 /** Lengths are user-perceived characters (see graphemeLength). */
 export const SEO_LIMITS = {
@@ -12,13 +12,41 @@ export const SEO_LIMITS = {
 
 let graphemeSegmenter: Intl.Segmenter | undefined;
 
+/** Extended grapheme clusters (Unicode UAX #29): what a reader sees as single characters. */
+function graphemes(text: string): string[] {
+  graphemeSegmenter ??= new Intl.Segmenter('en', { granularity: 'grapheme' });
+  return Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
+}
+
 /**
- * User-perceived character count (extended grapheme clusters, Unicode UAX #29). A Devanagari
- * letter with its vowel sign counts once, so English and Hindi copy are measured the same way.
+ * User-perceived character count. A Devanagari letter with its vowel sign counts once, so English
+ * and Hindi copy are measured the same way.
  */
 export function graphemeLength(text: string): number {
-  graphemeSegmenter ??= new Intl.Segmenter('en', { granularity: 'grapheme' });
-  return Array.from(graphemeSegmenter.segment(text)).length;
+  return graphemes(text).length;
+}
+
+/** Code points: how XML-based formats such as OpenSearch count characters. */
+export function codePointLength(text: string): number {
+  return Array.from(text).length;
+}
+
+/**
+ * Shortens text to at most `max` (graphemes by default, or another `measure`), ending with "…"
+ * when anything was cut. It never splits a grapheme, so a Devanagari letter keeps its vowel sign.
+ */
+export function truncateGraphemes(
+  text: string,
+  max: number,
+  measure: (text: string) => number = graphemeLength,
+): string {
+  if (measure(text) <= max) return text;
+  let kept = '';
+  for (const part of graphemes(text)) {
+    if (measure(`${kept}${part}…`) > max) break;
+    kept += part;
+  }
+  return `${kept.trimEnd()}…`;
 }
 
 /** Search engines and AI assistants that fetch pages for answers or user requests. */
@@ -76,7 +104,7 @@ export function buildRobotsTxt(siteUrl: string, policy: CrawlerPolicy): string {
   for (const agent of blocked) {
     lines.push(`User-agent: ${agent}`, 'Disallow: /', '');
   }
-  lines.push(`Sitemap: ${siteUrl}/sitemap.xml`, '');
+  lines.push(`Sitemap: ${absoluteUrl(siteUrl, SITE_FILES.sitemap)}`, '');
   return lines.join('\n');
 }
 

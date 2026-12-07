@@ -8,7 +8,7 @@ import { DEFAULT_LOCALE, LOCALE_META, LOCALES, type Locale } from '@formtools/sh
 import { absoluteUrl, localizePath, type AppPath } from '@formtools/shared/routes';
 import type { PublicSettings } from '@formtools/shared/schemas/settings';
 import { graphemeLength, SEO_LIMITS } from '@formtools/shared/seo';
-import { appleIconUrl, faviconUrl, ogImageUrl } from './site';
+import { appleIconUrl, faviconUrl, OG_IMAGE_SIZE, ogImageUrl } from './site';
 
 export const TITLE_SEPARATOR = ' | ';
 
@@ -68,7 +68,7 @@ export function pageMetadata(input: PageMetadataInput): Metadata {
       alternateLocale: LOCALES.filter((other) => other !== locale).map(
         (other) => LOCALE_META[other].ogLocale,
       ),
-      images: [{ url: image, width: 1200, height: 630, alt: siteName }],
+      images: [{ url: image, ...OG_IMAGE_SIZE, alt: siteName }],
     },
     twitter: {
       card: 'summary_large_image',

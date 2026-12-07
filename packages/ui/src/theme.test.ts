@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BRAND_COLOR } from '@formtools/shared/schemas/settings';
-import { contrastRatio, CONTRAST, deriveBrandPalette, parseHex, SURFACES, type Rgb } from './brand';
+import {
+  contrastRatio,
+  CONTRAST,
+  deriveBrandPalette,
+  INK,
+  parseHex,
+  SURFACES,
+  type Rgb,
+} from './brand';
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
 
@@ -31,6 +39,11 @@ describe('theme tokens', () => {
   it('use the page backgrounds brand.ts computes contrast against', () => {
     expect(THEMES.light.get('surface')).toBe(SURFACES.light);
     expect(THEMES.dark.get('surface')).toBe(SURFACES.dark);
+  });
+
+  it('give generated images the light theme text colours', () => {
+    expect(THEMES.light.get('fg')).toBe(INK.fg);
+    expect(THEMES.light.get('fg-muted')).toBe(INK.fgMuted);
   });
 
   it.each(['light', 'dark'] as const)('meet WCAG AA in the %s theme', (theme) => {
