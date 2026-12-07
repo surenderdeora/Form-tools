@@ -27,6 +27,8 @@ describe('page pixels', () => {
     expect(fittingDpi({ width: 841.89, height: 1190.55 }, 300)).toBe(247);
     expect(fittingDpi({ width: 5000, height: 2000 }, 72)).toBe(58);
     expect(fittingDpi({ width: 14_400, height: 14_400 }, 150)).toBe(20);
+    // 649.586 pt at 454 dpi is 4096.03 px, which rounds to the largest side allowed.
+    expect(fittingDpi({ width: 1, height: 649.585_903_083_700_5 }, 455)).toBe(454);
   });
 
   it('property: the resolution is the highest whole one that fits', () => {

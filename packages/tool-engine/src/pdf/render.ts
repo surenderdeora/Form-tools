@@ -49,6 +49,8 @@ export function fittingDpi(points: Size, dpi: number): number {
     Math.sqrt(CANVAS_LIMITS.maxPixels / (points.width * points.height)) * POINTS_PER_INCH;
   let fitted = Math.max(1, Math.floor(Math.min(dpi, bySide, byArea)));
   while (fitted > 1 && !fits(pixelSize(points, fitted))) fitted -= 1;
+  // Pixel sizes are rounded, so the estimate can also be too low by one.
+  while (fitted + 1 < dpi && fits(pixelSize(points, fitted + 1))) fitted += 1;
   return fitted;
 }
 
