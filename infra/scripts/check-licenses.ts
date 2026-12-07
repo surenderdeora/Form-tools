@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  comparableInventory,
   findViolations,
   flattenReport,
   licenseReportSchema,
@@ -30,9 +31,25 @@ function runPnpm(args: readonly string[]): string {
   return execFileSync('pnpm', args, { ...options, shell: process.platform === 'win32' });
 }
 
+/** A package that declares `os`, `cpu` or `libc` is a per-platform native binary. */
+function isPlatformSpecific(paths: readonly string[]): boolean {
+  const [first] = paths;
+  if (first === undefined) return false;
+  try {
+    const manifest: unknown = JSON.parse(readFileSync(join(first, 'package.json'), 'utf8'));
+    return (
+      typeof manifest === 'object' &&
+      manifest !== null &&
+      ('os' in manifest || 'cpu' in manifest || 'libc' in manifest)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function listLicenses(scope: '--prod' | '--dev'): PackageLicense[] {
   const output = runPnpm(['-r', 'licenses', 'list', '--json', scope]);
-  return flattenReport(licenseReportSchema.parse(JSON.parse(output)));
+  return flattenReport(licenseReportSchema.parse(JSON.parse(output)), isPlatformSpecific);
 }
 
 /** The committed inventory with normalized line endings ('' when it does not exist yet). */
@@ -71,7 +88,7 @@ function main(mode: string | undefined): void {
     );
     return;
   }
-  if (readInventory() !== inventory) {
+  if (comparableInventory(readInventory()) !== comparableInventory(inventory)) {
     process.stderr.write('THIRD_PARTY_LICENSES.md is out of date. Run: pnpm licenses:write\n');
     process.exit(1);
   }

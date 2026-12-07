@@ -18,18 +18,22 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
-    "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
-    "@eslint/js": "catalog:",
-    "eslint-config-prettier": "catalog:",
-    "globals": "catalog:",
-    "typescript-eslint": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
+    "@eslint-react/eslint-plugin": "catalog:",
+    "@eslint/js": "catalog:",
+    "@next/eslint-plugin-next": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "eslint-plugin-jsx-a11y-x": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "globals": "catalog:",
     "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }

@@ -1,26 +1,18 @@
 /**
  * CI check: every locale catalog has exactly the keys of the default locale, with the same ICU
- * placeholders, and every error code has a message. Run with `pnpm i18n:check`.
+ * placeholders, every error code has a message, and the generated fallback messages are up to
+ * date. Run with `pnpm i18n:check`.
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 import { ERROR_CODE_LIST } from '../errors';
-import { compareCatalogs, flattenCatalog, type Catalog } from './catalog';
+import { compareCatalogs, flattenCatalog } from './catalog';
+import { expectedFallbackModule, FALLBACK_MODULE_PATH, readCatalog } from './files';
 import { DEFAULT_LOCALE, LOCALES } from './index';
 
-function load(locale: string): Catalog {
-  const file = fileURLToPath(new URL(`./messages/${locale}.json`, import.meta.url));
-  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`messages/${locale}.json must contain a JSON object`);
-  }
-  return parsed as Catalog;
-}
-
-const reference = { locale: DEFAULT_LOCALE, catalog: load(DEFAULT_LOCALE) };
+const reference = { locale: DEFAULT_LOCALE, catalog: readCatalog(DEFAULT_LOCALE) };
 const others = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => ({
   locale,
-  catalog: load(locale),
+  catalog: readCatalog(locale),
 }));
 const problems = compareCatalogs(reference, others);
 
@@ -38,6 +30,14 @@ if (problems.length > 0) {
     );
   }
   console.error(`[i18n] ${problems.length} problem(s) found.`);
+  process.exit(1);
+}
+
+const generated = existsSync(FALLBACK_MODULE_PATH)
+  ? readFileSync(FALLBACK_MODULE_PATH, 'utf8')
+  : '';
+if (generated !== expectedFallbackModule()) {
+  console.error('[i18n] generated/fallback-messages.ts is out of date: run `pnpm i18n:fallback`.');
   process.exit(1);
 }
 console.log(`[i18n] ${LOCALES.length} catalogs, ${referenceKeys.size} keys each: OK`);

@@ -54,5 +54,363 @@
     "PROCESSING_FAILED": "We couldn't process this file. Try again, or try a different file.",
     "ZIP_FAILED": "We couldn't create the ZIP file. Download the files one by one instead.",
     "CLIPBOARD_UNAVAILABLE": "Copying isn't allowed in this browser. Select the link and copy it yourself."
+  },
+  "meta": {
+    "defaultDescription": "Free tools to resize photos, signatures and PDFs to the exact KB, pixels and DPI that online forms ask for. Files stay on your device."
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "close": "Close",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "openMenu": "Open menu",
+    "menuTitle": "Menu",
+    "lastReviewed": "Last reviewed {date}",
+    "toolCount": "{count, plural, one {# tool} other {# tools}}",
+    "newTab": "(opens in a new tab)"
+  },
+  "header": {
+    "primaryNav": "Main",
+    "homeLink": "{siteName} home"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "language": {
+    "label": "Language",
+    "suggestion": "This page is also available in {language}.",
+    "suggestionAction": "Read in {language}",
+    "dismiss": "No thanks"
+  },
+  "network": {
+    "offline": "You're offline. Open tools keep working, and your files stay on this device.",
+    "backOnline": "You're back online."
+  },
+  "palette": {
+    "trigger": "Search tools",
+    "title": "Search tools",
+    "inputLabel": "Search tools and sizes",
+    "placeholder": "Try “photo 50 kb” or “compress pdf”",
+    "popular": "Popular",
+    "results": "Results",
+    "noResults": "Nothing matches “{query}”. Try fewer words, like “photo” or “pdf”.",
+    "kindTool": "Tool",
+    "kindPreset": "Ready-made size",
+    "hint": "Use ↑ and ↓ to move, Enter to open, Esc to close.",
+    "resultCount": "{count, plural, =0 {No results} one {# result} other {# results}}"
+  },
+  "nav": {
+    "tools": "All tools",
+    "hubs": {
+      "image-tools": "Image tools",
+      "pdf-tools": "PDF tools",
+      "calculators": "Calculators",
+      "exams": "Exam forms",
+      "passport-visa-photo": "Passport & visa photos"
+    },
+    "hubSummaries": {
+      "image-tools": "Resize, compress, crop and check photos and signatures.",
+      "pdf-tools": "Compress, merge, split and convert PDF files.",
+      "calculators": "Exact age on a date and CGPA to percentage.",
+      "exams": "Photo and signature sizes for exam applications.",
+      "passport-visa-photo": "Photos that match verified passport and visa sizes."
+    },
+    "viewAll": "View all"
+  },
+  "footer": {
+    "label": "Footer",
+    "popularTools": "Popular tools",
+    "categories": "Categories",
+    "company": "About",
+    "legal": "Legal",
+    "language": "Language",
+    "independence": "{siteName} is independent and is not affiliated with any government body, exam board or recruiter. Always confirm requirements in the official notification.",
+    "copyright": "© {year} {siteName}",
+    "follow": "Follow us",
+    "social": {
+      "x": "X",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn",
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp"
+    }
+  },
+  "pages": {
+    "about": "About us",
+    "contact": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "disclaimer": "Disclaimer",
+    "cookies": "Cookie policy",
+    "search": "Search"
+  },
+  "tools": {
+    "resize-image-to-kb": {
+      "name": "Resize Image to KB",
+      "summary": "Make a photo exactly the size a form asks for, like 20 KB or 50 KB."
+    },
+    "photo-resizer": {
+      "name": "Photo Resizer for Exam Forms",
+      "summary": "Set the exact pixels and KB that an exam application needs."
+    },
+    "signature-resizer": {
+      "name": "Signature Resizer",
+      "summary": "Clean up a signature photo, whiten the background and resize it."
+    },
+    "image-compressor": {
+      "name": "Image Compressor",
+      "summary": "Reduce the file size of many photos at once."
+    },
+    "increase-image-size-kb": {
+      "name": "Increase Image Size in KB",
+      "summary": "Raise a photo that is too small to the minimum KB a portal needs."
+    },
+    "image-converter": {
+      "name": "Image Converter (JPG, PNG, WebP)",
+      "summary": "Change a photo's format to JPG, PNG or WebP."
+    },
+    "crop-image": {
+      "name": "Crop Image",
+      "summary": "Crop, rotate or flip a photo to the right shape."
+    },
+    "change-image-dpi": {
+      "name": "Change Image DPI",
+      "summary": "Set the DPI value, like 200 or 300, saved in a JPG or PNG."
+    },
+    "add-name-date-on-photo": {
+      "name": "Add Name and Date on Photo",
+      "summary": "Add your name and the photo date in a white strip below the photo."
+    },
+    "passport-photo-maker": {
+      "name": "Passport Photo Maker",
+      "summary": "Make a passport or visa photo that matches verified official sizes."
+    },
+    "image-size-checker": {
+      "name": "Image Size Checker",
+      "summary": "See a photo's KB, pixels, DPI and format, and check them against a requirement."
+    },
+    "compress-pdf": {
+      "name": "Compress PDF",
+      "summary": "Make a PDF smaller, down to a target size in KB."
+    },
+    "jpg-to-pdf": {
+      "name": "JPG to PDF",
+      "summary": "Turn photos and scans into one PDF on A4 or Letter pages."
+    },
+    "pdf-to-jpg": {
+      "name": "PDF to JPG",
+      "summary": "Save each page of a PDF as a JPG image."
+    },
+    "merge-pdf": {
+      "name": "Merge PDF",
+      "summary": "Combine several PDFs into one file, in the order you choose."
+    },
+    "split-pdf": {
+      "name": "Split PDF",
+      "summary": "Split a PDF into single pages or page ranges."
+    },
+    "age-calculator": {
+      "name": "Age Calculator",
+      "summary": "Find your exact age in years, months and days on any date."
+    },
+    "cgpa-to-percentage": {
+      "name": "CGPA to Percentage",
+      "summary": "Convert CGPA to a percentage with the formula your university uses."
+    }
+  },
+  "presetPages": {
+    "title": {
+      "image-kb": "Resize image to {size}",
+      "pdf-kb": "Compress PDF to {size}",
+      "image-pixels": "Resize image to {width} × {height} pixels"
+    },
+    "summary": {
+      "image-kb": "A photo or scan of at most {size}, ready to upload.",
+      "pdf-kb": "A PDF of at most {size}, with every page in the same order.",
+      "image-pixels": "A photo of exactly {width} × {height} pixels."
+    }
+  },
+  "units": {
+    "kb": "{value} KB",
+    "mb": "{value} MB"
+  },
+  "home": {
+    "metaTitle": "Resize photos and PDFs for online forms",
+    "metaDescription": "Free tools to resize photos, signatures and PDFs to the exact KB, pixels and DPI that exam, job and passport forms ask for. Files stay on your device.",
+    "title": "Make your photos and documents form-ready",
+    "lead": "Get the exact KB, pixels and DPI that exam, job and passport forms ask for. Free to use, and your files never leave your device.",
+    "searchCta": "Search tools",
+    "popularSizes": "Popular sizes",
+    "examsTitle": "Popular for exams",
+    "categoriesTitle": "Browse by category",
+    "topToolsTitle": "Most used tools",
+    "trustTitle": "Made for online forms",
+    "trust": {
+      "privateTitle": "Files stay on your device",
+      "privateBody": "Photos and documents are processed inside your browser. Nothing is uploaded.",
+      "freeTitle": "Free, no sign-up",
+      "freeBody": "Every tool is free to use, with no account and no watermark.",
+      "mobileTitle": "Made for phones",
+      "mobileBody": "Works on low-cost Android phones and on slow networks."
+    },
+    "faqTitle": "Questions people ask",
+    "faq": {
+      "upload": {
+        "question": "Are my files uploaded to a server?",
+        "answer": "No. The tools run inside your browser, on your own device. Your photos and documents are not uploaded, stored or seen by anyone."
+      },
+      "rejected": {
+        "question": "Why does a form reject my photo when it looks fine?",
+        "answer": "Portals check the file size in KB, the width and height in pixels and the format, usually JPG. A photo that is 1 KB over the limit or a few pixels off is rejected. Each tool shows these values so you can match them exactly."
+      },
+      "units": {
+        "question": "What is the difference between KB, pixels and DPI?",
+        "answer": "KB is how big the file is. Pixels are the width and height of the image. DPI is a number saved in the file that tells a printer how large to print it. A form can ask for any of these, so check the notification for each one."
+      },
+      "kb": {
+        "question": "Why does my 50 KB file show as 49 KB on another site?",
+        "answer": "Some portals count 1 KB as 1,000 bytes and others as 1,024 bytes. To stay safe, our tools keep files under a maximum using 1,000 bytes per KB and above a minimum using 1,024 bytes per KB, and always show the exact size in bytes."
+      },
+      "free": {
+        "question": "Is it really free?",
+        "answer": "Yes. Every tool is free to use, with no account and no watermark."
+      }
+    }
+  },
+  "hub": {
+    "toolsTitle": "Tools",
+    "sizesTitle": "Ready-made sizes",
+    "otherHubs": "More categories"
+  },
+  "hubs": {
+    "image-tools": {
+      "metaTitle": "Image tools for online application forms",
+      "metaDescription": "Resize photos to the exact KB and pixels, clean up signatures, crop, convert and check images for exam, job and passport forms. Free and private.",
+      "title": "Image tools",
+      "lead": "Resize, compress, crop, convert and check photos and signatures so an online form accepts them the first time.",
+      "intro": "Most upload errors come from three numbers: the file size in KB, the width and height in pixels, and the format. These tools set each one exactly and show the result before you download. Everything runs on your device, so your photos are never uploaded."
+    },
+    "pdf-tools": {
+      "metaTitle": "PDF tools: compress, merge, split, convert",
+      "metaDescription": "Compress a PDF to a target size in KB, merge or split PDFs, and convert between JPG and PDF for online forms. Free, and files stay on your device.",
+      "title": "PDF tools",
+      "lead": "Make PDFs small enough to upload, join or split them, and turn photos into a PDF.",
+      "intro": "Application portals often limit documents to a few hundred KB. These tools shrink PDFs to a target size, keep every page in order and work entirely in your browser, so certificates and ID documents never leave your device."
+    },
+    "calculators": {
+      "metaTitle": "Calculators for application forms",
+      "metaDescription": "Find your exact age on a given date for eligibility checks, and convert CGPA to a percentage with the formula your university uses. Free.",
+      "title": "Calculators",
+      "lead": "Quick, exact answers to the numbers application forms ask for.",
+      "intro": "Eligibility is often decided on a specific date, so the age calculator counts years, months and days exactly, including leap years. The CGPA converter lets you choose the formula your university uses instead of guessing."
+    },
+    "exams": {
+      "metaTitle": "Photo and signature tools for exam forms",
+      "metaDescription": "Resize photos and signatures to the sizes exam applications ask for. Exam pages show verified requirements with the official source and date.",
+      "title": "Exam form tools",
+      "lead": "Prepare the photo, signature and documents for an exam application.",
+      "intro": "Exam portals reject uploads that miss the required size by even a little. Use the tools below with the numbers from your official notification. Exam pages are added only after their requirements are checked against the official notification, with the source link and the date.",
+      "presetsTitle": "Exams with verified requirements",
+      "noPresets": "Exam pages appear here once their requirements have been verified against the official notification. Until then, enter the sizes from your notification in the tools above."
+    },
+    "passport-visa-photo": {
+      "metaTitle": "Passport and visa photo tools",
+      "metaDescription": "Make passport and visa photos that match verified official sizes, with the official source and date shown for every country preset.",
+      "title": "Passport and visa photos",
+      "lead": "Photos that match official passport and visa requirements.",
+      "intro": "Passport and visa photos must meet exact size and background rules. Country presets are published only after they are verified against the official source, which is linked on each one.",
+      "noPresets": "No country presets have been verified yet, so the passport photo maker is not available. You can still crop and resize a photo with the image tools."
+    }
+  },
+  "search": {
+    "metaTitle": "Search tools",
+    "metaDescription": "Search every free tool for resizing photos, signatures and PDFs for online forms, in English or Hinglish.",
+    "title": "Search tools",
+    "label": "Search tools",
+    "submit": "Search",
+    "resultsFor": "Results for “{query}”",
+    "empty": "No tools match “{query}”. Try fewer words, like “photo” or “pdf”.",
+    "popular": "Popular tools"
+  },
+  "offline": {
+    "metaTitle": "You're offline",
+    "metaDescription": "This page needs an internet connection. Tools you already opened keep working because they run on your device.",
+    "title": "You're offline",
+    "body": "This page needs an internet connection. Tools you already opened keep working, because they run on your device.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "metaTitle": "Page not found",
+    "title": "Page not found",
+    "body": "The link may be old or mistyped. Search for the tool you need, or pick one below.",
+    "popular": "Popular tools",
+    "homeLink": "Go to the home page"
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "This page couldn't load. Your files were not uploaded, so nothing is lost. Please try again.",
+    "retry": "Try again",
+    "homeLink": "Go to the home page",
+    "reference": "Error reference: {digest}"
+  },
+  "maintenance": {
+    "title": "We'll be back soon",
+    "body": "The site is down for planned maintenance. Please try again in a few minutes."
+  },
+  "legal": {
+    "updated": "Last updated {date}",
+    "contents": "On this page"
+  },
+  "contact": {
+    "metaTitle": "Contact us",
+    "metaDescription": "Report a problem with a tool, suggest a correction to exam information, request a new tool or make a privacy request.",
+    "title": "Contact us",
+    "lead": "Report a problem with a tool, suggest a correction, request a new tool or make a privacy request. We read every message.",
+    "emailAlternative": "You can also email {email}.",
+    "privacyNote": "We use what you send only to answer you. The privacy policy explains how long we keep messages.",
+    "unavailable": "The contact form is switched off right now. Please try again later.",
+    "form": {
+      "name": "Your name",
+      "email": "Email address",
+      "emailHint": "We use it only to reply to you.",
+      "category": "Topic",
+      "privacyType": "Type of privacy request",
+      "message": "Message",
+      "messageHint": "At least 10 characters. Please don't include passwords, ID numbers or documents.",
+      "honeypot": "Leave this field empty",
+      "submit": "Send message",
+      "sending": "Sending…",
+      "successTitle": "Message sent",
+      "successBody": "Thank you. We read every message and reply by email when an answer is needed.",
+      "sendAnother": "Send another message",
+      "errorTitle": "Your message wasn't sent",
+      "securityCheck": "Security check"
+    },
+    "categories": {
+      "general": "General question",
+      "tool-problem": "A tool didn't work",
+      "tool-request": "Request a new tool",
+      "content-correction": "Correction to exam or size information",
+      "privacy-request": "Privacy request",
+      "business": "Business or advertising"
+    },
+    "privacyTypes": {
+      "access": "See what data you hold about me",
+      "export": "Get a copy of my data",
+      "delete": "Delete my data",
+      "correct": "Correct my data",
+      "other": "Another privacy question"
+    },
+    "validation": {
+      "name": "Enter your name.",
+      "email": "Enter a valid email address, like name@example.com.",
+      "message": "Write at least 10 characters.",
+      "privacyType": "Choose the type of privacy request."
+    }
   }
 }

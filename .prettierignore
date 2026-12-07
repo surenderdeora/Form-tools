@@ -3,6 +3,7 @@ AGENTS.md
 
 # Generated files (their generators own the format).
 THIRD_PARTY_LICENSES.md
+packages/shared/src/i18n/generated/
 
 pnpm-lock.yaml
 node_modules/

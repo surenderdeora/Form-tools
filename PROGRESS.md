@@ -40,10 +40,10 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P3 Public shell
 
-- [ ] Design tokens, themes (no-flash), fonts (Latin + Devanagari)
-- [ ] Layout: header, mega-menu, mobile bottom sheet, breadcrumbs, footer, toasts, offline banner
-- [ ] Command palette (Ctrl/Cmd+K) with Hinglish synonyms
-- [ ] i18n routing (en default unprefixed, hi), language switcher, language suggestion banner
+- [x] Design tokens, themes (no-flash), fonts (Latin + Devanagari)
+- [x] Layout: header, mega-menu, mobile bottom sheet, breadcrumbs, footer, toasts, offline banner
+- [x] Command palette (Ctrl/Cmd+K) with Hinglish synonyms
+- [x] i18n routing (en default unprefixed, hi), language switcher, language suggestion banner
 - [ ] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo)
 - [ ] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies)
 - [ ] System pages: 404 (logged), error, search (noindex), offline, maintenance (503)

@@ -1,0 +1,56 @@
+import { fileURLToPath } from 'node:url';
+import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+import { API_ROUTES } from '@formtools/shared/routes';
+import { BASELINE_SECURITY_HEADERS, serializeCsp } from '@formtools/shared/security';
+import { buildTimeEnv } from './src/lib/env';
+
+const env = buildTimeEnv();
+const httpsSite = env.SITE_URL.startsWith('https://');
+
+/**
+ * Enforced on public pages (AGENTS.md §14, ADR-0016). Nonce-based script policies would force
+ * dynamic rendering, so scripts are not restricted here; the strict policy is report-only
+ * until P10 and the admin gets its own nonce policy from proxy.ts (P8).
+ */
+const PUBLIC_CSP = serializeCsp({
+  'object-src': ["'none'"],
+  'base-uri': ["'self'"],
+  'form-action': ["'self'"],
+  'frame-ancestors': ["'none'"],
+  ...(httpsSite ? { 'upgrade-insecure-requests': [] } : {}),
+});
+
+const config: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
+  poweredByHeader: false,
+  reactStrictMode: true,
+  // Workspace packages ship TypeScript source (ADR-0006).
+  transpilePackages: ['@formtools/config', '@formtools/shared', '@formtools/ui'],
+  headers() {
+    return Promise.resolve([
+      {
+        source: '/:path*',
+        headers: [
+          ...Object.entries(BASELINE_SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
+          { key: 'Content-Security-Policy', value: PUBLIC_CSP },
+        ],
+      },
+    ]);
+  },
+  // Caddy routes these to the API in production; the rewrites make `next dev`/`next start`
+  // behave the same on a developer machine.
+  rewrites() {
+    return Promise.resolve([
+      {
+        source: `${API_ROUTES.events}/:path*`,
+        destination: `${env.API_INTERNAL_URL}${API_ROUTES.events}/:path*`,
+      },
+      { source: API_ROUTES.events, destination: `${env.API_INTERNAL_URL}${API_ROUTES.events}` },
+      { source: '/v1/:path*', destination: `${env.API_INTERNAL_URL}/v1/:path*` },
+    ]);
+  },
+};
+
+export default createNextIntlPlugin('./src/i18n/request.ts')(config);

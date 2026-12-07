@@ -38,6 +38,24 @@ export const ROUTES = {
   offline: (): AppPath => '/offline',
 } as const;
 
+/**
+ * Root-level files served by route handlers outside the locale segment. The proxy never adds a
+ * locale to them, and none of them is listed in the sitemap.
+ */
+export const SITE_FILES = {
+  sitemap: '/sitemap.xml',
+  robots: '/robots.txt',
+  adsTxt: '/ads.txt',
+  openSearch: '/opensearch.xml',
+  llmsTxt: '/llms.txt',
+  manifest: '/manifest.webmanifest',
+  icon: '/icon.png',
+  appleIcon: '/apple-icon.png',
+  favicon: '/favicon.ico',
+  ogImage: '/og.png',
+  serviceWorker: '/sw.js',
+} as const satisfies Record<string, AppPath>;
+
 /** Top-level public path segments that are not tools (used to validate slugs and ADMIN_PATH). */
 export const RESERVED_SEGMENTS: readonly string[] = [
   ...HUBS,
@@ -49,13 +67,8 @@ export const RESERVED_SEGMENTS: readonly string[] = [
   'e',
   'v1',
   'media',
-  'sitemap.xml',
-  'robots.txt',
-  'ads.txt',
-  'opensearch.xml',
-  'manifest.webmanifest',
-  'llms.txt',
-  'sw.js',
+  '_next',
+  ...Object.values(SITE_FILES).map((path) => path.slice(1)),
 ];
 
 /** Adds the locale prefix (`/hi/...`); the default locale has no prefix (localePrefix: as-needed). */
@@ -107,8 +120,22 @@ export const API_ROUTES = {
   admin: '/v1/admin',
 } as const;
 
-/** Internal Next.js route that receives HMAC-signed revalidation requests from the API. */
+/**
+ * Paths answered by apps/api. Caddy sends them straight to the API in production; in development
+ * the web app forwards them. `/e` is matched exactly so that `/exams` stays a page.
+ */
+export function isApiPath(pathname: string): boolean {
+  return (
+    pathname === API_ROUTES.events ||
+    pathname.startsWith(`${API_ROUTES.events}/`) ||
+    pathname === '/v1' ||
+    pathname.startsWith('/v1/')
+  );
+}
+
+/** Internal Next.js routes (health check, HMAC-signed revalidation); never public pages. */
+export const WEB_INTERNAL_PREFIX = '/api/internal/';
 export const WEB_INTERNAL_ROUTES = {
-  revalidate: '/api/internal/revalidate',
-  health: '/api/internal/health',
+  revalidate: `${WEB_INTERNAL_PREFIX}revalidate`,
+  health: `${WEB_INTERNAL_PREFIX}health`,
 } as const;

@@ -11,6 +11,9 @@
     "./constants": "./src/constants.ts",
     "./units": "./src/units.ts",
     "./i18n": "./src/i18n/index.ts",
+    "./i18n/load": "./src/i18n/load.ts",
+    "./i18n/catalog": "./src/i18n/catalog.ts",
+    "./i18n/fallback": "./src/i18n/generated/fallback-messages.ts",
     "./i18n/messages/en.json": "./src/i18n/messages/en.json",
     "./i18n/messages/hi.json": "./src/i18n/messages/hi.json",
     "./routes": "./src/routes.ts",
@@ -23,6 +26,7 @@
     "./http": "./src/http.ts",
     "./seo": "./src/seo.ts",
     "./security": "./src/security.ts",
+    "./revalidation": "./src/revalidation.ts",
     "./sources": "./src/sources.ts",
     "./schemas/*": "./src/schemas/*.ts",
     "./server/lifecycle": "./src/server/lifecycle.ts",
@@ -32,7 +36,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
-    "i18n:check": "tsx src/i18n/check.ts"
+    "i18n:check": "tsx src/i18n/check.ts",
+    "i18n:fallback": "tsx src/i18n/write-fallback.ts"
   },
   "dependencies": {
     "pino": "catalog:",

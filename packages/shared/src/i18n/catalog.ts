@@ -2,6 +2,26 @@
 
 export type Catalog = Readonly<Record<string, unknown>>;
 
+/** A validated catalog: nested objects whose leaves are all strings. */
+export interface MessageTree {
+  readonly [key: string]: string | MessageTree;
+}
+
+export function isMessageTree(value: unknown): value is MessageTree {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  return Object.values(value).every((entry) => typeof entry === 'string' || isMessageTree(entry));
+}
+
+/** The message at a dotted key (`maintenance.title`), or undefined when it is not a string. */
+export function messageAt(tree: MessageTree, key: string): string | undefined {
+  let node: string | MessageTree | undefined = tree;
+  for (const part of key.split('.')) {
+    if (node === undefined || typeof node === 'string') return undefined;
+    node = node[part];
+  }
+  return typeof node === 'string' ? node : undefined;
+}
+
 /** Flattens nested messages into `a.b.c` → string. Non-string leaves are reported as invalid. */
 export function flattenCatalog(
   catalog: Catalog,

@@ -46,3 +46,24 @@ export function matchLocale(acceptLanguage: string | null | undefined): Locale |
   }
   return null;
 }
+
+/** A value for every locale (adding a locale extends every such record automatically). */
+export function mapLocales<T>(valueOf: (locale: Locale) => T): Record<Locale, T> {
+  const record: Partial<Record<Locale, T>> = {};
+  for (const locale of LOCALES) record[locale] = valueOf(locale);
+  // Complete by construction: LOCALES lists every Locale.
+  return record as Record<Locale, T>;
+}
+
+/** Like `mapLocales`, for values that are computed asynchronously (all locales in parallel). */
+export async function mapLocalesAsync<T>(
+  valueOf: (locale: Locale) => Promise<T>,
+): Promise<Record<Locale, T>> {
+  const entries = await Promise.all(
+    LOCALES.map(async (locale) => [locale, await valueOf(locale)] as const),
+  );
+  const record: Partial<Record<Locale, T>> = {};
+  for (const [locale, value] of entries) record[locale] = value;
+  // Complete by construction: LOCALES lists every Locale.
+  return record as Record<Locale, T>;
+}

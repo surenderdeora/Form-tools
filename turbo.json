@@ -9,7 +9,13 @@
     },
     "build": {
       "dependsOn": ["^build", "transit"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "!.next/standalone/**"
+      ],
       "env": ["SITE_URL", "APP_VERSION", "API_INTERNAL_URL", "ANALYZE"]
     },
     "lint": {

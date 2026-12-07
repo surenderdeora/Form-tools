@@ -6,54 +6,60 @@ Architecture decision records for this repository. Each entry states the context
 
 Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge`), never `rc`/`beta`/`canary`/`next` tags. Packages added in later phases are verified with `npm view <pkg> dist-tags` at install time and appended here.
 
-| Area    | Package / image                         | Version                | License          | Notes                                                      |
-| ------- | --------------------------------------- | ---------------------- | ---------------- | ---------------------------------------------------------- |
-| Runtime | Node.js                                 | 26.14.0                | MIT              | Active LTS; downloaded by pnpm (ADR-0002)                  |
-| Tooling | pnpm                                    | 12.26.0                | MIT              | `packageManager` field                                     |
-| Tooling | turbo                                   | 2.11.13                | MIT              | 2.11.14 was < 24 h old when pinned                         |
-| Tooling | typescript                              | 6.0.3                  | Apache-2.0       | ADR-0004                                                   |
-| Tooling | eslint / @eslint/js                     | 10.16.0 / 10.0.1       | MIT              | ADR-0005                                                   |
-| Tooling | typescript-eslint                       | 8.74.0                 | MIT              | supports TS < 6.1                                          |
-| Tooling | prettier                                | 3.10.2                 | MIT              |                                                            |
-| Tooling | tsx / esbuild                           | 4.23.15 / 0.28.2       | MIT              | scripts / server bundles                                   |
-| Tests   | vitest / @vitest/coverage-v8 / vite     | 5.1.2 / 5.1.2 / 8.4.1  | MIT              | vite is an explicit peer                                   |
-| Tests   | fast-check                              | 4.11.0                 | MIT              | property tests                                             |
-| Tests   | @playwright/test                        | 1.65.2                 | Apache-2.0       |                                                            |
-| Tests   | @axe-core/playwright                    | 4.14.1                 | MPL-2.0          | test-only, never bundled                                   |
-| Tests   | @lhci/cli                               | 0.16.1                 | Apache-2.0       |                                                            |
-| Tests   | supertest / autocannon / testcontainers | 7.3.2 / 9.0.0 / 12.2.2 | MIT              | testcontainers: ADR-0024                                   |
-| Tests   | @electric-sql/pglite / pglite-socket    | 0.6.1 / 0.3.1          | Apache-2.0       | PostgreSQL 19.0 in WASM for DB unit tests (ADR-0024)       |
-| Shared  | zod                                     | 4.6.7                  | MIT              | v4 API (`z.url()`, `{ error }`)                            |
-| Shared  | pino                                    | 10.4.0                 | MIT              |                                                            |
-| Web     | next                                    | 16.5.0                 | MIT              | App Router, Turbopack, `proxy.ts`                          |
-| Web     | react / react-dom                       | 19.3.1                 | MIT              |                                                            |
-| Web     | next-intl                               | 4.16.3                 | MIT              | ADR-0008                                                   |
-| Web     | tailwindcss / @tailwindcss/postcss      | 4.3.5                  | MIT              | CSS-first config                                           |
-| Web     | radix-ui                                | 1.8.2                  | MIT              | shadcn/ui primitives                                       |
-| Web     | lucide-react                            | 1.88.0                 | ISC              |                                                            |
-| Web     | web-vitals                              | 6.2.3                  | Apache-2.0       |                                                            |
-| Engine  | pdf-lib                                 | 1.17.1                 | MIT              |                                                            |
-| Engine  | pdfjs-dist                              | 6.5.438                | Apache-2.0       | legacy build (ADR-0012)                                    |
-| Engine  | upng-js                                 | 2.1.0                  | MIT              | PNG quantization                                           |
-| Engine  | fflate                                  | 0.8.3                  | MIT              | ZIP                                                        |
-| Engine  | comlink                                 | 4.4.2                  | Apache-2.0       | worker RPC                                                 |
-| Engine  | date-fns                                | 4.4.0                  | MIT              |                                                            |
-| API     | express / @types/express                | 5.3.0 / 5.0.6          | MIT              |                                                            |
-| API     | helmet / cors                           | 8.3.0 / 2.8.6          | MIT              |                                                            |
-| API     | express-rate-limit / rate-limit-redis   | 8.7.5 / 6.0.2          | MIT              |                                                            |
-| API     | pino-http                               | 11.0.0                 | MIT              |                                                            |
-| API     | @types/cors / @types/supertest          | 2.8.19 / 7.2.1         | MIT              | type definitions (dev only)                                |
-| API     | argon2                                  | 0.45.2                 | MIT              | argon2id                                                   |
-| API     | otplib                                  | 13.6.0                 | MIT              | TOTP                                                       |
-| API     | bowser / isbot                          | 2.15.1 / 5.2.5         | MIT / Unlicense  |                                                            |
-| API     | sharp                                   | 0.35.6                 | Apache-2.0       | bundles libvips (LGPL-3.0, unmodified, dynamically linked) |
-| API     | file-type                               | 22.3.0                 | MIT              | magic bytes                                                |
-| API     | nodemailer                              | 10.6.3                 | MIT-0            | optional alerts                                            |
-| Jobs    | bullmq / ioredis                        | 6.7.12 / 6.1.1         | MIT              | ADR-0011                                                   |
-| Data    | drizzle-orm / drizzle-kit               | 0.45.4 / 0.31.11       | Apache-2.0 / MIT | ADR-0010                                                   |
-| Data    | pg / @types/pg                          | 8.23.1                 | MIT              | node-postgres                                              |
-| Image   | postgres (official)                     | 19.0                   | PostgreSQL       | pinned by digest                                           |
-| Image   | valkey (official)                       | 9.2.1                  | BSD-3-Clause     | pinned by digest                                           |
+| Area    | Package / image                                   | Version                | License          | Notes                                                      |
+| ------- | ------------------------------------------------- | ---------------------- | ---------------- | ---------------------------------------------------------- |
+| Runtime | Node.js                                           | 26.14.0                | MIT              | Active LTS; downloaded by pnpm (ADR-0002)                  |
+| Tooling | pnpm                                              | 12.26.0                | MIT              | `packageManager` field                                     |
+| Tooling | turbo                                             | 2.11.13                | MIT              | 2.11.14 was < 24 h old when pinned                         |
+| Tooling | typescript                                        | 6.0.3                  | Apache-2.0       | ADR-0004                                                   |
+| Tooling | eslint / @eslint/js                               | 10.16.0 / 10.0.1       | MIT              | ADR-0005                                                   |
+| Tooling | typescript-eslint                                 | 8.74.0                 | MIT              | supports TS < 6.1                                          |
+| Tooling | prettier                                          | 3.10.2                 | MIT              |                                                            |
+| Tooling | tsx / esbuild                                     | 4.23.15 / 0.28.2       | MIT              | scripts / server bundles                                   |
+| Tests   | vitest / @vitest/coverage-v8 / vite               | 5.1.2 / 5.1.2 / 8.4.1  | MIT              | vite is an explicit peer                                   |
+| Tests   | fast-check                                        | 4.11.0                 | MIT              | property tests                                             |
+| Tests   | @playwright/test                                  | 1.65.2                 | Apache-2.0       |                                                            |
+| Tests   | @axe-core/playwright                              | 4.14.1                 | MPL-2.0          | test-only, never bundled                                   |
+| Tests   | @lhci/cli                                         | 0.16.1                 | Apache-2.0       |                                                            |
+| Tests   | supertest / autocannon / testcontainers           | 7.3.2 / 9.0.0 / 12.2.2 | MIT              | testcontainers: ADR-0024                                   |
+| Tests   | @electric-sql/pglite / pglite-socket              | 0.6.1 / 0.3.1          | Apache-2.0       | PostgreSQL 19.0 in WASM for DB unit tests (ADR-0024)       |
+| Shared  | zod                                               | 4.6.7                  | MIT              | v4 API (`z.url()`, `{ error }`)                            |
+| Shared  | pino                                              | 10.4.0                 | MIT              |                                                            |
+| Web     | next                                              | 16.5.0                 | MIT              | App Router, Turbopack, `proxy.ts`                          |
+| Web     | react / react-dom                                 | 19.3.1                 | MIT              |                                                            |
+| Web     | next-intl                                         | 4.16.3                 | MIT              | ADR-0008                                                   |
+| Web     | tailwindcss / @tailwindcss/postcss                | 4.3.5                  | MIT              | CSS-first config                                           |
+| Web     | radix-ui                                          | 1.8.2                  | MIT              | shadcn/ui primitives                                       |
+| Web     | lucide-react                                      | 1.88.0                 | ISC              |                                                            |
+| Web     | web-vitals                                        | 6.2.3                  | Apache-2.0       |                                                            |
+| Engine  | pdf-lib                                           | 1.17.1                 | MIT              |                                                            |
+| Engine  | pdfjs-dist                                        | 6.5.438                | Apache-2.0       | legacy build (ADR-0012)                                    |
+| Engine  | upng-js                                           | 2.1.0                  | MIT              | PNG quantization                                           |
+| Engine  | fflate                                            | 0.8.3                  | MIT              | ZIP                                                        |
+| Engine  | comlink                                           | 4.4.2                  | Apache-2.0       | worker RPC                                                 |
+| Engine  | date-fns                                          | 4.4.0                  | MIT              |                                                            |
+| API     | express / @types/express                          | 5.3.0 / 5.0.6          | MIT              |                                                            |
+| API     | helmet / cors                                     | 8.3.0 / 2.8.6          | MIT              |                                                            |
+| API     | express-rate-limit / rate-limit-redis             | 8.7.5 / 6.0.2          | MIT              |                                                            |
+| API     | pino-http                                         | 11.0.0                 | MIT              |                                                            |
+| API     | @types/cors / @types/supertest                    | 2.8.19 / 7.2.1         | MIT              | type definitions (dev only)                                |
+| API     | argon2                                            | 0.45.2                 | MIT              | argon2id                                                   |
+| API     | otplib                                            | 13.6.0                 | MIT              | TOTP                                                       |
+| API     | bowser / isbot                                    | 2.15.1 / 5.2.5         | MIT / Unlicense  |                                                            |
+| API     | sharp                                             | 0.35.6                 | Apache-2.0       | bundles libvips (LGPL-3.0, unmodified, dynamically linked) |
+| API     | file-type                                         | 22.3.0                 | MIT              | magic bytes                                                |
+| API     | nodemailer                                        | 10.6.3                 | MIT-0            | optional alerts                                            |
+| Jobs    | bullmq / ioredis                                  | 6.7.12 / 6.1.1         | MIT              | ADR-0011                                                   |
+| Data    | drizzle-orm / drizzle-kit                         | 0.45.4 / 0.31.11       | Apache-2.0 / MIT | ADR-0010                                                   |
+| Data    | pg / @types/pg                                    | 8.23.1                 | MIT              | node-postgres                                              |
+| Image   | postgres (official)                               | 19.0                   | PostgreSQL       | pinned by digest                                           |
+| Image   | valkey (official)                                 | 9.2.1                  | BSD-3-Clause     | pinned by digest                                           |
+| Web     | @fontsource-variable/inter / noto-sans-devanagari | 5.3.0 / 5.3.0          | OFL-1.1          | self-hosted fonts (ADR-0036, ADR-0039)                     |
+| Web     | @types/react / @types/react-dom                   | 19.3.3 / 19.3.0        | MIT              | type definitions (dev only)                                |
+| Tooling | @next/eslint-plugin-next                          | 16.5.0                 | MIT              | ADR-0038                                                   |
+| Tooling | eslint-plugin-react-hooks                         | 7.1.1                  | MIT              | ADR-0038                                                   |
+| Tooling | @eslint-react/eslint-plugin                       | 5.30.8                 | MIT              | ADR-0038                                                   |
+| Tooling | eslint-plugin-jsx-a11y-x                          | 0.2.1                  | MIT              | ADR-0038                                                   |
 
 ---
 
@@ -248,3 +254,60 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 
 - Date: 2026-12-06 · Status: accepted
 - Decision: `DATABASE_NAME` and `DATABASE_ROLES` live in `@formtools/config/env` and are used by the dev setup, migrations and tests; an infra test checks that `infra/postgres/init/10-roles.sh` and `compose.dev.yml` match them, because a shell script cannot import TypeScript. Docker-backed test services (`startPostgres`, `startValkey`) live in `@formtools/db/testing/containers`. They run the images pinned in `compose.dev.yml` with random passwords and are shared by the db, api and (P7) worker integration suites. Deprecated transitive dev dependencies (`@esbuild-kit/*` via drizzle-kit 0.31, `glob@10` via testcontainers' archiver) do not reach production; Renovate picks up their replacements when upstream ships them.
+
+## ADR-0032 — Request locale from the root segment (`next/root-params`)
+
+- Date: 2026-12-07 · Status: accepted
+- Context: next-intl needs the locale while rendering on the server. Reading request headers makes pages dynamic, and next-intl's `setRequestLocale` has to be called in every page and layout (a missed call silently turns a page dynamic).
+- Decision: `apps/web/src/i18n/request.ts` takes an explicit `locale` when the caller passes one (route handlers and metadata routes, where root params are not available) and otherwise reads the `[locale]` root segment with `next/root-params`. Server components call `getTranslations({ locale })` with the locale narrowed by `resolveLocale`. `app/[locale]/layout.tsx` is the root layout: `generateStaticParams` lists every locale and `dynamicParams = false`, so any other first segment is a 404. next-intl's `AppConfig` is typed from `en.json`, so a missing key is a type error.
+- Consequences: every public page is prerendered (SSG/ISR) without per-page boilerplate.
+
+## ADR-0033 — Public data cache and on-demand revalidation
+
+- Date: 2026-12-07 · Status: accepted
+- Decision: the web app reads public API data with `fetch` in the Next.js data cache (`force-cache`, `revalidate: 3600`, one tag per endpoint from `PUBLIC_DATA_TAGS`), and the `[locale]` layout revalidates hourly as a safety net (`app-config.test.ts` keeps the two values equal). After a change, the API and the post-deploy warmup POST to `/api/internal/revalidate` with an HMAC-SHA256 signature of `${timestamp}.${body}` made with `REVALIDATE_SECRET` (clock skew ≤ 5 min, body ≤ 4 KiB); the handler expires the requested tags at once (`revalidateTag(tag, { expire: 0 })`) and marks every page and root file stale. During `next build` the first failed API read switches the rest of the build to neutral defaults; at runtime a failed read throws, so ISR keeps serving the last good page.
+- Consequences: admin edits show on the next visit without a rebuild; a captured request can only be replayed within the skew window and revalidating is idempotent. The optional Cloudflare purge is added in P9.
+
+## ADR-0034 — One inline script on public pages
+
+- Date: 2026-12-07 · Status: accepted
+- Decision: the only inline script on public pages is `THEME_SCRIPT` (constant ES5, under 400 bytes) that sets `html[data-theme]` before the first paint from localStorage or `prefers-color-scheme`. `InlineScript` renders it as `text/plain` after hydration so React never re-runs it. Structured data goes through `serializeJsonLd`. `apps/web/src/security.test.ts` enforces that raw HTML comes only from these two components, that `InlineScript` only ever receives `THEME_SCRIPT`, and that public code never imports `next/headers`. Brand colours are CSS variables on `<html>` (no `<style>` injection).
+- Consequences: no theme flash, public pages stay static, and the strict Report-Only CSP (P10) needs only one script hash.
+
+## ADR-0035 — Responsibilities of `proxy.ts`
+
+- Date: 2026-12-07 · Status: accepted (extended in P8)
+- Decision: `proxy.ts` (Node.js runtime) executes the pure `decideProxy(pathname, settings)`: (1) maintenance mode answers every page and file, bots included, with a self-contained 503 page and `Retry-After`, except `/api/internal/*` and API paths; (2) `/<IndexNow key>.txt` is served from Settings; (3) files (last segment with an extension), API and internal paths pass through untouched; (4) pages go to next-intl's middleware (`as-needed` prefix, no detection, no cookie). The settings it needs live in memory and refresh in the background every 10 s; only the first request after boot waits (≤ 1.5 s). Failures keep the last known value and, before the first success, the site runs normally (fail-open). The matcher skips `/_next/static`, `/_next/image` and `/media/`. P8 adds the secret admin prefix rewrite and the nonce CSP here.
+- Consequences: maintenance mode takes effect within about 10 s without a deploy, and an API outage can never take the public site down.
+
+## ADR-0036 — License exceptions and platform-specific binaries
+
+- Date: 2026-12-07 · Status: accepted (supersedes the exception format of ADR-0023)
+- Context: the web app brings self-hosted fonts (OFL-1.1), Next.js pulls in sharp's prebuilt libvips (LGPL-3.0-or-later; the API needs sharp in P8 as well), and Browserslist reads caniuse-lite (CC-BY-4.0) during builds. Native packages are published per platform, so each machine installs different ones.
+- Decision: an exception names a package or a package family (`@img/sharp-*`), the exact license strings that were reviewed, and the reason. Reviewed: the two Fontsource fonts (font files, not code; OFL permits embedding), `@img/sharp-*` (unmodified, dynamically linked server-side libvips — the case AGENTS.md §0.5 allows), and caniuse-lite (build-time data, attributed). Packages that declare `os`, `cpu` or `libc` are listed in a final "Platform-specific binaries" section of THIRD_PARTY_LICENSES.md that the staleness check ignores; the policy check still covers them on every platform it runs on, and CI (Linux) regenerates the section. The ESLint presets' plugins are devDependencies of `@formtools/config`, so lint tooling is not counted as shipped.
+- Consequences: any other non-permissive production license fails CI, and a license change inside an excepted package fails until it is reviewed again.
+
+## ADR-0037 — The Turbo cache skips `.next/standalone`
+
+- Date: 2026-12-07 · Status: accepted
+- Context: Turbo's cache writer cannot store some of the long pnpm symlinks inside the Next.js standalone output on Windows and warned on every build. The standalone folder is a deployment artifact that the Docker image builds itself (P12).
+- Decision: `.next/standalone/**` is excluded from the `build` task outputs.
+- Consequences: a cache hit restores `.next` without `standalone`; image builds always run `next build`.
+
+## ADR-0038 — React and accessibility lint rules (completes ADR-0005)
+
+- Date: 2026-12-07 · Status: accepted
+- Decision: packages with React add `eslint-plugin-react-hooks` (`recommended-latest`, including the React Compiler rules), `@eslint-react/eslint-plugin` `strict-type-checked` (its hook rules are disabled because react-hooks owns them) and `eslint-plugin-jsx-a11y-x` `strict` for `.tsx` files; the web app also gets `@next/eslint-plugin-next` `core-web-vitals`. Every rule reports as an error. Interactive patterns are written so the strict rules pass: the command palette uses native buttons with `role="option"` outside the tab order (WAI-ARIA combobox with `aria-activedescendant`), and menus observe link activation and focus with document listeners instead of handlers on static elements. The only inline disables are the two reviewed `dangerouslySetInnerHTML` sites (ADR-0034), each with a description.
+- Consequences: accessibility and React correctness problems fail lint before they reach the axe and Playwright suites.
+
+## ADR-0039 — Self-hosted fonts
+
+- Date: 2026-12-07 · Status: accepted
+- Decision: `next/font/local` serves the Fontsource variable builds of Inter (Latin subset, preloaded, `adjustFontFallback: 'Arial'` to avoid layout shift) and Noto Sans Devanagari (Devanagari subset, not preloaded). The Devanagari face is part of the font stack only under `:lang(hi)`, so English pages never download it; Hindi pages get taller line heights. Font files are OFL-1.1 (ADR-0036).
+- Consequences: no third-party font requests, `font-display: swap`, and minimal bytes per locale.
+
+## ADR-0040 — Design tokens and the brand palette
+
+- Date: 2026-12-07 · Status: accepted
+- Decision: `packages/ui/src/theme.css` defines semantic colour, radius, shadow and motion tokens as CSS variables for light and dark themes and maps them into Tailwind v4 with `@theme inline` (the default palette is cleared so only tokens can be used). The owner picks one brand colour in Settings; `brand.ts` derives every accent shade in OKLCH (keeping the hue) and adjusts lightness until each pair meets WCAG 2.2 AA (text 4.5:1, UI 3:1) on both themes. The shades are set as `--brand-*` variables on `<html>`. `theme.test.ts` checks every documented text pair.
+- Consequences: any brand colour the owner chooses stays accessible, and components never hardcode colours.

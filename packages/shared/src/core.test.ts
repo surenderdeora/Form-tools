@@ -11,7 +11,7 @@ import {
   toAppError,
 } from './errors';
 import { FEATURE_FLAG_NAMES, FEATURE_FLAGS, resolveFeatureFlags } from './feature-flags';
-import { isLocale, LOCALES, matchLocale } from './i18n/index';
+import { isLocale, LOCALES, mapLocales, mapLocalesAsync, matchLocale } from './i18n/index';
 import {
   PROBLEM_CONTENT_TYPE,
   problemToAppError,
@@ -23,6 +23,7 @@ import { err, isErr, isOk, mapResult, ok, unwrap } from './result';
 import {
   absoluteUrl,
   API_ROUTES,
+  isApiPath,
   localizePath,
   RESERVED_SEGMENTS,
   ROUTES,
@@ -213,6 +214,14 @@ describe('locales', () => {
     expect(matchLocale('')).toBeNull();
     expect(matchLocale(null)).toBeNull();
   });
+
+  it('builds a value for every locale', async () => {
+    expect(mapLocales((locale) => locale.toUpperCase())).toEqual({ en: 'EN', hi: 'HI' });
+    await expect(mapLocalesAsync((locale) => Promise.resolve(locale.length))).resolves.toEqual({
+      en: 2,
+      hi: 2,
+    });
+  });
 });
 
 describe('routes', () => {
@@ -247,6 +256,12 @@ describe('routes', () => {
   it('reserves API and system segments', () => {
     expect(RESERVED_SEGMENTS).toContain('v1');
     expect(RESERVED_SEGMENTS).toContain('e');
+    expect(RESERVED_SEGMENTS).toContain('sitemap.xml');
+    expect(isApiPath('/e')).toBe(true);
+    expect(isApiPath('/e/ping')).toBe(true);
+    expect(isApiPath('/v1/public/settings')).toBe(true);
+    expect(isApiPath('/exams')).toBe(false);
+    expect(isApiPath('/v10')).toBe(false);
     expect(API_ROUTES.events).toBe('/e');
   });
 });
