@@ -55,7 +55,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 - [x] Image decode/encode core, magic-byte detection, EXIF orientation + stripping
 - [x] Target-size JPEG search (quality binary search, scaling, padding, verdict)
-- [ ] DPI writers/readers (JFIF APP0, PNG pHYs)
+- [x] DPI writers/readers (JFIF APP0, PNG pHYs)
 - [ ] PNG quantization targets (UPNG.js), WebP feature detection
 - [ ] Signature cleanup (Otsu, whitening, auto-trim)
 - [ ] Name/date strip rendering

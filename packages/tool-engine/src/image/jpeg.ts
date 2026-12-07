@@ -120,7 +120,10 @@ export interface JpegInfo {
    * the file states none. Files this package writes carry only JFIF, so the two never disagree.
    */
   readonly density: Density | null;
-  /** Exif, XMP, IPTC, comments or other non-image data are present. */
+  /**
+   * Exif, XMP, IPTC, comments or other non-image data are present. An Exif header that holds
+   * only the orientation (as this package writes to keep a photo upright) does not count.
+   */
   readonly hasMetadata: boolean;
 }
 
@@ -152,8 +155,17 @@ export function readJpegInfo(bytes: Uint8Array): JpegInfo | null {
     orientation: exif?.orientation ?? 1,
     density: exif?.density ?? jfifDensity,
     hasMetadata:
-      layout.segments.some((segment) => !isImageSegment(segment)) || layout.end < bytes.length,
+      layout.segments.some((segment) => !isImageSegment(segment) && !isOrientationOnly(segment)) ||
+      layout.end < bytes.length,
   };
+}
+
+function isOrientationOnly(segment: JpegSegment): boolean {
+  return (
+    segment.marker === APP1 &&
+    isExif(segment.payload) &&
+    readExif(segment.payload.subarray(6))?.orientationOnly === true
+  );
 }
 
 function isJfif(payload: Uint8Array): boolean {
@@ -199,6 +211,8 @@ function readJfifDensity(payload: Uint8Array): Density | null {
 interface ExifSummary {
   readonly orientation: Orientation;
   readonly density: Density | null;
+  /** The header holds the orientation tag and nothing else. */
+  readonly orientationOnly: boolean;
 }
 
 const TAG_ORIENTATION = 0x0112;
@@ -222,10 +236,12 @@ function readExif(tiff: Uint8Array): ExifSummary | null {
     let xResolution: number | null = null;
     let yResolution: number | null = null;
     let unit = 2;
+    let tags = 0;
     for (let entry = 0; entry < count; entry += 1) {
       const at = ifd + 2 + entry * 12;
       const tag = view.getUint16(at, little);
       const type = view.getUint16(at + 2, little);
+      if (tag !== TAG_ORIENTATION) tags += 1;
       if (type === TYPE_SHORT && tag === TAG_ORIENTATION) {
         const value = view.getUint16(at + 8, little);
         if (isOrientation(value)) orientation = value;
@@ -239,7 +255,12 @@ function readExif(tiff: Uint8Array): ExifSummary | null {
         else yResolution = value;
       }
     }
-    return { orientation, density: exifDensity(xResolution, yResolution ?? xResolution, unit) };
+    const nextIfd = view.getUint32(ifd + 2 + count * 12, little);
+    return {
+      orientation,
+      density: exifDensity(xResolution, yResolution ?? xResolution, unit),
+      orientationOnly: tags === 0 && nextIfd === 0,
+    };
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
