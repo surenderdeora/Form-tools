@@ -11,8 +11,8 @@ export interface SearchFormLabels {
 }
 
 /**
- * Plain GET form to the search page (`?q=`): no JavaScript, so it works everywhere and adds
- * nothing to the bundle of the pages that include it (the 404 page ships with every route).
+ * Plain GET form to the search page (`?q=`): no JavaScript, so it works everywhere, including
+ * before the search page hydrates.
  */
 export function SearchForm({
   action,

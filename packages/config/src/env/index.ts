@@ -222,7 +222,8 @@ export const serverHostnameSchema = z
   .string()
   .trim()
   .refine((value) => !isLoopbackIpLiteral(value), {
-    error: 'must not be a loopback IP such as 127.0.0.1: use 0.0.0.0 (all interfaces) or localhost',
+    error:
+      'must not be a loopback IP such as 127.0.0.1: use 0.0.0.0 (all IPv4 interfaces), :: (IPv4 and IPv6) or localhost',
   })
   .optional();
 

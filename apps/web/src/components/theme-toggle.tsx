@@ -60,11 +60,15 @@ export interface ThemeToggleProps {
 export function ThemeToggle({ labels }: ThemeToggleProps) {
   const preference = useSyncExternalStore(subscribe, readPreference, () => 'system' as const);
 
-  // Re-apply after mount (React resets <html> attributes on the development StrictMode remount)
-  // and follow the operating system while the preference is "system".
+  // Re-apply the stored preference after mount (React resets <html> attributes on the
+  // development StrictMode remount) and follow the operating system while it is "system".
+  // `preference` only triggers the re-run: during hydration it holds the server snapshot
+  // ("system"), and applying that would switch a stored light/dark choice to the OS theme for a
+  // frame, starting every colour transition on the page (a theme flash).
   useLayoutEffect(() => {
-    applyTheme(preference);
-    if (preference !== 'system') return undefined;
+    const current = readPreference();
+    applyTheme(current);
+    if (current !== 'system') return undefined;
     const media = window.matchMedia(DARK_SCHEME_QUERY);
     const follow = () => {
       applyTheme('system');

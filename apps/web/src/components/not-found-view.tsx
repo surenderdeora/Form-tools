@@ -4,7 +4,9 @@
  * When a page throws notFound(), Next.js 16 answers with an empty error document and draws the
  * not-found UI only after JavaScript loads. NotFoundView avoids that (ADR-0042): it renders the
  * UI as ordinary, prerendered page content and throws notFound() inside a Suspense boundary,
- * which Next.js turns into status 404 while keeping the HTML outside the boundary.
+ * which Next.js turns into status 404 while keeping the HTML outside the boundary. In the
+ * browser the not-found boundary then swaps in the same UI, so the page holds no text field
+ * whose input that swap could wipe: search opens the command palette (or /search without JS).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -19,7 +21,7 @@ import { rankTools, toolLinks } from '@/lib/catalog';
 import { composeTitle } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
 import { CardGrid, PageHeader, Section } from './page-parts';
-import { SearchForm } from './search-form';
+import { SearchButton } from './search-button';
 
 const POPULAR_TOOL_COUNT = 6;
 
@@ -41,10 +43,10 @@ export async function NotFoundContent() {
     <Container {...pageTypeAttribute('not-found')} className="pb-16">
       <PageHeader title={t('notFound.title')} lead={t('notFound.body')}>
         <div className="mt-6">
-          <SearchForm
-            id="not-found-search"
-            action={localizePath(locale, ROUTES.search())}
-            labels={{ label: t('search.label'), submit: t('search.submit') }}
+          <SearchButton
+            href={localizePath(locale, ROUTES.search())}
+            label={t('palette.trigger')}
+            variant="hero"
           />
         </div>
       </PageHeader>
