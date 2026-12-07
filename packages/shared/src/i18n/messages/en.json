@@ -371,8 +371,9 @@
     "metaDescription": "Report a problem with a tool, suggest a correction to exam information, request a new tool or make a privacy request.",
     "title": "Contact us",
     "lead": "Report a problem with a tool, suggest a correction, request a new tool or make a privacy request. We read every message.",
-    "emailAlternative": "You can also email {email}.",
-    "privacyNote": "We use what you send only to answer you. The privacy policy explains how long we keep messages.",
+    "emailAlternative": "You can also email <link>{email}</link>.",
+    "privacyNote": "We use what you send only to answer you. The <link>privacy policy</link> explains how long we keep messages.",
+    "noscript": "Turn on JavaScript in your browser to send this form.",
     "unavailable": "The contact form is switched off right now. Please try again later.",
     "form": {
       "name": "Your name",
@@ -380,8 +381,10 @@
       "emailHint": "We use it only to reply to you.",
       "category": "Topic",
       "privacyType": "Type of privacy request",
+      "choose": "Choose one",
       "message": "Message",
-      "messageHint": "At least 10 characters. Please don't include passwords, ID numbers or documents.",
+      "messageHint": "At least {min} characters. Please don't include passwords, ID numbers or documents.",
+      "allRequired": "All fields are required.",
       "honeypot": "Leave this field empty",
       "submit": "Send message",
       "sending": "Sending…",
@@ -409,7 +412,7 @@
     "validation": {
       "name": "Enter your name.",
       "email": "Enter a valid email address, like name@example.com.",
-      "message": "Write at least 10 characters.",
+      "message": "Write at least {min} characters.",
       "privacyType": "Choose the type of privacy request."
     }
   }

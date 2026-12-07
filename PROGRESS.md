@@ -45,7 +45,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Command palette (Ctrl/Cmd+K) with Hinglish synonyms
 - [x] i18n routing (en default unprefixed, hi), language switcher, language suggestion banner
 - [x] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo) — SSG in both locales; passport hub 404s until a passport/visa preset is published
-- [ ] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies)
+- [x] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies) — typed EN/HI content modules with a parity test over all 768 settings combinations (ADR-0044); contact form with honeypot, optional Turnstile and no zod in the browser (ADR-0045); browser + axe tests for both templates
 - [x] System pages: 404 (logged), error, search (noindex), offline, maintenance (503) — 404s prerendered with status 404 (ADR-0042); the tracker reports `data-page-type="not-found"` in P7; the service worker serves /offline in P11
 - [ ] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt
 - [x] Browser suites (ADR-0043): Playwright in Chromium, WebKit and Firefox × phone and desktop against the production build with the API down; axe 0 violations on every P3 template in light and dark themes (252 tests green, 2026-12-07); CI `e2e` job
@@ -87,7 +87,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 - [ ] Tracker (< 3 KB gz), events, pings, vitals, errors (including the errors caught by `app/[locale]/error.tsx` and `app/global-error.tsx`)
 - [ ] Ingest: validation, bot filter, CGNAT-aware limits, enrichment, Valkey stream
-- [ ] Worker batch insert, partitions, rollups, retention, salt rotation
+- [ ] Worker batch insert, partitions, rollups, retention, salt rotation; scheduled deletion of contact messages older than `CONTACT_RETENTION_MONTHS` (the privacy policy promises it, ADR-0044)
 - [ ] Live presence + admin SSE
 - [ ] Load test (`/e` 500 req/s) + privacy test (no PII persisted)
 
@@ -107,14 +107,14 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] AdSense Management API v2 (read-only) + CSV import
 - [ ] Search Console API
 - [ ] IndexNow
-- [ ] Turnstile
+- [ ] Turnstile (the contact form widget and server check exist, ADR-0045; P9 adds the admin connect guide and key storage)
 - [ ] Email / Telegram alerts
 - [ ] Cloudflare purge
 - [ ] In-admin "Connect" guides
 
 ## P10 Security hardening
 
-- [ ] Headers + CSP split (static public / nonce admin)
+- [ ] Headers + CSP split (static public / nonce admin); the report-only strict policy allows `https://challenges.cloudflare.com` scripts and frames (Turnstile, ADR-0045)
 - [ ] CSRF, rate limits review, secret encryption (AES-256-GCM, rotation)
 - [ ] Container hardening
 - [ ] ZAP baseline 0 high; `pnpm audit --prod` 0 high/critical; gitleaks clean
@@ -142,7 +142,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Smoke + e2e against production build
 - [ ] Backup/restore rehearsal; deploy/rollback rehearsal
 - [ ] §18 release checklist all ✓
-- [ ] docs/HANDOFF.md
+- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044)
 
 ## Notes / blockers
 

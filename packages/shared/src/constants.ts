@@ -108,6 +108,39 @@ export const PLACEHOLDER_SITE_NAME = 'Site Name';
 /** Exam/passport content is flagged for review after this many days. */
 export const CONTENT_FRESHNESS_DAYS = 90;
 
+/**
+ * Contact messages, privacy requests included, are deleted this many months after they arrive
+ * (stated in the privacy policy; deleted by a scheduled worker job).
+ */
+export const CONTACT_RETENTION_MONTHS = 12;
+
+/**
+ * Official pages the privacy and cookie policies link to, including the opt-outs that AdSense
+ * requires a publisher's privacy policy to mention. Verified on 2026-12-07; check them again
+ * whenever the policies are reviewed.
+ */
+export const POLICY_LINKS = {
+  googlePartnerSites: 'https://policies.google.com/technologies/partner-sites',
+  googleAdsSettings: 'https://adssettings.google.com',
+  aboutAdsOptOut: 'https://optout.aboutads.info/',
+  cloudflarePrivacy: 'https://www.cloudflare.com/privacypolicy/',
+  cloudflareCookies:
+    'https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/',
+  turnstilePrivacy: 'https://www.cloudflare.com/turnstile-privacy-policy/',
+} as const;
+export type PolicyLink = keyof typeof POLICY_LINKS;
+
+/**
+ * Cloudflare Turnstile, verified against developers.cloudflare.com/turnstile on 2026-12-07. The
+ * browser loads the script from this exact URL (Cloudflare: proxying or caching it breaks the
+ * widget); explicit rendering shows the widget only when the contact form mounts.
+ */
+export const TURNSTILE = {
+  origin: 'https://challenges.cloudflare.com',
+  scriptUrl: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+  siteverifyUrl: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+} as const;
+
 export const HEADER_NAMES = {
   requestId: 'x-request-id',
   cfConnectingIp: 'cf-connecting-ip',

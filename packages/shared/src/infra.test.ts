@@ -9,6 +9,7 @@ import {
   dayRangeToUtc,
   daysBetweenInclusive,
   formatDayKey,
+  formatDisplayDay,
   isValidTimeZone,
   parseDayKey,
   resolveDatePreset,
@@ -28,6 +29,13 @@ describe('dates and time zones', () => {
     expect(parseDayKey('2025-13-01')).toBeNull();
     expect(parseDayKey('25-1-1')).toBeNull();
     expect(formatDayKey({ year: 5, month: 1, day: 2 })).toBe('0005-01-02');
+  });
+
+  it('formats days for readers without shifting them', () => {
+    expect(formatDisplayDay('2026-12-07', 'en')).toBe('7 December 2026');
+    expect(formatDisplayDay('2026-01-01', 'en')).toBe('1 January 2026');
+    expect(formatDisplayDay('2026-12-07', 'hi')).toBe('7 दिसंबर 2026');
+    expect(formatDisplayDay('2026-02-30', 'en')).toBeNull();
   });
 
   it('computes offsets, including DST zones', () => {

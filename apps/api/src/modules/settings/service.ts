@@ -53,6 +53,7 @@ export function createSettingsService(deps: {
     const rows = await deps.repository.listAll();
     const read = reader(rows);
     const general = read('general', generalSettingsSchema);
+    const analytics = read('analytics', analyticsSettingsSchema);
     const integrations = read('integrations', integrationsSettingsSchema);
     const siteKey = integrations.turnstile.siteKey;
     // Turnstile is "configured" only when the server can verify tokens, i.e. both keys exist.
@@ -64,7 +65,8 @@ export function createSettingsService(deps: {
       branding: read('branding', brandingSettingsSchema),
       legal: read('legal', legalSettingsSchema),
       ads: read('ads', adsSettingsWithTxtSchema),
-      analyticsMode: read('analytics', analyticsSettingsSchema).mode,
+      analyticsMode: analytics.mode,
+      analyticsRetentionDays: analytics.rawRetentionDays,
       seo: read('seo', seoSettingsSchema),
       maintenance: general.maintenance,
       features: general.features,

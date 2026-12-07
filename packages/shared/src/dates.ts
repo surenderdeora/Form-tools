@@ -3,6 +3,7 @@
  * days in the admin time zone (default Asia/Kolkata). Implemented with Intl only.
  */
 import { DEFAULT_TIME_ZONE } from './constants';
+import { LOCALE_META, type Locale } from './i18n/index';
 
 /** A calendar day, `YYYY-MM-DD`. */
 export type DayKey = string;
@@ -45,6 +46,21 @@ export function parseDayKey(value: string): CalendarDate | null {
 
 export function formatDayKey(date: CalendarDate): DayKey {
   return `${String(date.year).padStart(4, '0')}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
+}
+
+/**
+ * A calendar day for readers, such as "7 December 2026" or "7 दिसंबर 2026". The day is formatted
+ * in UTC, so it never shifts with the server's or visitor's time zone. Null for an invalid day.
+ */
+export function formatDisplayDay(day: DayKey, locale: Locale): string | null {
+  const date = parseDayKey(day);
+  if (date === null) return null;
+  return new Intl.DateTimeFormat(LOCALE_META[locale].intlLocale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
 }
 
 function partsIn(instant: Date, timeZone: string): Record<string, number> {

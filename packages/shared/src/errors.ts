@@ -166,3 +166,11 @@ export function toAppError(error: unknown, fallback: ErrorCode = 'INTERNAL'): Ap
   if (error instanceof AppError) return error;
   return new AppError(fallback, undefined, { cause: error });
 }
+
+/** Best code for an HTTP error response that carries no readable problem document. */
+export function errorCodeForStatus(status: number): ErrorCode {
+  if (status === 429) return 'RATE_LIMITED';
+  if (status === 503) return 'DEPENDENCY_UNAVAILABLE';
+  if (status >= 500) return 'UPSTREAM_FAILED';
+  return 'BAD_REQUEST';
+}

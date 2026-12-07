@@ -15,12 +15,14 @@ export interface LocaleMeta {
   readonly htmlLang: string;
   /** Open Graph locale. */
   readonly ogLocale: string;
+  /** BCP 47 tag for `Intl` formatting (dates and numbers as people in the region write them). */
+  readonly intlLocale: string;
   readonly dir: 'ltr' | 'rtl';
 }
 
 export const LOCALE_META: Readonly<Record<Locale, LocaleMeta>> = {
-  en: { nativeName: 'English', htmlLang: 'en', ogLocale: 'en_IN', dir: 'ltr' },
-  hi: { nativeName: 'हिन्दी', htmlLang: 'hi', ogLocale: 'hi_IN', dir: 'ltr' },
+  en: { nativeName: 'English', htmlLang: 'en', ogLocale: 'en_IN', intlLocale: 'en-IN', dir: 'ltr' },
+  hi: { nativeName: 'हिन्दी', htmlLang: 'hi', ogLocale: 'hi_IN', intlLocale: 'hi-IN', dir: 'ltr' },
 };
 
 export function isLocale(value: unknown): value is Locale {

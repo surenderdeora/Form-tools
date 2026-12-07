@@ -195,6 +195,8 @@ export const publicSettingsSchema = z.object({
   legal: legalSettingsSchema,
   ads: adsSettingsWithTxtSchema,
   analyticsMode: z.enum(ANALYTICS_MODES),
+  /** How long detailed analytics events are kept (stated in the privacy policy). */
+  analyticsRetentionDays: analyticsSettingsSchema.shape.rawRetentionDays,
   seo: seoSettingsSchema,
   maintenance: generalSettingsSchema.shape.maintenance,
   features: featureFlagOverridesSchema,
@@ -212,6 +214,7 @@ export function defaultPublicSettings(): PublicSettings {
     legal: legalSettingsSchema.parse({}),
     ads: adsSettingsWithTxtSchema.parse({}),
     analyticsMode: 'cookieless',
+    analyticsRetentionDays: ANALYTICS.rawRetentionDaysDefault,
     seo: seoSettingsSchema.parse({}),
     maintenance: { enabled: false, retryAfterSeconds: 1800 },
     features: {},

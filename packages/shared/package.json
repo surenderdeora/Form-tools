@@ -9,6 +9,7 @@
     "./errors": "./src/errors.ts",
     "./problem": "./src/problem.ts",
     "./constants": "./src/constants.ts",
+    "./contact": "./src/contact.ts",
     "./units": "./src/units.ts",
     "./i18n": "./src/i18n/index.ts",
     "./i18n/load": "./src/i18n/load.ts",

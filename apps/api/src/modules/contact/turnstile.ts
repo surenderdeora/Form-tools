@@ -6,9 +6,8 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { TURNSTILE } from '@formtools/shared/constants';
 import type { HttpClient } from '@formtools/shared/http';
-
-export const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 /** Longest token Cloudflare issues. */
 export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
@@ -43,7 +42,7 @@ export function createTurnstileClient(http: HttpClient): TurnstileClient {
       });
       if (remoteIp !== null) form.set('remoteip', remoteIp);
       const result = await http.json(
-        { method: 'POST', url: TURNSTILE_SITEVERIFY_URL, body: form, idempotent: true },
+        { method: 'POST', url: TURNSTILE.siteverifyUrl, body: form, idempotent: true },
         siteverifyResponseSchema,
       );
       return {

@@ -10,8 +10,14 @@
     max-width: 68ch;
     color: var(--fg);
 
-    & > * + * {
+    & > * + *,
+    & section > * + * {
       margin-top: 1em;
+    }
+
+    /* Content split into sections (legal pages) starts with its first heading. */
+    & > section:first-child > h2:first-child {
+      margin-top: 0;
     }
 
     & h2 {

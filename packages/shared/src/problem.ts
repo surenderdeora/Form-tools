@@ -3,7 +3,13 @@
  * Content type: application/problem+json.
  */
 import { z } from 'zod';
-import { AppError, ERROR_CODE_LIST, type ErrorCode, isErrorCode } from './errors';
+import {
+  AppError,
+  ERROR_CODE_LIST,
+  errorCodeForStatus,
+  type ErrorCode,
+  isErrorCode,
+} from './errors';
 
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 
@@ -97,8 +103,5 @@ export function problemToAppError(body: unknown, fallbackStatus: number): AppErr
   if (typeof body === 'object' && body !== null && 'code' in body && isErrorCode(body.code)) {
     return new AppError(body.code);
   }
-  if (fallbackStatus === 429) return new AppError('RATE_LIMITED');
-  if (fallbackStatus === 503) return new AppError('DEPENDENCY_UNAVAILABLE');
-  if (fallbackStatus >= 500) return new AppError('UPSTREAM_FAILED');
-  return new AppError('BAD_REQUEST');
+  return new AppError(errorCodeForStatus(fallbackStatus));
 }

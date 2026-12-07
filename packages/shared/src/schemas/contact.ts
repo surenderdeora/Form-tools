@@ -1,22 +1,20 @@
 import { z } from 'zod';
+import {
+  CONTACT_CATEGORIES,
+  CONTACT_LIMITS,
+  PRIVACY_REQUEST_CATEGORY,
+  PRIVACY_REQUEST_TYPES,
+} from '../contact';
 import { LOCALES } from '../i18n/index';
 
-export const CONTACT_CATEGORIES = [
-  'general',
-  'tool-problem',
-  'tool-request',
-  'content-correction',
-  'privacy-request',
-  'business',
-] as const;
-export type ContactCategory = (typeof CONTACT_CATEGORIES)[number];
-
-export const PRIVACY_REQUEST_TYPES = ['access', 'export', 'delete', 'correct', 'other'] as const;
-export type PrivacyRequestType = (typeof PRIVACY_REQUEST_TYPES)[number];
-
-/** Inbox workflow for contact messages in the admin. */
-export const CONTACT_STATUSES = ['NEW', 'OPEN', 'CLOSED', 'SPAM'] as const;
-export type ContactStatus = (typeof CONTACT_STATUSES)[number];
+export {
+  CONTACT_CATEGORIES,
+  CONTACT_STATUSES,
+  PRIVACY_REQUEST_TYPES,
+  type ContactCategory,
+  type ContactStatus,
+  type PrivacyRequestType,
+} from '../contact';
 
 /**
  * `POST /v1/contact` body. `website` is a hidden honeypot field: humans never fill it, so a
@@ -24,17 +22,18 @@ export type ContactStatus = (typeof CONTACT_STATUSES)[number];
  */
 export const contactRequestSchema = z
   .object({
-    name: z.string().trim().min(1).max(100),
-    email: z.email().max(254),
+    name: z.string().trim().min(1).max(CONTACT_LIMITS.nameMax),
+    email: z.email().max(CONTACT_LIMITS.emailMax),
     category: z.enum(CONTACT_CATEGORIES),
     privacyRequestType: z.enum(PRIVACY_REQUEST_TYPES).optional(),
-    message: z.string().trim().min(10).max(5000),
+    message: z.string().trim().min(CONTACT_LIMITS.messageMin).max(CONTACT_LIMITS.messageMax),
     locale: z.enum(LOCALES),
-    website: z.string().max(500).optional(),
-    turnstileToken: z.string().max(4096).optional(),
+    website: z.string().max(CONTACT_LIMITS.honeypotMax).optional(),
+    turnstileToken: z.string().max(CONTACT_LIMITS.turnstileTokenMax).optional(),
   })
   .refine(
-    (value) => (value.category === 'privacy-request') === (value.privacyRequestType !== undefined),
+    (value) =>
+      (value.category === PRIVACY_REQUEST_CATEGORY) === (value.privacyRequestType !== undefined),
     {
       error: 'choose the type of privacy request (only for privacy requests)',
       path: ['privacyRequestType'],

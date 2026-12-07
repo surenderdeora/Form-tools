@@ -1,11 +1,12 @@
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
 import { encryptionKeysSchema } from '@formtools/config/env';
+import { TURNSTILE } from '@formtools/shared/constants';
 import { createHttpClient } from '@formtools/shared/http';
 import { INTEGRATION_SECRET_NAMES } from '@formtools/shared/schemas/settings';
 import { createSecretBox } from '../../infra/crypto';
 import { createIntegrationSecretsService } from '../integrations/service';
-import { createTurnstileClient, TURNSTILE_SITEVERIFY_URL } from './turnstile';
+import { createTurnstileClient } from './turnstile';
 
 function fakeFetch(responses: Response[]) {
   const requests: { url: string; form: URLSearchParams }[] = [];
@@ -38,7 +39,7 @@ describe('Turnstile client', () => {
       remoteIp: '198.51.100.1',
     });
     expect(result).toEqual({ success: true, errorCodes: [], hostname: 'forms.example' });
-    expect(requests[0]?.url).toBe(TURNSTILE_SITEVERIFY_URL);
+    expect(requests[0]?.url).toBe(TURNSTILE.siteverifyUrl);
     expect(Object.fromEntries(requests[0]?.form ?? [])).toMatchObject({
       secret: 's3cret',
       response: 'tok',

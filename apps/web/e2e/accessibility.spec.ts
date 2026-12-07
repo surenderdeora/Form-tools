@@ -1,4 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { STORAGE_KEYS } from '../src/lib/storage-keys';
 import { waitForAnimations } from './support/animations';
 import { expect, test } from './support/fixtures';
@@ -12,6 +13,10 @@ const PAGES = [
   '/hi',
   '/image-tools',
   '/hi/exams',
+  '/privacy',
+  '/hi/about',
+  '/contact',
+  '/hi/contact',
   '/search?q=photo',
   '/offline',
   '/no-such-page',
@@ -19,6 +24,18 @@ const PAGES = [
 ] as const;
 
 const THEMES = ['light', 'dark'] as const;
+
+async function violationsOf(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    nodes: violation.nodes.map((node) => ({
+      target: node.target.join(' '),
+      summary: node.failureSummary,
+    })),
+  }));
+}
 
 for (const theme of THEMES) {
   test.describe(`axe, ${theme} theme`, () => {
@@ -37,18 +54,20 @@ for (const theme of THEMES) {
         await page.waitForLoadState('networkidle');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await waitForAnimations(page);
-        const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-        expect(
-          results.violations.map((violation) => ({
-            id: violation.id,
-            impact: violation.impact,
-            nodes: violation.nodes.map((node) => ({
-              target: node.target.join(' '),
-              summary: node.failureSummary,
-            })),
-          })),
-        ).toEqual([]);
+        expect(await violationsOf(page)).toEqual([]);
       });
     }
+
+    test('the contact form showing field errors has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/contact');
+      const send = page.getByRole('button', { name: 'Send message' });
+      await expect(send).toBeEnabled();
+      await send.click();
+      await expect(page.getByLabel('Your name')).toBeFocused();
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
   });
 }
