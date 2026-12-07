@@ -11,6 +11,7 @@ import {
   validateAdsTxt,
   type AdsSettings,
 } from './ads';
+import { NAME_DATE_STRIP } from './constants';
 import { PAGE_TYPE_ATTRIBUTE, PAGE_TYPES, pageTypeAttribute } from './page-types';
 import {
   analyticsEventSchema,
@@ -43,6 +44,7 @@ import {
   resolveToolPage,
   SIZE_PRESET_PAGES,
   staticToolPaths,
+  STRIP_DATE_FORMATS,
   TOOL_SLUGS,
   toolsForHub,
 } from './tools/index';
@@ -60,6 +62,11 @@ describe('tool registry', () => {
       expect(tool.searchTerms.length).toBeGreaterThanOrEqual(4);
       expect(tool.lastReviewed).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(tool.defaults.engine).toBeTruthy();
+      if (tool.defaults.engine === 'image-name-date') {
+        expect(STRIP_DATE_FORMATS).toContain(tool.defaults.dateFormat);
+        expect(tool.defaults.stripRatio).toBeGreaterThanOrEqual(NAME_DATE_STRIP.minRatio);
+        expect(tool.defaults.stripRatio).toBeLessThanOrEqual(NAME_DATE_STRIP.maxRatio);
+      }
     }
     expect(() => getTool('nope' as never)).toThrow();
   });

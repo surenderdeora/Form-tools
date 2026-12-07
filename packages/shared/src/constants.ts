@@ -30,6 +30,17 @@ export const TARGET_SEARCH = {
   minSide: 16,
 } as const;
 
+/** The name and date strip under a photo (AGENTS.md §7). */
+export const NAME_DATE_STRIP = {
+  /** Share of the output height the strip takes. */
+  minRatio: 0.1,
+  maxRatio: 0.4,
+  /** Longest name accepted, in Unicode code points; the text is fitted to the strip anyway. */
+  maxNameLength: 80,
+  /** Smallest text the strip uses; a name that would need smaller text is refused. */
+  minFontPx: 8,
+} as const;
+
 /** Analytics pipeline limits (AGENTS.md §11). */
 export const ANALYTICS = {
   maxBatchEvents: 20,

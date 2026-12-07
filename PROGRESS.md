@@ -58,7 +58,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] DPI writers/readers (JFIF APP0, PNG pHYs)
 - [x] PNG quantization targets (UPNG.js), WebP feature detection
 - [x] Signature cleanup (Otsu, whitening, auto-trim) — ADR-0056: Otsu in the middle of a clean gap, `SIGNATURE_NOT_FOUND` for blank or dark pictures, analysis capped at 2048 px; browser tests in three engines
-- [ ] Name/date strip rendering
+- [x] Name/date strip rendering — ADR-0057: auto-fitted Latin and Devanagari text with the site fonts loaded first (`FONT_FILES` shared with next/font), `TEXT_TOO_LONG` below 8 px; browser tests in three engines
 - [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
 - [ ] Calculators: age, CGPA→percentage
 - [ ] Web Worker entrypoints (comlink), cancellation

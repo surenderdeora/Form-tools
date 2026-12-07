@@ -22,6 +22,8 @@
     "upng-js": "catalog:"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "catalog:",
+    "@fontsource-variable/noto-sans-devanagari": "catalog:",
     "@formtools/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/upng-js": "catalog:",

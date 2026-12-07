@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decodeOrThrow, fetchFixture, pixelAt, type Rgba } from '../test-support/browser';
+import {
+  darkBounds,
+  decodeOrThrow,
+  fetchFixture,
+  pixelAt,
+  type Rgba,
+} from '../test-support/browser';
 import { FIXTURES, SIGNATURE_INK, SIGNATURE_INK_BOUNDS } from '../test-support/fixtures';
 import { createCanvas, type CanvasPair, type EngineContext } from './canvas';
 import type { DecodedImage } from './decode';
@@ -42,36 +48,6 @@ function drawn(size: Size, draw: (context: EngineContext) => void): DecodedImage
   if (!pair.ok) throw new Error(pair.error.code);
   draw(pair.value.context);
   return { image: pair.value, kind: 'png', info: null, original: size };
-}
-
-interface Box {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
-
-/** Bounds of the pixels darker than mid grey, measured independently of the engine's trim. */
-function darkBounds(pair: CanvasPair): Box | null {
-  const { width, height } = pair.canvas;
-  const { data } = pair.context.getImageData(0, 0, width, height);
-  let left = width;
-  let top = height;
-  let right = -1;
-  let bottom = -1;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const at = (y * width + x) * 4;
-      const gray =
-        0.299 * (data[at] ?? 0) + 0.587 * (data[at + 1] ?? 0) + 0.114 * (data[at + 2] ?? 0);
-      if (gray >= 128) continue;
-      left = Math.min(left, x);
-      top = Math.min(top, y);
-      right = Math.max(right, x);
-      bottom = Math.max(bottom, y);
-    }
-  }
-  return right < 0 ? null : { left, top, right, bottom };
 }
 
 /** Whether every pixel of the band `depth` pixels deep along each edge is pure white. */

@@ -28,6 +28,10 @@ export type ToolSlug = (typeof TOOL_SLUGS)[number];
 export const IMAGE_OUTPUT_FORMATS = ['jpeg', 'png', 'webp'] as const;
 export type ImageOutputFormat = (typeof IMAGE_OUTPUT_FORMATS)[number];
 
+/** How the name and date strip prints the date (AGENTS.md §7). */
+export const STRIP_DATE_FORMATS = ['DD/MM/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY'] as const;
+export type StripDateFormat = (typeof STRIP_DATE_FORMATS)[number];
+
 /** Engine-specific default settings; the discriminant selects the workspace UI. */
 export type ToolDefaults =
   | {
@@ -65,7 +69,8 @@ export type ToolDefaults =
   | { readonly engine: 'image-dpi'; readonly dpi: number }
   | {
       readonly engine: 'image-name-date';
-      readonly dateFormat: 'DD/MM/YYYY' | 'DD-MM-YYYY' | 'DD.MM.YYYY';
+      readonly dateFormat: StripDateFormat;
+      /** Share of the output height taken by the strip (NAME_DATE_STRIP limits). */
       readonly stripRatio: number;
       readonly maxKb: number | null;
     }

@@ -11,6 +11,7 @@
     "./constants": "./src/constants.ts",
     "./contact": "./src/contact.ts",
     "./units": "./src/units.ts",
+    "./fonts": "./src/fonts.ts",
     "./i18n": "./src/i18n/index.ts",
     "./i18n/load": "./src/i18n/load.ts",
     "./i18n/catalog": "./src/i18n/catalog.ts",

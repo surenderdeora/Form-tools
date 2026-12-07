@@ -73,3 +73,55 @@ export async function imageElementDecodes(bytes: Uint8Array, type: string): Prom
     URL.revokeObjectURL(url);
   }
 }
+
+export interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+function grayAt(data: Uint8ClampedArray, at: number): number {
+  return 0.299 * (data[at] ?? 0) + 0.587 * (data[at + 1] ?? 0) + 0.114 * (data[at + 2] ?? 0);
+}
+
+/**
+ * Bounds of the pixels darker than mid grey inside `area` (inclusive, the whole picture by
+ * default), measured independently of the engine's own ink detection.
+ */
+export function darkBounds(pair: CanvasPair, area?: Box): Box | null {
+  const { width, height } = pair.canvas;
+  const { data } = pair.context.getImageData(0, 0, width, height);
+  const within = area ?? { left: 0, top: 0, right: width - 1, bottom: height - 1 };
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = within.top; y <= within.bottom; y += 1) {
+    for (let x = within.left; x <= within.right; x += 1) {
+      if (grayAt(data, (y * width + x) * 4) >= 128) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  return right < 0 ? null : { left, top, right, bottom };
+}
+
+/** Runs of rows inside `area` that hold dark pixels: one run per line of text. */
+export function darkRowRuns(pair: CanvasPair, area: Box): { top: number; bottom: number }[] {
+  const { width, height } = pair.canvas;
+  const { data } = pair.context.getImageData(0, 0, width, height);
+  const runs: { top: number; bottom: number }[] = [];
+  for (let y = area.top; y <= area.bottom; y += 1) {
+    let dark = false;
+    for (let x = area.left; x <= area.right && !dark; x += 1) {
+      dark = grayAt(data, (y * width + x) * 4) < 128;
+    }
+    const last = runs.at(-1);
+    if (dark && last?.bottom === y - 1) last.bottom = y;
+    else if (dark) runs.push({ top: y, bottom: y });
+  }
+  return runs;
+}
