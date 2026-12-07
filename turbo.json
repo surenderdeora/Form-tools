@@ -41,6 +41,11 @@
       "cache": false,
       "passThroughEnv": ["PLAYWRIGHT_*", "E2E_*"]
     },
+    "test:lighthouse": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["LHCI_*"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

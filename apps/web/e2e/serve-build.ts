@@ -1,7 +1,7 @@
 /**
  * Serves the production build for browser tests and Lighthouse the way the container does:
  * the standalone server with the static files copied next to it. The environment comes from
- * the caller (playwright.config.ts, lighthouserc.cjs). Run `pnpm build` first.
+ * the caller (playwright.config.ts, e2e/lighthouse.ts). Run `pnpm build` first.
  */
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, rmSync } from 'node:fs';

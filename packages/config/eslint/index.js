@@ -19,6 +19,7 @@ export const IGNORED_PATHS = [
   '**/.vitest/**',
   '**/playwright-report/**',
   '**/test-results/**',
+  '**/.lighthouseci/**',
   '**/next-env.d.ts',
   '**/*.d.json.ts',
   '**/drizzle/meta/**',

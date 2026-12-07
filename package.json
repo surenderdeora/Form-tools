@@ -21,6 +21,7 @@
     "test": "turbo run test",
     "test:integration": "turbo run test:integration --concurrency=1",
     "test:e2e": "turbo run test:e2e --concurrency=1",
+    "test:lighthouse": "turbo run test:lighthouse --concurrency=1",
     "format": "prettier --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "licenses:policy": "pnpm --filter @formtools/infra licenses:policy",

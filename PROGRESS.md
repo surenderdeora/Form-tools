@@ -48,8 +48,8 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies) — typed EN/HI content modules with a parity test over all 768 settings combinations (ADR-0044); contact form with honeypot, optional Turnstile and no zod in the browser (ADR-0045); browser + axe tests for both templates
 - [x] System pages: 404 (logged), error, search (noindex), offline, maintenance (503) — 404s prerendered with status 404 (ADR-0042) and kept in place through hydration, so taps made meanwhile are not lost (ADR-0046); the tracker reports `data-page-type="not-found"` in P7; the service worker serves /offline in P11
 - [x] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt — root files are static route handlers filled from Settings and revalidated with the pages; OG image and icons drawn with next/og (ADR-0047); the license check also reads code compiled into `next`; browser tests open every sitemap URL and check its status, canonical, hreflang, title and description
-- [x] Browser suites (ADR-0043): Playwright in Chromium, WebKit and Firefox × phone and desktop against the production build with the API down; axe 0 violations on every P3 template in light and dark themes (444 tests green, 2026-12-07); CI `e2e` job
-- [ ] DoD: Lighthouse budgets on home; axe 0 violations
+- [x] Browser suites (ADR-0043): Playwright in Chromium, WebKit and Firefox × phone and desktop against the production build with the API down; axe 0 violations on every P3 template in light and dark themes (516 tests green, 2026-12-07; axe in legacy mode, see the ADR-0043 amendment); CI `e2e` job
+- [x] DoD: Lighthouse budgets on home; axe 0 violations — `pnpm test:lighthouse` (ADR-0048): home in both locales, five runs each, median run asserted: Performance 98–100, Accessibility, Best Practices and SEO 100, LCP ≈ 0.95 s, CLS ≤ 0.007, TBT 0–52 ms after V8 compile hints on the framework chunks (ADR-0049; 105–178 ms before); CI `lighthouse` job; axe 0 violations on every P3 template
 
 ## P4 Tool engine
 

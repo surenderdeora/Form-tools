@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "next build && tsx scripts/compile-hints.ts",
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:lighthouse": "tsx e2e/lighthouse.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "catalog:",
@@ -38,6 +39,7 @@
     "eslint": "catalog:",
     "fast-check": "catalog:",
     "tailwindcss": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
