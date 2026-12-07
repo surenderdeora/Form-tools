@@ -57,7 +57,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Target-size JPEG search (quality binary search, scaling, padding, verdict)
 - [x] DPI writers/readers (JFIF APP0, PNG pHYs)
 - [x] PNG quantization targets (UPNG.js), WebP feature detection
-- [ ] Signature cleanup (Otsu, whitening, auto-trim)
+- [x] Signature cleanup (Otsu, whitening, auto-trim) — ADR-0056: Otsu in the middle of a clean gap, `SIGNATURE_NOT_FOUND` for blank or dark pictures, analysis capped at 2048 px; browser tests in three engines
 - [ ] Name/date strip rendering
 - [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
 - [ ] Calculators: age, CGPA→percentage

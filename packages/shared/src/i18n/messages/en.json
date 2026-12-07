@@ -39,6 +39,7 @@
     "FILE_CORRUPT": "This file looks damaged and can't be opened. Export or download it again, then retry.",
     "HEIC_UNSUPPORTED": "Your browser can't open HEIC photos. On iPhone, go to Settings › Camera › Formats and choose Most Compatible, or share the photo as JPG, then try again.",
     "IMAGE_TOO_SMALL": "This image is only {width}×{height} pixels, smaller than the {minWidth}×{minHeight} needed. Use a higher-resolution photo, or allow enlarging.",
+    "SIGNATURE_NOT_FOUND": "We couldn't find a signature in this photo. Sign with a dark pen on plain white paper, take the photo in good light, then try again.",
     "CANVAS_LIMIT": "This image is too large for your device to process. Use a smaller photo or try on a computer.",
     "TARGET_SIZE_UNREACHABLE": "We couldn't get this image under {targetKb} KB without changing its dimensions. The smallest we reached was {smallestKb} KB. Unlock the dimensions or choose a larger size limit.",
     "PNG_TARGET_UNREACHABLE": "A PNG can't get that small without losing too much quality. Choose JPG instead: it makes much smaller files for photos.",

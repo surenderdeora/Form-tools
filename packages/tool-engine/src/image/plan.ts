@@ -56,6 +56,33 @@ function isRange(range: ByteRange | null): boolean {
   );
 }
 
+/** Every value of the job is in range and its crop touches the original. */
+export function isValidJob(job: ImageJob, original: Size): boolean {
+  return (
+    isSide(job.width) &&
+    isSide(job.height) &&
+    Number.isFinite(job.quality) &&
+    job.quality >= 0 &&
+    job.quality <= 1 &&
+    (job.dpi === null || isValidDpi(job.dpi)) &&
+    isRange(job.range) &&
+    (job.crop === null || isUsableCrop(job.crop, original))
+  );
+}
+
+/** The crop (original pixels) on the working image; the whole working image without a crop. */
+export function workingRegion(original: Size, working: Size, crop: Rect | null): Rect {
+  const area = crop ?? { x: 0, y: 0, ...original };
+  const scaleX = working.width / original.width;
+  const scaleY = working.height / original.height;
+  return {
+    x: area.x * scaleX,
+    y: area.y * scaleY,
+    width: area.width * scaleX,
+    height: area.height * scaleY,
+  };
+}
+
 /**
  * Where the job's region lies in the working image (the decoded image, possibly reduced), the
  * output size and whether it enlarges. Upscaling is measured against the original pixels, which
@@ -66,26 +93,9 @@ export function planOutput(
   working: Size,
   job: ImageJob,
 ): Result<OutputPlan, AppError> {
-  const valid =
-    isSide(job.width) &&
-    isSide(job.height) &&
-    Number.isFinite(job.quality) &&
-    job.quality >= 0 &&
-    job.quality <= 1 &&
-    (job.dpi === null || isValidDpi(job.dpi)) &&
-    isRange(job.range) &&
-    (job.crop === null || isUsableCrop(job.crop, original));
-  if (!valid) return err(new AppError('INPUT_INVALID'));
-
+  if (!isValidJob(job, original)) return err(new AppError('INPUT_INVALID'));
   const crop = job.crop ?? { x: 0, y: 0, ...original };
-  const scaleX = working.width / original.width;
-  const scaleY = working.height / original.height;
-  const region = {
-    x: crop.x * scaleX,
-    y: crop.y * scaleY,
-    width: crop.width * scaleX,
-    height: crop.height * scaleY,
-  };
+  const region = workingRegion(original, working, job.crop);
   const kept = {
     width: Math.max(1, Math.round(region.width)),
     height: Math.max(1, Math.round(region.height)),

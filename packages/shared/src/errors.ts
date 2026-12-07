@@ -62,6 +62,7 @@ export const ERROR_CODES = {
   FILE_CORRUPT: spec('FILE_CORRUPT', 400, false, 'info'),
   HEIC_UNSUPPORTED: spec('HEIC_UNSUPPORTED', 415, false, 'info'),
   IMAGE_TOO_SMALL: spec('IMAGE_TOO_SMALL', 400, false, 'info'),
+  SIGNATURE_NOT_FOUND: spec('SIGNATURE_NOT_FOUND', 422, false, 'info'),
   CANVAS_LIMIT: spec('CANVAS_LIMIT', 400, false, 'warn'),
   TARGET_SIZE_UNREACHABLE: spec('TARGET_SIZE_UNREACHABLE', 422, false, 'info'),
   PNG_TARGET_UNREACHABLE: spec('PNG_TARGET_UNREACHABLE', 422, false, 'info'),
