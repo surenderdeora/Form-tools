@@ -56,7 +56,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Image decode/encode core, magic-byte detection, EXIF orientation + stripping
 - [x] Target-size JPEG search (quality binary search, scaling, padding, verdict)
 - [x] DPI writers/readers (JFIF APP0, PNG pHYs)
-- [ ] PNG quantization targets (UPNG.js), WebP feature detection
+- [x] PNG quantization targets (UPNG.js), WebP feature detection
 - [ ] Signature cleanup (Otsu, whitening, auto-trim)
 - [ ] Name/date strip rendering
 - [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
@@ -145,7 +145,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Smoke + e2e against production build
 - [ ] Backup/restore rehearsal; deploy/rollback rehearsal
 - [ ] §18 release checklist all ✓
-- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044)
+- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044; known limitations include outputs capped at the 4096 px working size, ADR-0055)
 
 ## Notes / blockers
 

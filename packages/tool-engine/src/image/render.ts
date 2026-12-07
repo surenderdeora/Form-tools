@@ -13,30 +13,45 @@ import {
   type CanvasPair,
   type EngineCanvas,
 } from './canvas';
-import { downscaleSteps, placement, type Fit, type Rect } from './geometry';
+import { clipCrop, downscaleSteps, placement, type Fit, type Rect } from './geometry';
 import type { Size } from './orientation';
 
 export interface RenderPlan {
-  /** Part of the working image to show, in working-image pixels. */
+  /**
+   * Part of the working image to show, in working-image pixels. It may reach past the edges (a
+   * zoomed-out passport crop); that part stays background.
+   */
   readonly region: Rect;
   readonly fit: Fit;
   /** White under transparent pixels and around a contained picture (JPEG cannot be transparent). */
   readonly flatten: boolean;
 }
 
+export interface RenderOptions {
+  /** The pixels will be read back (PNG quantization). */
+  readonly readback?: boolean;
+}
+
 export function renderAt(
   image: CanvasPair,
   plan: RenderPlan,
   size: Size,
+  options: RenderOptions = {},
 ): Result<CanvasPair, AppError> {
-  const output = createCanvas(size);
+  const output = createCanvas(size, options);
   if (!output.ok) return output;
   const { context } = output.value;
   if (plan.flatten) fillWhite(context, size);
   const regionSize = { width: plan.region.width, height: plan.region.height };
   const { source, target } = placement(regionSize, size, plan.fit);
-  const from = { ...source, x: plan.region.x + source.x, y: plan.region.y + source.y };
-  const drawn = drawScaled(image.canvas, from, output.value, target);
+  const wanted = { ...source, x: plan.region.x + source.x, y: plan.region.y + source.y };
+  const visible = clipCrop(
+    wanted,
+    { width: image.canvas.width, height: image.canvas.height },
+    target,
+  );
+  if (visible === null) return output;
+  const drawn = drawScaled(image.canvas, visible.source, output.value, visible.target);
   if (!drawn.ok) {
     releaseCanvas(output.value.canvas);
     return drawn;
@@ -111,6 +126,7 @@ export class RenderCache {
   constructor(
     private readonly image: CanvasPair,
     private readonly plan: RenderPlan,
+    private readonly options: RenderOptions = {},
   ) {}
 
   at(size: Size): Result<CanvasPair, AppError> {
@@ -118,7 +134,7 @@ export class RenderCache {
       return ok(this.current.pair);
     }
     this.release();
-    const rendered = renderAt(this.image, this.plan, size);
+    const rendered = renderAt(this.image, this.plan, size, this.options);
     if (rendered.ok) this.current = { size, pair: rendered.value };
     return rendered;
   }
