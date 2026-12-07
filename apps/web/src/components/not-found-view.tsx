@@ -5,14 +5,12 @@
  * not-found UI only after JavaScript loads. NotFoundView avoids that (ADR-0042): it renders the
  * UI as ordinary, prerendered page content and throws notFound() inside a Suspense boundary,
  * which Next.js turns into status 404 while keeping the HTML outside the boundary. In the
- * browser the not-found boundary then swaps in the same UI, so the page holds no text field
- * whose input that swap could wipe: search opens the command palette (or /search without JS).
+ * browser NotFoundStatus catches that error again itself, so the hydrated page stays in place
+ * instead of being swapped for a copy (ADR-0046).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
 import { pageTypeAttribute } from '@formtools/shared/page-types';
 import { localizePath, ROUTES } from '@formtools/shared/routes';
 import { buttonClassName } from '@formtools/ui/components/button';
@@ -20,6 +18,7 @@ import { Container } from '@formtools/ui/components/container';
 import { rankTools, toolLinks } from '@/lib/catalog';
 import { composeTitle } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
+import { NotFoundStatus } from './not-found-status';
 import { CardGrid, PageHeader, Section } from './page-parts';
 import { SearchButton } from './search-button';
 
@@ -73,18 +72,12 @@ export async function NotFoundContent() {
   );
 }
 
-function NotFoundStatus(): never {
-  notFound();
-}
-
 /** A whole 404 response: the UI above, served with status 404. */
 export function NotFoundView() {
   return (
     <>
       <NotFoundContent />
-      <Suspense fallback={null}>
-        <NotFoundStatus />
-      </Suspense>
+      <NotFoundStatus />
     </>
   );
 }

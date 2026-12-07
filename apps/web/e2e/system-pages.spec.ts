@@ -36,6 +36,33 @@ test.describe('404 pages (ADR-0042)', () => {
     });
   }
 
+  test('hydration keeps the server-rendered 404 page in place (ADR-0046)', async ({
+    page,
+    browserErrors,
+  }) => {
+    // Hold the scripts back until the server-rendered heading is in hand, then let React hydrate.
+    let releaseScripts = (): void => undefined;
+    const scriptsReleased = new Promise<void>((resolve) => {
+      releaseScripts = resolve;
+    });
+    await page.route('**/_next/static/**/*.js', async (route) => {
+      await scriptsReleased;
+      await route.continue();
+    });
+    await page.goto('/no-such-page', { waitUntil: 'domcontentloaded' });
+    const heading = await page
+      .getByRole('heading', { level: 1, name: 'Page not found' })
+      .elementHandle();
+    releaseScripts();
+    // Next.js mounts its route announcer once hydration has committed.
+    await expect(page.locator('next-route-announcer')).toHaveCount(1);
+    await page.waitForLoadState('networkidle');
+    // A swapped-in copy would leave the server's heading detached, and taps made meanwhile lost.
+    expect(await heading.evaluate((node) => node.isConnected)).toBe(true);
+    await expect(page.locator('[data-page-type="not-found"]')).toHaveCount(1);
+    expect(browserErrors).toEqual([]);
+  });
+
   test('search on the 404 page opens the command palette', async ({ page, browserErrors }) => {
     await page.goto('/no-such-page');
     await page.waitForLoadState('networkidle');
