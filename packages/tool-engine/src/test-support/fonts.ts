@@ -1,12 +1,7 @@
 /** The site's font files for browser tests, served by the Vitest server from this package's dependencies. */
 import { FONT_FILES, fontFilePath, type FontFile } from '@formtools/shared/fonts';
 import type { FontSource } from '../text/fonts';
-
-/**
- * The package folder, kept in a variable: Vite rewrites `new URL(template, import.meta.url)` into a
- * glob over the template, which does not reach into node_modules.
- */
-const PACKAGE_ROOT = new URL('../../', import.meta.url).href;
+import { PACKAGE_ROOT } from './fixtures';
 
 export function fontSource(font: FontFile): FontSource {
   return {

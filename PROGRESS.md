@@ -61,7 +61,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Name/date strip rendering — ADR-0057: auto-fitted Latin and Devanagari text with the site fonts loaded first (`FONT_FILES` shared with next/font), `TEXT_TOO_LONG` below 8 px; browser tests in three engines
 - [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
   - [x] Open and validate, lossless re-save, merge, split, page ranges, verdict, signature notice (ADR-0058)
-  - [ ] pdf.js rendering and PDF→JPG
+  - [x] pdf.js rendering and PDF→JPG (ADR-0059)
   - [ ] Target-size raster mode (mode B)
   - [ ] JPG→PDF
 - [ ] Calculators: age, CGPA→percentage
@@ -72,7 +72,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 - [ ] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP)
 - [ ] All v1 image tools
-- [ ] All v1 PDF tools
+- [ ] All v1 PDF tools (the web app serves pdf.js's `cmaps/`, `wasm/` without QuickJS, and `iccs/` folders, never `standard_fonts/`, and the license inventory lists their components; ADR-0059)
 - [ ] Calculators
 - [ ] Preset pages (≤ 25)
 - [ ] Exam/passport preset system (DRAFT → VERIFIED → PUBLISHED → ARCHIVED); seed only verified presets

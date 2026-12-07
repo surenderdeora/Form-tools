@@ -10,7 +10,14 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   optimizeDeps: {
     // Pre-bundled up front: discovering them mid-run makes Vite reload the test page.
-    include: ['comlink', 'fflate', 'pdf-lib', 'pdfjs-dist/legacy/build/pdf.mjs', 'upng-js'],
+    include: [
+      'comlink',
+      'fflate',
+      'pdf-lib',
+      'pdfjs-dist/legacy/build/pdf.mjs',
+      'pdfjs-dist/legacy/build/pdf.worker.mjs',
+      'upng-js',
+    ],
   },
   test: {
     coverage: {

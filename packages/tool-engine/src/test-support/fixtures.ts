@@ -71,6 +71,12 @@ export const SINGLE_PAGE_TEXT = 'Single page';
 /** Password of encrypted-password.pdf (encrypted.pdf has an empty user password). */
 export const PDF_USER_PASSWORD = 'secret';
 
+/**
+ * This package's folder, kept in a variable: Vite rewrites `new URL(template, import.meta.url)`
+ * into a glob over the template, which does not reach into node_modules.
+ */
+export const PACKAGE_ROOT = new URL('../../', import.meta.url).href;
+
 export function fixtureUrl(name: string): URL {
   return new URL(`../../fixtures/${name}`, import.meta.url);
 }

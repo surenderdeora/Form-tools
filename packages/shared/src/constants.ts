@@ -36,6 +36,9 @@ export const PDF_LIMITS = {
   maxMergeFiles: 50,
   /** Longest page-range text accepted ("1-3, 5, 8-10"). */
   maxRangeText: 200,
+  /** Resolutions pages are drawn at (PDF to JPG, and compressing by turning pages into images). */
+  minRenderDpi: 36,
+  maxRenderDpi: 600,
 } as const;
 
 /** The name and date strip under a photo (AGENTS.md §7). */
