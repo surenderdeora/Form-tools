@@ -3,10 +3,9 @@
  * the published presets. Each hub has its own introduction, so no two hubs are alike.
  */
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { pageTypeAttribute } from '@formtools/shared/ads';
 import type { Locale } from '@formtools/shared/i18n';
+import { pageTypeAttribute } from '@formtools/shared/page-types';
 import { localizePath, presetPath, ROUTES, type Hub } from '@formtools/shared/routes';
 import { pickLocalized } from '@formtools/shared/schemas/common';
 import type { PresetKind } from '@formtools/shared/schemas/presets';
@@ -17,6 +16,7 @@ import { pageMetadata } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
 import { publishedPresetsOf } from '@/lib/presets';
 import { BreadcrumbTrail } from './breadcrumb-trail';
+import { NotFoundView, notFoundMetadata } from './not-found-view';
 import { CardGrid, ChipList, PageHeader, Section } from './page-parts';
 
 /** Ready-made size pages listed on each hub. */
@@ -42,6 +42,7 @@ export async function hubMetadata(hub: Hub, locale: Locale): Promise<Metadata> {
     getPageContext(),
     getTranslations({ locale }),
   ]);
+  if (!visibleHubs(visibility).includes(hub)) return notFoundMetadata();
   return pageMetadata({
     locale,
     path: ROUTES.hub(hub),
@@ -49,7 +50,6 @@ export async function hubMetadata(hub: Hub, locale: Locale): Promise<Metadata> {
     description: t(`hubs.${hub}.metaDescription`),
     siteUrl,
     settings,
-    indexable: visibleHubs(visibility).includes(hub),
   });
 }
 
@@ -58,7 +58,8 @@ export async function HubPage({ hub, locale }: { readonly hub: Hub; readonly loc
     getPageContext(),
     getTranslations({ locale }),
   ]);
-  if (!visibleHubs(visibility).includes(hub)) notFound();
+  // A hub without tools (passport photos before any preset is verified) does not exist yet.
+  if (!visibleHubs(visibility).includes(hub)) return <NotFoundView />;
   const presetKinds = HUB_PRESET_KINDS[hub];
   const [hubs, sizes, presets] = await Promise.all([
     hubLinks(locale, visibility),
@@ -66,7 +67,7 @@ export async function HubPage({ hub, locale }: { readonly hub: Hub; readonly loc
     presetKinds.length === 0 ? Promise.resolve([]) : publishedPresetsOf(presetKinds),
   ]);
   const current = hubs.find((link) => link.hub === hub);
-  if (current === undefined) notFound();
+  if (current === undefined) return <NotFoundView />;
   const presetsTitle =
     hub === 'exams' ? t('hubs.exams.presetsTitle') : t('hubs.passport-visa-photo.title');
   const noPresets =

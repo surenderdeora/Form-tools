@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { Dialog, DialogContent } from '@formtools/ui/components/dialog';
 import { ToolIcon } from '@formtools/ui/components/tool-icon';
 import { cx } from '@formtools/ui/cx';
+import { fillPlaceholders } from '@/lib/placeholders';
 import {
   PALETTE_RESULT_LIMIT,
   popularEntries,
@@ -136,7 +137,7 @@ export default function CommandPalette({
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {results.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-fg-muted">
-              {labels.noResults.replace('{query}', trimmed)}
+              {fillPlaceholders(labels.noResults, { query: trimmed })}
             </p>
           ) : (
             <>

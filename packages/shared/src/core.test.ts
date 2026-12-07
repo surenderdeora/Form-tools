@@ -240,6 +240,7 @@ describe('routes', () => {
     expect(ROUTES.legal('privacy')).toBe('/privacy');
     expect(ROUTES.search()).toBe('/search');
     expect(ROUTES.offline()).toBe('/offline');
+    expect(ROUTES.notFound()).toBe('/page-not-found');
     expect(absoluteUrl('https://example.com', '/')).toBe('https://example.com/');
     expect(absoluteUrl('https://example.com', '/hi/compress-pdf')).toBe(
       'https://example.com/hi/compress-pdf',
@@ -261,6 +262,7 @@ describe('routes', () => {
     expect(RESERVED_SEGMENTS).toContain('v1');
     expect(RESERVED_SEGMENTS).toContain('e');
     expect(RESERVED_SEGMENTS).toContain('sitemap.xml');
+    expect(RESERVED_SEGMENTS).toContain(ROUTES.notFound().slice(1));
     expect(isApiPath('/e')).toBe(true);
     expect(isApiPath('/e/ping')).toBe(true);
     expect(isApiPath('/v1/public/settings')).toBe(true);

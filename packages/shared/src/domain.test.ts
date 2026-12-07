@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AD_ELIGIBLE_PAGE_TYPES,
   AD_SLOT_IDS,
   AD_SLOTS,
   adsSettingsSchema,
   adsTxtLineFor,
   enabledSlotsFor,
   isAdScriptAllowed,
-  PAGE_TYPE_ATTRIBUTE,
-  pageTypeAttribute,
   validateAdsTxt,
   type AdsSettings,
 } from './ads';
+import { PAGE_TYPE_ATTRIBUTE, PAGE_TYPES, pageTypeAttribute } from './page-types';
 import {
   analyticsEventSchema,
   eventBatchSchema,
@@ -309,6 +309,8 @@ describe('ads', () => {
   it('marks page roots with their type', () => {
     expect(pageTypeAttribute('not-found')).toEqual({ [PAGE_TYPE_ATTRIBUTE]: 'not-found' });
     expect(PAGE_TYPE_ATTRIBUTE).toBe('data-page-type');
+    expect(new Set(PAGE_TYPES).size).toBe(PAGE_TYPES.length);
+    for (const type of AD_ELIGIBLE_PAGE_TYPES) expect(PAGE_TYPES).toContain(type);
   });
 
   it('defaults to fully off', () => {

@@ -13,6 +13,7 @@ export const FALLBACK_KEYS = [
   'errorPage.body',
   'errorPage.retry',
   'errorPage.homeLink',
+  'errorPage.reference',
   'maintenance.title',
   'maintenance.body',
   'offline.title',

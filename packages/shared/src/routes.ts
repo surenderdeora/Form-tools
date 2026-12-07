@@ -37,6 +37,8 @@ export const ROUTES = {
   legal: (page: LegalPage): AppPath => `/${page}`,
   search: (): AppPath => '/search',
   offline: (): AppPath => '/offline',
+  /** Always answers 404: unmatched URLs are rewritten here so their 404 page is prerendered. */
+  notFound: (): AppPath => '/page-not-found',
 } as const;
 
 /** Page of a published preset: exams under /exams, passport and visa presets under their hub. */
@@ -69,6 +71,7 @@ export const RESERVED_SEGMENTS: readonly string[] = [
   'guides',
   'search',
   'offline',
+  'page-not-found',
   'api',
   'e',
   'v1',

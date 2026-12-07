@@ -19,6 +19,7 @@
     "./routes": "./src/routes.ts",
     "./events": "./src/events.ts",
     "./ads": "./src/ads.ts",
+    "./page-types": "./src/page-types.ts",
     "./tools": "./src/tools/index.ts",
     "./cache-keys": "./src/cache-keys.ts",
     "./feature-flags": "./src/feature-flags.ts",

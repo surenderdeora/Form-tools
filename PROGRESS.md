@@ -46,7 +46,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] i18n routing (en default unprefixed, hi), language switcher, language suggestion banner
 - [x] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo) — SSG in both locales; passport hub 404s until a passport/visa preset is published
 - [ ] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies)
-- [ ] System pages: 404 (logged), error, search (noindex), offline, maintenance (503)
+- [x] System pages: 404 (logged), error, search (noindex), offline, maintenance (503) — 404s prerendered with status 404 (ADR-0042); the tracker reports `data-page-type="not-found"` in P7; the service worker serves /offline in P11
 - [ ] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt
 - [ ] DoD: Lighthouse budgets on home; axe 0 violations
 

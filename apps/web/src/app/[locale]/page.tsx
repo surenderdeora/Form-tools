@@ -1,6 +1,7 @@
 import { Gift, ShieldCheck, Smartphone } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { pageTypeAttribute } from '@formtools/shared/page-types';
 import { localizePath, presetPath, ROUTES } from '@formtools/shared/routes';
 import { pickLocalized } from '@formtools/shared/schemas/common';
 import { Container } from '@formtools/ui/components/container';
@@ -85,7 +86,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       : examTools.map((tool: ToolLink) => ({ key: tool.slug, href: tool.href, label: tool.name }));
 
   return (
-    <>
+    <div {...pageTypeAttribute('home')}>
       <JsonLd
         data={jsonLdGraph([
           organizationNode(siteUrl, settings),
@@ -165,6 +166,6 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           <FaqList faqs={faqs} />
         </Section>
       </Container>
-    </>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { API_ROUTES } from '@formtools/shared/routes';
 import { BASELINE_SECURITY_HEADERS, serializeCsp } from '@formtools/shared/security';
 import { buildTimeEnv } from './src/lib/env';
+import { notFoundRewrites } from './src/lib/not-found-rewrites';
 
 const env = buildTimeEnv();
 const httpsSite = env.SITE_URL.startsWith('https://');
@@ -39,17 +40,22 @@ const config: NextConfig = {
       },
     ]);
   },
-  // Caddy routes these to the API in production; the rewrites make `next dev`/`next start`
-  // behave the same on a developer machine.
   rewrites() {
-    return Promise.resolve([
-      {
-        source: `${API_ROUTES.events}/:path*`,
-        destination: `${env.API_INTERNAL_URL}${API_ROUTES.events}/:path*`,
-      },
-      { source: API_ROUTES.events, destination: `${env.API_INTERNAL_URL}${API_ROUTES.events}` },
-      { source: '/v1/:path*', destination: `${env.API_INTERNAL_URL}/v1/:path*` },
-    ]);
+    return Promise.resolve({
+      beforeFiles: [],
+      // Caddy routes these to the API in production; the rewrites make `next dev`/`next start`
+      // behave the same on a developer machine.
+      afterFiles: [
+        {
+          source: `${API_ROUTES.events}/:path*`,
+          destination: `${env.API_INTERNAL_URL}${API_ROUTES.events}/:path*`,
+        },
+        { source: API_ROUTES.events, destination: `${env.API_INTERNAL_URL}${API_ROUTES.events}` },
+        { source: '/v1/:path*', destination: `${env.API_INTERNAL_URL}/v1/:path*` },
+      ],
+      // Unknown URLs get the prerendered, localized 404 page (ADR-0042).
+      fallback: notFoundRewrites(),
+    });
   },
 };
 
