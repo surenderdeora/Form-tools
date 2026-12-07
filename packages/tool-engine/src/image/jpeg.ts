@@ -340,6 +340,19 @@ export function padJpeg(bytes: Uint8Array, extra: number): Uint8Array | null {
 }
 
 /**
+ * Pads by at least `atLeast` and at most `atMost` bytes (comment segments have a minimum size),
+ * or returns null when there is no room.
+ */
+export function padJpegWithin(
+  bytes: Uint8Array,
+  atLeast: number,
+  atMost: number,
+): Uint8Array | null {
+  const extra = Math.max(atLeast, MIN_PADDING);
+  return extra <= atMost ? padJpeg(bytes, extra) : null;
+}
+
+/**
  * Writes an Exif header that holds only the orientation tag. Used to find out whether a browser
  * applies orientation when it decodes (see decode.ts) and to build test images.
  */

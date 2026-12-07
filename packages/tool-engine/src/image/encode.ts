@@ -8,6 +8,7 @@ import { mapResult, type Result } from '@formtools/shared/result';
 import type { ImageOutputFormat } from '@formtools/shared/tools';
 import UPNG from 'upng-js';
 import { ownBuffer } from '../core/bytes';
+import { detectFileKind } from '../core/detect';
 import {
   createCanvas,
   encodeCanvas,
@@ -27,7 +28,7 @@ export const OUTPUT_MIME: Readonly<Record<ImageOutputFormat, EncodableType>> = {
 /**
  * Removes metadata and writes the density. WebP files from a canvas carry no metadata, and WebP
  * has no standard density field, so they are returned unchanged. Returns null when the bytes are
- * not a well-formed file of `format`.
+ * not a well-formed file of `format` (a browser without a WebP encoder returns PNG, for example).
  */
 export function finishImage(
   bytes: Uint8Array,
@@ -44,7 +45,7 @@ export function finishImage(
       return stripped === null || dpi === null ? stripped : setPngDensity(stripped, dpi);
     }
     case 'webp':
-      return bytes;
+      return detectFileKind(bytes) === 'webp' ? bytes : null;
   }
 }
 

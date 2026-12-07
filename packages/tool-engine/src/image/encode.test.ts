@@ -53,6 +53,7 @@ describe('finishing encoded files', () => {
     expect(finishImage(webp, 'webp', 300)).toBe(webp);
     expect(finishImage(webp, 'jpeg', 300)).toBeNull();
     expect(finishImage(webp, 'png', null)).toBeNull();
+    expect(finishImage(readFixture(FIXTURES.transparent), 'webp', null)).toBeNull();
   });
 });
 
