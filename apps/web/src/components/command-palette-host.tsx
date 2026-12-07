@@ -1,11 +1,19 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { isPaletteShortcut, OPEN_PALETTE_EVENT } from '@/lib/palette-events';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  isPaletteShortcut,
+  openPalette,
+  paletteOpenRequests,
+  subscribePaletteRequests,
+} from '@/lib/palette-events';
 import type { SearchEntry } from '@/lib/search';
 import type { PaletteLabels } from './command-palette';
 
 const CommandPalette = lazy(() => import('./command-palette'));
+
+/** No request can exist while the page is rendered on the server or hydrated. */
+const NO_REQUESTS = () => 0;
 
 /**
  * Listens for Ctrl/⌘+K and for search buttons, and mounts the palette code on first use so it
@@ -18,31 +26,33 @@ export function CommandPaletteHost({
   readonly entries: readonly SearchEntry[];
   readonly labels: PaletteLabels;
 }) {
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const requests = useSyncExternalStore(subscribePaletteRequests, paletteOpenRequests, NO_REQUESTS);
+  // Open while the latest request is newer than the last close.
+  const [closedAt, setClosedAt] = useState(0);
 
   useEffect(() => {
-    const show = () => {
-      setMounted(true);
-      setOpen(true);
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isPaletteShortcut(event)) return;
       event.preventDefault();
-      show();
+      openPalette();
     };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener(OPEN_PALETTE_EVENT, show);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener(OPEN_PALETTE_EVENT, show);
     };
   }, []);
 
-  if (!mounted) return null;
+  if (requests === 0) return null;
   return (
     <Suspense fallback={null}>
-      <CommandPalette open={open} onOpenChange={setOpen} entries={entries} labels={labels} />
+      <CommandPalette
+        open={requests > closedAt}
+        onOpenChange={(open) => {
+          if (!open) setClosedAt(requests);
+        }}
+        entries={entries}
+        labels={labels}
+      />
     </Suspense>
   );
 }

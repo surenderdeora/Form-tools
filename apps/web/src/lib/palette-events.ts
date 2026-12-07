@@ -1,11 +1,27 @@
 /**
  * The command palette is one lazily loaded dialog for the whole page; search buttons anywhere
- * open it through this window event instead of each mounting their own copy.
+ * ask it to open through this small store instead of each mounting their own copy. Requests are
+ * counted rather than sent as events, so a tap that arrives before the palette host subscribes
+ * (right after hydration on a slow phone) is not lost: the host reads the count when it does.
  */
-export const OPEN_PALETTE_EVENT = 'open-command-palette';
+let openRequests = 0;
+const listeners = new Set<() => void>();
 
 export function openPalette(): void {
-  window.dispatchEvent(new Event(OPEN_PALETTE_EVENT));
+  openRequests += 1;
+  for (const listener of listeners) listener();
+}
+
+/** How many times the palette was asked to open (a `useSyncExternalStore` snapshot). */
+export function paletteOpenRequests(): number {
+  return openRequests;
+}
+
+export function subscribePaletteRequests(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** Starts downloading the palette code early (hover, focus, touch) so opening feels instant. */

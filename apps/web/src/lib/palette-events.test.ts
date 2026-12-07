@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   isPaletteShortcut,
-  OPEN_PALETTE_EVENT,
   openPalette,
+  paletteOpenRequests,
   preloadPalette,
+  subscribePaletteRequests,
 } from './palette-events';
 
 const palette = vi.hoisted(() => ({ loaded: vi.fn() }));
@@ -15,10 +16,6 @@ vi.mock('@/components/command-palette', () => {
 
 const KEY = { key: 'k', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe('palette events', () => {
   it('recognizes Ctrl+K and ⌘K only', () => {
     expect(isPaletteShortcut({ ...KEY, ctrlKey: true })).toBe(true);
@@ -29,11 +26,16 @@ describe('palette events', () => {
     expect(isPaletteShortcut({ ...KEY, ctrlKey: true, key: 'j' })).toBe(false);
   });
 
-  it('asks the page-wide palette host to open', () => {
-    const target = new EventTarget();
+  it('counts open requests, including those made before the host subscribed', () => {
+    const before = paletteOpenRequests();
+    openPalette();
+    expect(paletteOpenRequests()).toBe(before + 1);
     const listener = vi.fn();
-    target.addEventListener(OPEN_PALETTE_EVENT, listener);
-    vi.stubGlobal('window', target);
+    const unsubscribe = subscribePaletteRequests(listener);
+    openPalette();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(paletteOpenRequests()).toBe(before + 2);
+    unsubscribe();
     openPalette();
     expect(listener).toHaveBeenCalledTimes(1);
   });
