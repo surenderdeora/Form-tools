@@ -1,9 +1,11 @@
 /**
- * Route segment config must be a literal (Next.js reads it statically), so values that mirror a
- * shared constant are checked here instead.
+ * Values that must be literals (route segment config, read statically by Next.js) or live outside
+ * src (the browser-test settings) are checked against the shared constants they mirror.
  */
 import { describe, expect, it } from 'vitest';
+import { E2E_BASE_URL } from '../e2e/support/constants';
 import { DATA_REVALIDATE_SECONDS } from '@/lib/api';
+import { BUILD_DEFAULTS } from '@/lib/env';
 import { sourceFiles } from '@/test/source-files';
 
 describe('route segment config', () => {
@@ -18,5 +20,11 @@ describe('route segment config', () => {
     for (const declaration of declarations) {
       expect(declaration, declaration.path).toMatchObject({ seconds: DATA_REVALIDATE_SECONDS });
     }
+  });
+});
+
+describe('browser tests', () => {
+  it('serve the build on the origin its pages were prerendered for', () => {
+    expect(E2E_BASE_URL).toBe(BUILD_DEFAULTS.SITE_URL);
   });
 });

@@ -48,6 +48,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies)
 - [x] System pages: 404 (logged), error, search (noindex), offline, maintenance (503) — 404s prerendered with status 404 (ADR-0042); the tracker reports `data-page-type="not-found"` in P7; the service worker serves /offline in P11
 - [ ] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt
+- [x] Browser suites (ADR-0043): Playwright in Chromium, WebKit and Firefox × phone and desktop against the production build with the API down; axe 0 violations on every P3 template in light and dark themes (252 tests green, 2026-12-07); CI `e2e` job
 - [ ] DoD: Lighthouse budgets on home; axe 0 violations
 
 ## P4 Tool engine
@@ -84,7 +85,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P7 Analytics
 
-- [ ] Tracker (< 3 KB gz), events, pings, vitals, errors
+- [ ] Tracker (< 3 KB gz), events, pings, vitals, errors (including the errors caught by `app/[locale]/error.tsx` and `app/global-error.tsx`)
 - [ ] Ingest: validation, bot filter, CGNAT-aware limits, enrichment, Valkey stream
 - [ ] Worker batch insert, partitions, rollups, retention, salt rotation
 - [ ] Live presence + admin SSE
