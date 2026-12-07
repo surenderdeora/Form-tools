@@ -1,0 +1,39 @@
+{
+  "name": "@formtools/tool-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage --project node --project chromium && vitest run --project firefox --project webkit",
+    "fixtures": "tsx scripts/make-fixtures.ts"
+  },
+  "dependencies": {
+    "@formtools/shared": "workspace:*",
+    "comlink": "catalog:",
+    "fflate": "catalog:",
+    "pdf-lib": "catalog:",
+    "pdfjs-dist": "catalog:",
+    "upng-js": "catalog:"
+  },
+  "devDependencies": {
+    "@formtools/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/upng-js": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "fast-check": "catalog:",
+    "playwright": "catalog:",
+    "sharp": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -19,6 +19,8 @@ export const ALLOWED_LICENSES: ReadonlySet<string> = new Set([
   'MIT',
   'MIT-0',
   'Unlicense',
+  // ADR-0050: permissive (OSI-approved); pako, which pdf-lib and UPNG.js use, is a port of zlib.
+  'Zlib',
 ]);
 
 export interface LicenseException {

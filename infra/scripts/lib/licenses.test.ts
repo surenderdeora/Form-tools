@@ -28,6 +28,7 @@ describe('isLicenseAllowed', () => {
     expect(isLicenseAllowed('MIT AND ISC')).toBe(true);
     expect(isLicenseAllowed('Apache-2.0 WITH LLVM-exception')).toBe(true);
     expect(isLicenseAllowed('(MIT OR Apache-2.0) AND BSD-2-Clause')).toBe(true);
+    expect(isLicenseAllowed('(MIT AND Zlib)')).toBe(true);
   });
 
   it('rejects copyleft, unknown and malformed expressions (fails closed)', () => {

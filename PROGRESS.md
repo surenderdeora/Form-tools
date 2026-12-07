@@ -53,7 +53,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P4 Tool engine
 
-- [ ] Image decode/encode core, magic-byte detection, EXIF orientation + stripping
+- [x] Image decode/encode core, magic-byte detection, EXIF orientation + stripping
 - [ ] Target-size JPEG search (quality binary search, scaling, padding, verdict)
 - [ ] DPI writers/readers (JFIF APP0, PNG pHYs)
 - [ ] PNG quantization targets (UPNG.js), WebP feature detection

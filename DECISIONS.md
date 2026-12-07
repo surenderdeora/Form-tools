@@ -37,7 +37,6 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 | Engine  | upng-js                                           | 2.1.0                  | MIT              | PNG quantization                                           |
 | Engine  | fflate                                            | 0.8.3                  | MIT              | ZIP                                                        |
 | Engine  | comlink                                           | 4.4.2                  | Apache-2.0       | worker RPC                                                 |
-| Engine  | date-fns                                          | 4.4.0                  | MIT              |                                                            |
 | API     | express / @types/express                          | 5.3.0 / 5.0.6          | MIT              |                                                            |
 | API     | helmet / cors                                     | 8.3.0 / 2.8.6          | MIT              |                                                            |
 | API     | express-rate-limit / rate-limit-redis             | 8.7.5 / 6.0.2          | MIT              |                                                            |
@@ -60,6 +59,9 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 | Tooling | eslint-plugin-react-hooks                         | 7.1.1                  | MIT              | ADR-0038                                                   |
 | Tooling | @eslint-react/eslint-plugin                       | 5.30.8                 | MIT              | ADR-0038                                                   |
 | Tooling | eslint-plugin-jsx-a11y-x                          | 0.2.1                  | MIT              | ADR-0038                                                   |
+| Engine  | pako (via upng-js)                                | 1.0.11                 | MIT AND Zlib     | ADR-0050                                                   |
+| Engine  | @types/upng-js                                    | 2.1.5                  | MIT              | type definitions (dev only)                                |
+| Tests   | @vitest/browser-playwright / playwright           | 5.1.2 / 1.65.2         | MIT / Apache-2.0 | engine browser tests (ADR-0051)                            |
 
 ---
 
@@ -374,3 +376,34 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 - Context: the first Lighthouse runs (ADR-0048) put Total Blocking Time on the English home page at 105–178 ms against the 150 ms budget. Traces with 4× CPU throttling showed one boot task of about 150–200 ms after the first paint. Instrumenting Turbopack's module instantiation found 158 ms spent instantiating 183 modules, 72 ms of it in React DOM alone and most of the rest in Next.js's router; the time is V8 compiling each module factory on the main thread when it is first called (lazy compilation). The site's own client code is about 15 % of the JavaScript, and the command palette and mobile menu already load on demand.
 - Decision: after `next build`, `apps/web/scripts/compile-hints.ts` puts V8's explicit compile hint `//# allFunctionsCalledOnLoad` (Chrome 136+, documented at v8.dev/blog/explicit-compile-hints) on the first line of every chunk that Next.js lists in `.next/build-manifest.json` › `rootMainFiles`: the runtime, React DOM and the router, which every page runs while it starts. Chrome then compiles these files on a background thread while they download. Page chunks and lazily loaded chunks (the palette now, PDF and image engines later) keep lazy compilation, because most of their functions are not called on load. The step is idempotent and fails the build when the manifest no longer has a usable `rootMainFiles` list; a browser test checks that every served framework chunk starts with the hint.
 - Consequences: with 4× throttling the boot task fell from about 150 ms to about 60 ms in Chromium; the users this helps most are on low-end Android phones running Chrome. Other browsers treat the line as a comment and behave as before. A Next.js upgrade that changes the build manifest stops the build instead of silently dropping the hint.
+
+## ADR-0050 — The zlib license is allowed in browser code
+
+- Date: 2026-12-07 · Status: accepted
+- Context: UPNG.js (MIT), chosen for PNG quantization in ADR-0012, depends on pako 1.0.11, whose license is `(MIT AND Zlib)`. The license policy check (`pnpm licenses:policy`) rejected it because Zlib was not on the browser allowlist. AGENTS.md §0 allows permissive licenses only in browser code and names MIT, Apache-2.0, BSD, ISC, 0BSD and Unlicense. The zlib license is a short permissive license (OSI-approved, compatible with the GPL and with closed-source use): it asks only that the origin is not misrepresented, that altered versions are marked as altered, and that the notice stays in source distributions.
+- Decision: `Zlib` joins the allowlist in `infra/scripts/lib/licenses.ts`, so an SPDX expression such as `(MIT AND Zlib)` passes. pako is used unmodified, and its notice is kept in THIRD_PARTY_LICENSES.md. Copyleft licenses stay blocked as before.
+- Consequences: the PNG encoder keeps its only dependency; any other zlib-licensed package is allowed on the same terms.
+
+## ADR-0051 — Tool engine structure and how it is tested
+
+- Date: 2026-12-07 · Status: accepted; supersedes the date-fns part of ADR-0012
+- Context: AGENTS.md §7 requires correct results on real files in every supported browser, tests with binary fixtures, property tests and at least 90 % line coverage in `packages/tool-engine`. Canvas, image decoding and pdf.js exist only in browsers, and browsers differ (Exif orientation in createImageBitmap, WebP encoding, AVIF and HEIC decoding, damaged files).
+- Decision:
+  - Pure modules (byte helpers, magic-byte detection, JPEG/PNG/WebP/GIF/BMP/HEIF header parsing, metadata stripping, density writing, orientation matrices, geometry and, later, search logic, page ranges and calculators) take bytes or numbers and return values or `Result`; they run in Node, in workers and on the main thread.
+  - Fixtures are generated by `scripts/make-fixtures.ts` with sharp (libvips) and pdf-lib and committed. Node tests check the engine against these independent implementations: libvips decodes what the engine writes, and the fixtures themselves are checked first (`src/fixtures.test.ts`).
+  - Browser modules (canvas, decoding, encoding, and later pdf.js rendering and workers) are tested with Vitest browser mode driving Playwright in Chromium, Firefox and WebKit. Every browser test runs in all three.
+  - Coverage is measured over the Node and Chromium runs, because V8 coverage needs Chrome's DevTools protocol; thresholds are 90 % for lines, functions and statements and 85 % for branches. CI installs the three Playwright browsers before `pnpm test`.
+  - date-fns is not used. The calculators need whole calendar dates only (years, months and days between two dates, with explicit rules for month ends and 29 February), which is a few lines of integer arithmetic with property tests; a library would add bundle weight and its own month-end rules to a result people use for eligibility.
+- Consequences: engine behaviour is verified the same way in the three browser engines people use. A browser quirk found by a test is either handled in the engine or, when no browser-independent behaviour exists, written into the test with its reason.
+
+## ADR-0052 — Image decoding, orientation and metadata
+
+- Date: 2026-12-07 · Status: accepted
+- Context: phone photos are large, often carry an Exif orientation and GPS data, and come as JPEG, PNG, WebP, HEIC or AVIF. iOS limits a canvas to about 16.7 million pixels. Portals check size, pixels, format and sometimes DPI.
+- Decision:
+  - The type comes from the magic bytes (ADR-0012); the header is read before decoding, so the original size and orientation are known without decoding. Images larger than the working size (longest side 4096 px and at most 16,777,216 px) are shrunk while decoding through `createImageBitmap` resize options; the returned size is checked, because a browser may ignore the options or resize before applying the orientation, and then the image is decoded again normally and shrunk on a canvas in halving steps.
+  - Whether `createImageBitmap` applies the Exif orientation is measured once per thread by decoding a 2 × 1 JPEG tagged "turned 90°". When it does not, the engine turns the image itself with one canvas transform. The same orientation table produces the PDF placement matrix later, so photos are upright in every output.
+  - Decode failures: HEIC gives `HEIC_UNSUPPORTED` with the "Most Compatible" help (ADR-0013); AVIF gives `FILE_TYPE_UNSUPPORTED` naming JPG, PNG and WebP; anything else gives `FILE_CORRUPT`. Firefox and WebKit show garbled image data as a blank or partial picture instead of failing, so only damage that stops every browser is reported as an error; the preview shows the rest.
+  - Every output is stripped of metadata: in JPEG all APP1–APP13 and APP15 segments (Exif with GPS, XMP, IPTC), comments, JFXX thumbnails and bytes after the end marker go; JFIF, ICC profiles (APP2) and Adobe APP14, which is needed to read CMYK files correctly, stay. In PNG the tEXt, zTXt, iTXt, eXIf and tIME chunks and bytes after IEND go.
+  - Density is written as JFIF APP0 in dots per inch and as PNG pHYs in pixels per metre, rounded so that reading it back gives the same whole number. When reading, an Exif resolution comes before JFIF and eXIf before pHYs, as libvips reads them; the engine's own files carry only JFIF or pHYs, so the two never disagree.
+- Consequences: the downloaded file never carries the location or camera details of the original. Behaviour verified in Chromium, Firefox and WebKit is fixed by tests (ADR-0051).

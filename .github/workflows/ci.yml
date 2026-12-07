@@ -36,6 +36,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - name: Install the browsers the engine tests run in (ADR-0051)
+        run: pnpm --filter @formtools/tool-engine exec playwright install --with-deps chromium webkit firefox
       - run: pnpm test
       - run: pnpm build
       - run: pnpm i18n:check

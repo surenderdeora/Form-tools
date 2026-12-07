@@ -1,0 +1,7 @@
+{
+  "extends": "@formtools/config/tsconfig/library.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "*.config.ts"]
+}
