@@ -6,6 +6,8 @@ import {
   adsTxtLineFor,
   enabledSlotsFor,
   isAdScriptAllowed,
+  PAGE_TYPE_ATTRIBUTE,
+  pageTypeAttribute,
   validateAdsTxt,
   type AdsSettings,
 } from './ads';
@@ -302,6 +304,11 @@ describe('ads', () => {
       content_3: { enabled: true, adUnitId: '3333333333' },
       rail_sticky: { enabled: true, adUnitId: '4444444444' },
     },
+  });
+
+  it('marks page roots with their type', () => {
+    expect(pageTypeAttribute('not-found')).toEqual({ [PAGE_TYPE_ATTRIBUTE]: 'not-found' });
+    expect(PAGE_TYPE_ATTRIBUTE).toBe('data-page-type');
   });
 
   it('defaults to fully off', () => {

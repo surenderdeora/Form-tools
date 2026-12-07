@@ -1,7 +1,7 @@
 import { Gift, ShieldCheck, Smartphone } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { localizePath, ROUTES } from '@formtools/shared/routes';
+import { localizePath, presetPath, ROUTES } from '@formtools/shared/routes';
 import { pickLocalized } from '@formtools/shared/schemas/common';
 import { Container } from '@formtools/ui/components/container';
 import { JsonLd } from '@/components/json-ld';
@@ -79,7 +79,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     examPresets.length > 0
       ? examPresets.slice(0, EXAM_CHIP_COUNT).map((preset) => ({
           key: preset.slug,
-          href: localizePath(locale, ROUTES.exam(preset.slug)),
+          href: localizePath(locale, presetPath(preset.kind, preset.slug)),
           label: pickLocalized(preset.name, locale),
         }))
       : examTools.map((tool: ToolLink) => ({ key: tool.slug, href: tool.href, label: tool.name }));

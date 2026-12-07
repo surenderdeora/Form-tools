@@ -25,6 +25,7 @@ import {
   API_ROUTES,
   isApiPath,
   localizePath,
+  presetPath,
   RESERVED_SEGMENTS,
   ROUTES,
   splitLocale,
@@ -230,6 +231,9 @@ describe('routes', () => {
     expect(localizePath('hi', ROUTES.home())).toBe('/hi');
     expect(localizePath('hi', ROUTES.tool('compress-pdf'))).toBe('/hi/compress-pdf');
     expect(localizePath('en', ROUTES.exam('ssc-cgl'))).toBe('/exams/ssc-cgl');
+    expect(presetPath('exam', 'ssc-cgl')).toBe('/exams/ssc-cgl');
+    expect(presetPath('passport', 'india')).toBe('/passport-visa-photo/india');
+    expect(presetPath('visa', 'schengen')).toBe('/passport-visa-photo/schengen');
     expect(ROUTES.hub('pdf-tools')).toBe('/pdf-tools');
     expect(ROUTES.guide('kb-vs-pixels')).toBe('/guides/kb-vs-pixels');
     expect(ROUTES.guides()).toBe('/guides');

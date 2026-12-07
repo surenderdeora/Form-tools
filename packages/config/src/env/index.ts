@@ -5,7 +5,7 @@
  *
  * `.env.example` at the repository root documents all variables.
  */
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { z } from 'zod';
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -200,6 +200,32 @@ export const trustProxySchema = z
     return entries;
   });
 
+const LOOPBACK = new BlockList();
+LOOPBACK.addSubnet('127.0.0.0', 8, 'ipv4');
+LOOPBACK.addAddress('::1', 'ipv6');
+
+/** `127.0.0.1`, `127.4.5.6`, `::1` or `[::1]`: an IP literal in the loopback range. */
+export function isLoopbackIpLiteral(host: string): boolean {
+  const bare = host.replace(/^\[(.*)\]$/, '$1');
+  const family = isIP(bare);
+  if (family === 0) return false;
+  return LOOPBACK.check(bare, family === 4 ? 'ipv4' : 'ipv6');
+}
+
+/**
+ * Interface the standalone Next.js server listens on (read by its server.js; 0.0.0.0 when
+ * unset). Never a loopback IP: Next.js compares proxy rewrites with http://<HOSTNAME>:<PORT>
+ * while the proxy sees the host as "localhost", so every locale rewrite would become an external
+ * request back to the server and loop (ADR-0041).
+ */
+export const serverHostnameSchema = z
+  .string()
+  .trim()
+  .refine((value) => !isLoopbackIpLiteral(value), {
+    error: 'must not be a loopback IP such as 127.0.0.1: use 0.0.0.0 (all interfaces) or localhost',
+  })
+  .optional();
+
 const commonSchema = {
   NODE_ENV: nodeEnv,
   LOG_LEVEL: logLevel,
@@ -213,6 +239,7 @@ export const webEnvSchema = z.object({
   API_INTERNAL_URL: internalUrlSchema,
   ADMIN_PATH: adminPathSchema,
   REVALIDATE_SECRET: secretSchema,
+  HOSTNAME: serverHostnameSchema,
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

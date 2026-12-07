@@ -5,7 +5,7 @@
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { Hub } from '@formtools/shared/routes';
+import type { AppPath, Hub } from '@formtools/shared/routes';
 import { HubIcon, ToolIcon } from '@formtools/ui/components/tool-icon';
 import { cx } from '@formtools/ui/cx';
 import type { ToolIcon as ToolIconName } from '@formtools/shared/tools';
@@ -13,7 +13,8 @@ import type { Faq } from '@/lib/structured-data';
 
 export interface BreadcrumbItem {
   readonly name: string;
-  readonly href: string;
+  /** Localized path. */
+  readonly href: AppPath;
 }
 
 /** Trail of links; the last item is the current page (AGENTS.md §6, §8). */

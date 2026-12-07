@@ -44,7 +44,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Layout: header, mega-menu, mobile bottom sheet, breadcrumbs, footer, toasts, offline banner
 - [x] Command palette (Ctrl/Cmd+K) with Hinglish synonyms
 - [x] i18n routing (en default unprefixed, hi), language switcher, language suggestion banner
-- [ ] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo)
+- [x] Home page, hubs (image, pdf, calculators, exams, passport-visa-photo) — SSG in both locales; passport hub 404s until a passport/visa preset is published
 - [ ] Trust/legal pages from Settings templates (about, contact, privacy, terms, disclaimer, cookies)
 - [ ] System pages: 404 (logged), error, search (noindex), offline, maintenance (503)
 - [ ] SEO infra: metadata, canonical/hreflang, sitemap, robots, opensearch, JSON-LD, OG images, ads.txt, IndexNow key, llms.txt

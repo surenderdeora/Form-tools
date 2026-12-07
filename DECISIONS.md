@@ -311,3 +311,10 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
 - Date: 2026-12-07 · Status: accepted
 - Decision: `packages/ui/src/theme.css` defines semantic colour, radius, shadow and motion tokens as CSS variables for light and dark themes and maps them into Tailwind v4 with `@theme inline` (the default palette is cleared so only tokens can be used). The owner picks one brand colour in Settings; `brand.ts` derives every accent shade in OKLCH (keeping the hue) and adjusts lightness until each pair meets WCAG 2.2 AA (text 4.5:1, UI 3:1) on both themes. The shades are set as `--brand-*` variables on `<html>`. `theme.test.ts` checks every documented text pair.
 - Consequences: any brand colour the owner chooses stays accessible, and components never hardcode colours.
+
+## ADR-0041 — The web server never binds to a loopback IP literal
+
+- Date: 2026-12-07 · Status: accepted
+- Context: a smoke test of the standalone build with `HOSTNAME=127.0.0.1` answered every unprefixed English URL with a 307 to itself. Next.js 16.5 checks whether a proxy rewrite is internal by comparing it with `http://<HOSTNAME>:<PORT>`, but the proxy's `request.nextUrl` reports loopback IPs as `localhost`. The next-intl rewrite (`/image-tools` → `/en/image-tools`) therefore looked external, was proxied back to the server, and hit the redirect that removes the default-locale prefix.
+- Decision: `HOSTNAME` is part of the web env schema; a loopback IP literal (`127.0.0.0/8`, `::1`) fails boot validation with a message that says to use `0.0.0.0` (the container default) or `localhost`. Browser suites and Lighthouse run the server on `localhost`. `proxy-entry.test.ts` runs the real proxy and checks rewrites, the default-prefix redirect, maintenance and the IndexNow file. The web Vitest config inlines `next-intl` so its ESM build can import `next/server` in tests.
+- Consequences: the misconfiguration cannot reach production silently, and locale routing has regression tests.

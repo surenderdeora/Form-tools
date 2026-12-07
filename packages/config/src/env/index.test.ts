@@ -6,6 +6,7 @@ import {
   devServicesEnvSchema,
   EnvValidationError,
   encryptionKeysSchema,
+  isLoopbackIpLiteral,
   migrateEnvSchema,
   originSchema,
   parseEnv,
@@ -84,6 +85,28 @@ describe('parseEnv', () => {
     expect(() =>
       parseEnv(webEnvSchema, 'web', { ...validWeb, ADMIN_PATH: 'Admin_Path_With_Caps' }),
     ).toThrow(/ADMIN_PATH/);
+  });
+
+  it('accepts any web server hostname except a loopback IP literal', () => {
+    for (const hostname of ['0.0.0.0', 'localhost', '::', 'a1b2c3d4e5f6', '10.0.0.5']) {
+      expect(parseEnv(webEnvSchema, 'web', { ...validWeb, HOSTNAME: hostname }).HOSTNAME).toBe(
+        hostname,
+      );
+    }
+    expect(parseEnv(webEnvSchema, 'web', validWeb).HOSTNAME).toBeUndefined();
+    for (const hostname of ['127.0.0.1', '127.8.9.10', '::1', '[::1]']) {
+      expect(() => parseEnv(webEnvSchema, 'web', { ...validWeb, HOSTNAME: hostname })).toThrow(
+        /HOSTNAME: must not be a loopback IP/,
+      );
+    }
+  });
+
+  it('recognises loopback IP literals only', () => {
+    expect(isLoopbackIpLiteral('127.0.0.1')).toBe(true);
+    expect(isLoopbackIpLiteral('[::1]')).toBe(true);
+    expect(isLoopbackIpLiteral('128.0.0.1')).toBe(false);
+    expect(isLoopbackIpLiteral('localhost')).toBe(false);
+    expect(isLoopbackIpLiteral('[::2]')).toBe(false);
   });
 
   it('parses the api environment with defaults', () => {

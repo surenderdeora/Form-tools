@@ -6,6 +6,9 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // next-intl's ESM build imports 'next/server' without an extension, which only a bundler
+    // resolves; inlining lets Vite resolve it (proxy tests run the real next-intl middleware).
+    server: { deps: { inline: ['next-intl'] } },
     coverage: {
       provider: 'v8',
       // Pure modules are unit-tested here; pages and components are covered by the browser

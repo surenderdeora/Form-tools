@@ -31,12 +31,18 @@ export const ROUTES = {
   hub: (hub: Hub): AppPath => `/${hub}`,
   tool: (slug: string): AppPath => `/${slug}`,
   exam: (slug: string): AppPath => `/exams/${slug}`,
+  passportVisa: (slug: string): AppPath => `/passport-visa-photo/${slug}`,
   guides: (): AppPath => '/guides',
   guide: (slug: string): AppPath => `/guides/${slug}`,
   legal: (page: LegalPage): AppPath => `/${page}`,
   search: (): AppPath => '/search',
   offline: (): AppPath => '/offline',
 } as const;
+
+/** Page of a published preset: exams under /exams, passport and visa presets under their hub. */
+export function presetPath(kind: 'exam' | 'passport' | 'visa', slug: string): AppPath {
+  return kind === 'exam' ? ROUTES.exam(slug) : ROUTES.passportVisa(slug);
+}
 
 /**
  * Root-level files served by route handlers outside the locale segment. The proxy never adds a

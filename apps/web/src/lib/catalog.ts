@@ -4,7 +4,7 @@
  */
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@formtools/shared/i18n';
-import { HUBS, localizePath, ROUTES, type Hub } from '@formtools/shared/routes';
+import { HUBS, localizePath, ROUTES, type AppPath, type Hub } from '@formtools/shared/routes';
 import {
   ALL_TOOLS,
   buildSearchIndex,
@@ -22,14 +22,14 @@ import {
 } from '@formtools/shared/tools';
 import type { SearchEntry } from './search';
 
-/** Root translator (the last getTranslations overload: explicit locale, no namespace). */
-type Translator = Awaited<ReturnType<typeof getTranslations>>;
+/** Root translator (explicit locale, no namespace): keys are full paths such as `tools.x.name`. */
+type Translator = Awaited<ReturnType<typeof getTranslations<never>>>;
 
 export interface ToolLink {
   readonly slug: ToolSlug;
   readonly name: string;
   readonly summary: string;
-  readonly href: string;
+  readonly href: AppPath;
   readonly icon: ToolIcon;
 }
 
@@ -37,7 +37,7 @@ export interface HubLink {
   readonly hub: Hub;
   readonly name: string;
   readonly summary: string;
-  readonly href: string;
+  readonly href: AppPath;
   readonly tools: readonly ToolLink[];
 }
 
@@ -45,7 +45,7 @@ export interface PresetLink {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly href: string;
+  readonly href: AppPath;
 }
 
 /** Hubs that group tools by what they work on (the others group them by the form they serve). */

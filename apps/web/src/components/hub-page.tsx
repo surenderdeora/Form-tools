@@ -5,8 +5,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { pageTypeAttribute } from '@formtools/shared/ads';
 import type { Locale } from '@formtools/shared/i18n';
-import { absoluteUrl, localizePath, ROUTES, type Hub } from '@formtools/shared/routes';
+import { localizePath, presetPath, ROUTES, type Hub } from '@formtools/shared/routes';
 import { pickLocalized } from '@formtools/shared/schemas/common';
 import type { PresetKind } from '@formtools/shared/schemas/presets';
 import type { SizePresetPage } from '@formtools/shared/tools';
@@ -15,9 +16,8 @@ import { hubLinks, popularPresetPages, presetLinks, visibleHubs } from '@/lib/ca
 import { pageMetadata } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
 import { publishedPresetsOf } from '@/lib/presets';
-import { breadcrumbNode, jsonLdGraph } from '@/lib/structured-data';
-import { JsonLd } from './json-ld';
-import { Breadcrumbs, CardGrid, ChipList, PageHeader, Section } from './page-parts';
+import { BreadcrumbTrail } from './breadcrumb-trail';
+import { CardGrid, ChipList, PageHeader, Section } from './page-parts';
 
 /** Ready-made size pages listed on each hub. */
 const HUB_SIZE_KINDS: Readonly<Record<Hub, readonly SizePresetPage['kind'][]>> = {
@@ -38,7 +38,7 @@ const HUB_PRESET_KINDS: Readonly<Record<Hub, readonly PresetKind[]>> = {
 };
 
 export async function hubMetadata(hub: Hub, locale: Locale): Promise<Metadata> {
-  const [{ settings, siteUrl }, t] = await Promise.all([
+  const [{ settings, siteUrl, visibility }, t] = await Promise.all([
     getPageContext(),
     getTranslations({ locale }),
   ]);
@@ -49,6 +49,7 @@ export async function hubMetadata(hub: Hub, locale: Locale): Promise<Metadata> {
     description: t(`hubs.${hub}.metaDescription`),
     siteUrl,
     settings,
+    indexable: visibleHubs(visibility).includes(hub),
   });
 }
 
@@ -58,38 +59,29 @@ export async function HubPage({ hub, locale }: { readonly hub: Hub; readonly loc
     getTranslations({ locale }),
   ]);
   if (!visibleHubs(visibility).includes(hub)) notFound();
+  const presetKinds = HUB_PRESET_KINDS[hub];
   const [hubs, sizes, presets] = await Promise.all([
     hubLinks(locale, visibility),
     presetLinks(locale, popularPresetPages(HUB_SIZE_KINDS[hub])),
-    HUB_PRESET_KINDS[hub].length === 0
-      ? Promise.resolve([])
-      : publishedPresetsOf(HUB_PRESET_KINDS[hub]),
+    presetKinds.length === 0 ? Promise.resolve([]) : publishedPresetsOf(presetKinds),
   ]);
   const current = hubs.find((link) => link.hub === hub);
   if (current === undefined) notFound();
-  const crumbs = [
-    { name: t('common.home'), href: localizePath(locale, ROUTES.home()) },
-    { name: current.name, href: current.href },
-  ];
   const presetsTitle =
     hub === 'exams' ? t('hubs.exams.presetsTitle') : t('hubs.passport-visa-photo.title');
+  const noPresets =
+    hub === 'exams' ? t('hubs.exams.noPresets') : t('hubs.passport-visa-photo.noPresets');
 
   return (
-    <Container>
-      <JsonLd
-        data={jsonLdGraph([
-          breadcrumbNode(
-            crumbs.map((crumb) => ({
-              name: crumb.name,
-              url: absoluteUrl(
-                siteUrl,
-                crumb.href.startsWith('/') ? (crumb.href as `/${string}`) : '/',
-              ),
-            })),
-          ),
-        ])}
+    <Container {...pageTypeAttribute('hub')}>
+      <BreadcrumbTrail
+        label={t('common.breadcrumb')}
+        siteUrl={siteUrl}
+        items={[
+          { name: t('common.home'), href: localizePath(locale, ROUTES.home()) },
+          { name: current.name, href: current.href },
+        ]}
       />
-      <Breadcrumbs label={t('common.breadcrumb')} items={crumbs} />
       <PageHeader title={t(`hubs.${hub}.title`)} lead={t(`hubs.${hub}.lead`)} />
       <Section id="tools" title={t('hub.toolsTitle')} className="mt-8">
         <CardGrid
@@ -102,19 +94,15 @@ export async function HubPage({ hub, locale }: { readonly hub: Hub; readonly loc
           }))}
         />
       </Section>
-      {HUB_PRESET_KINDS[hub].length === 0 ? null : (
+      {presetKinds.length === 0 ? null : (
         <Section id="presets" title={presetsTitle}>
           {presets.length === 0 ? (
-            <p className="max-w-2xl text-fg-muted">
-              {hub === 'exams'
-                ? t('hubs.exams.noPresets')
-                : t('hubs.passport-visa-photo.noPresets')}
-            </p>
+            <p className="max-w-2xl text-fg-muted">{noPresets}</p>
           ) : (
             <ChipList
               items={presets.map((preset) => ({
                 key: preset.slug,
-                href: localizePath(locale, ROUTES.exam(preset.slug)),
+                href: localizePath(locale, presetPath(preset.kind, preset.slug)),
                 label: pickLocalized(preset.name, locale),
               }))}
             />
