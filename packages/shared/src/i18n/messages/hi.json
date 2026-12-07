@@ -41,7 +41,7 @@
     "IMAGE_TOO_SMALL": "यह image सिर्फ़ {width}×{height} pixels की है, जबकि {minWidth}×{minHeight} चाहिए। ज़्यादा resolution वाली photo लें, या बड़ा करने की अनुमति दें।",
     "SIGNATURE_NOT_FOUND": "इस photo में signature नहीं मिला। सादे सफ़ेद कागज़ पर गहरे रंग के पेन से sign करें, अच्छी रोशनी में photo लें, फिर दोबारा कोशिश करें।",
     "TEXT_TOO_LONG": "नाम photo के नीचे पढ़ने लायक size में नहीं आ रहा। नाम छोटा करें (जैसे बीच के नाम का सिर्फ़ पहला अक्षर लिखें), पट्टी की ऊँचाई बढ़ाएँ, या photo का बड़ा size चुनें।",
-    "CANVAS_LIMIT": "यह image आपके device के लिए बहुत बड़ी है। छोटी photo लें या computer पर कोशिश करें।",
+    "CANVAS_LIMIT": "यह file आपके device के लिए बहुत बड़ी है। छोटी photo या PDF लें, या computer पर कोशिश करें।",
     "TARGET_SIZE_UNREACHABLE": "Dimensions बदले बिना यह image {targetKb} KB से कम नहीं हो पाई। सबसे छोटी {smallestKb} KB तक पहुँची। Dimensions unlock करें या बड़ी size limit चुनें।",
     "PNG_TARGET_UNREACHABLE": "PNG को इतना छोटा करने पर quality बहुत खराब हो जाएगी। इसकी जगह JPG चुनें: photos के लिए इससे कहीं छोटी file बनती है।",
     "WEBP_UNSUPPORTED": "आपका browser WebP image save नहीं कर सकता, इसलिए इसे JPG में save किया गया है, जिसे हर portal स्वीकार करता है।",

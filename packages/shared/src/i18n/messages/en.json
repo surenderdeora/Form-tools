@@ -41,7 +41,7 @@
     "IMAGE_TOO_SMALL": "This image is only {width}×{height} pixels, smaller than the {minWidth}×{minHeight} needed. Use a higher-resolution photo, or allow enlarging.",
     "SIGNATURE_NOT_FOUND": "We couldn't find a signature in this photo. Sign with a dark pen on plain white paper, take the photo in good light, then try again.",
     "TEXT_TOO_LONG": "The name doesn't fit under the photo at a readable size. Shorten it (for example, write middle names as initials), make the strip taller, or choose a larger photo size.",
-    "CANVAS_LIMIT": "This image is too large for your device to process. Use a smaller photo or try on a computer.",
+    "CANVAS_LIMIT": "This file is too large for your device to process. Use a smaller photo or PDF, or try on a computer.",
     "TARGET_SIZE_UNREACHABLE": "We couldn't get this image under {targetKb} KB without changing its dimensions. The smallest we reached was {smallestKb} KB. Unlock the dimensions or choose a larger size limit.",
     "PNG_TARGET_UNREACHABLE": "A PNG can't get that small without losing too much quality. Choose JPG instead: it makes much smaller files for photos.",
     "WEBP_UNSUPPORTED": "Your browser can't save WebP images, so we saved it as JPG, which every portal accepts.",

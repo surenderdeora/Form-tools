@@ -6,7 +6,8 @@
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ImageOutputFormat } from '@formtools/shared/tools';
-import { KB_MAX_FACTOR, type ByteRange } from '@formtools/shared/units';
+import type { ByteRange } from '@formtools/shared/units';
+import { targetUnreachable } from '../core/target';
 import { releaseCanvas, type CanvasPair } from './canvas';
 import { encodeLossyToTarget, encodePngToTarget } from './compress';
 import type { DecodedImage } from './decode';
@@ -140,10 +141,6 @@ async function encodeToRange(
     return ok({ bytes: found.bytes, size: found.size, padding: found.padding });
   if (format === 'png') return err(new AppError('PNG_TARGET_UNREACHABLE'));
   return err(
-    new AppError('TARGET_SIZE_UNREACHABLE', {
-      targetKb: range.maxBytes / KB_MAX_FACTOR,
-      // In the same 1000-byte KB as the limit, rounded up so it never reads as under it.
-      smallestKb: Math.ceil((found.smallest.bytes.length / KB_MAX_FACTOR) * 10) / 10,
-    }),
+    targetUnreachable('TARGET_SIZE_UNREACHABLE', range.maxBytes, found.smallest.bytes.length),
   );
 }

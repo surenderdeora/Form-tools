@@ -11,6 +11,8 @@ import {
   loadPdf,
   pdfText,
   signedPdf,
+  XMP,
+  xmpPacket,
 } from '../test-support/pdf';
 import { readWithPdfjs } from '../test-support/pdfjs';
 import { pdfaPart } from './clean';
@@ -23,17 +25,6 @@ async function lossless(bytes: Uint8Array, range: ByteRange | null = null): Prom
   if (!result.ok) throw new Error(`lossless re-save failed: ${result.error.code}`);
   return result.value;
 }
-
-function xmpPacket(declaration: string): string {
-  return (
-    '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/">' +
-    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description ' +
-    `rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"${declaration}` +
-    '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'
-  );
-}
-
-const XMP = { Type: 'Metadata', Subtype: 'XML' } as const;
 
 describe('opening PDFs', () => {
   it('refuses empty, damaged, encrypted and other files', async () => {

@@ -94,12 +94,16 @@ export async function encodeCanvas(
   type: EncodableType,
   quality?: number,
 ): Promise<Result<EncodedCanvas, AppError>> {
-  const blob = await toBlob(canvas, type, quality);
+  const blob = await canvasBlob(canvas, type, quality);
   if (blob === null) return err(new AppError('CANVAS_LIMIT'));
   return ok({ bytes: new Uint8Array(await blob.arrayBuffer()), type: blob.type });
 }
 
-async function toBlob(
+/**
+ * The encoded canvas as a Blob, or null when the browser cannot encode it. A Blob can be kept
+ * outside the JavaScript heap, which matters when many pages are held at once.
+ */
+export async function canvasBlob(
   canvas: EngineCanvas,
   type: EncodableType,
   quality?: number,

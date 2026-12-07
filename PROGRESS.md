@@ -62,7 +62,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
   - [x] Open and validate, lossless re-save, merge, split, page ranges, verdict, signature notice (ADR-0058)
   - [x] pdf.js rendering and PDF→JPG (ADR-0059)
-  - [ ] Target-size raster mode (mode B)
+  - [x] Target-size raster mode (mode B), padding to a minimum (ADR-0060)
   - [ ] JPG→PDF
 - [ ] Calculators: age, CGPA→percentage
 - [ ] Web Worker entrypoints (comlink), cancellation
@@ -70,7 +70,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P5 Tools and content
 
-- [ ] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP)
+- [ ] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP); the result card explains every engine notice (`ImageNotice`, `PdfNotice` such as `rasterized`, `PageImageNotice`) with EN + HI messages
 - [ ] All v1 image tools
 - [ ] All v1 PDF tools (the web app serves pdf.js's `cmaps/`, `wasm/` without QuickJS, and `iccs/` folders, never `standard_fonts/`, and the license inventory lists their components; ADR-0059)
 - [ ] Calculators

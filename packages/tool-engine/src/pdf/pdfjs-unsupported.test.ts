@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { FIXTURES } from '../test-support/fixtures';
+import { readFixture } from '../test-support/node';
+import { PDFJS_ASSETS } from '../test-support/pdfjs-assets';
+import { compressPdf } from './compress';
 import { loadPdfjs } from './pdfjs';
 
 const imports = vi.hoisted(() => ({ attempts: 0 }));
@@ -16,5 +20,16 @@ describe('a browser that cannot load pdf.js', () => {
     });
     expect(await loadPdfjs()).toMatchObject({ ok: false });
     expect(imports.attempts).toBe(2);
+  });
+
+  it('still compresses losslessly, and needs pdf.js only to save pages as pictures', async () => {
+    const input = readFixture(FIXTURES.pdfMultipage);
+    const compress = (maxBytes: number) =>
+      compressPdf(input, { range: { minBytes: 0, maxBytes } }, PDFJS_ASSETS);
+    expect(await compress(1_000_000)).toMatchObject({ ok: true, value: { raster: null } });
+    expect(await compress(1000)).toMatchObject({
+      ok: false,
+      error: { code: 'PDF_RENDERER_UNSUPPORTED' },
+    });
   });
 });

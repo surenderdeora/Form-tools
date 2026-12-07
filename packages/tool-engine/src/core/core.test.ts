@@ -17,6 +17,7 @@ import {
 } from './bytes';
 import { detectFileKind, type FileKind } from './detect';
 import { checkImageInput, checkPdfInput } from './input';
+import { targetUnreachable } from './target';
 
 describe('bytes', () => {
   it('reads Latin-1 text and refuses ranges outside the data', () => {
@@ -154,5 +155,18 @@ describe('input checks', () => {
       ),
       { numRuns: 25 },
     );
+  });
+});
+
+describe('unreachable size limits', () => {
+  it('names the limit and the smallest size, rounded up in the same KB', () => {
+    expect(targetUnreachable('PDF_TARGET_UNREACHABLE', 50_000, 50_001)).toMatchObject({
+      code: 'PDF_TARGET_UNREACHABLE',
+      details: { targetKb: 50, smallestKb: 50.1 },
+    });
+    expect(targetUnreachable('TARGET_SIZE_UNREACHABLE', 20_480, 61_200).details).toEqual({
+      targetKb: 20.48,
+      smallestKb: 61.2,
+    });
   });
 });

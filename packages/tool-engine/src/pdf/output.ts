@@ -13,7 +13,14 @@ export type PdfNotice =
    * The original carries a digital signature, which shows as invalid in the new file: a portal
    * that checks signatures needs the original.
    */
-  | 'signature-invalidated';
+  | 'signature-invalidated'
+  /**
+   * The pages were saved as pictures to reach the size: their text can no longer be selected,
+   * searched or copied, and links no longer work.
+   */
+  | 'rasterized'
+  /** Unused bytes were added to reach the minimum size; the pages are unchanged. */
+  | 'padded';
 
 export interface PdfResult {
   readonly bytes: Uint8Array;

@@ -23,6 +23,19 @@ export async function buildPdf(
   return document.save({ useObjectStreams: false, addDefaultPage: false });
 }
 
+/** An XMP packet whose rdf:Description ends with `declaration`, such as a PDF/A part number. */
+export function xmpPacket(declaration: string): string {
+  return (
+    '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description ' +
+    `rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"${declaration}` +
+    '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'
+  );
+}
+
+/** The dictionary entries of an XMP metadata stream. */
+export const XMP = { Type: 'Metadata', Subtype: 'XML' } as const;
+
 export function loadPdf(bytes: Uint8Array): Promise<PDFDocument> {
   return PDFDocument.load(bytes, { updateMetadata: false });
 }
