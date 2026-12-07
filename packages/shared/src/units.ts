@@ -30,6 +30,16 @@ export function byteRangeForKb(minKb: number | undefined, maxKb: number): ByteRa
   return { minBytes, maxBytes };
 }
 
+/** A range a job may ask for: finite, not negative, with room for at least one byte. */
+export function isValidByteRange(range: ByteRange): boolean {
+  return (
+    Number.isFinite(range.minBytes) &&
+    range.minBytes >= 0 &&
+    range.maxBytes > 0 &&
+    range.minBytes <= range.maxBytes
+  );
+}
+
 export function isWithinRange(bytes: number, range: ByteRange): boolean {
   return bytes >= range.minBytes && bytes <= range.maxBytes;
 }

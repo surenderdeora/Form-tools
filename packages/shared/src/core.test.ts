@@ -37,6 +37,7 @@ import {
   byteRangeForKb,
   bytesToKb,
   fromPixels,
+  isValidByteRange,
   isWithinRange,
   maxBytesForKb,
   minBytesForKb,
@@ -158,6 +159,17 @@ describe('units (KB rule: max × 1000, min × 1024)', () => {
     expect(byteRangeForKb(49, 50)).toBeNull();
     expect(byteRangeForKb(1, 0)).toBeNull();
     expect(byteRangeForKb(1, Number.NaN)).toBeNull();
+  });
+
+  it('accepts only ranges with room for at least one byte', () => {
+    expect(isValidByteRange({ minBytes: 0, maxBytes: 50_000 })).toBe(true);
+    expect(isValidByteRange({ minBytes: 20_480, maxBytes: 20_480 })).toBe(true);
+    expect(isValidByteRange({ minBytes: 0, maxBytes: Number.POSITIVE_INFINITY })).toBe(true);
+    expect(isValidByteRange({ minBytes: -1, maxBytes: 50_000 })).toBe(false);
+    expect(isValidByteRange({ minBytes: 0, maxBytes: 0 })).toBe(false);
+    expect(isValidByteRange({ minBytes: 60_000, maxBytes: 50_000 })).toBe(false);
+    expect(isValidByteRange({ minBytes: Number.NaN, maxBytes: 50_000 })).toBe(false);
+    expect(isValidByteRange({ minBytes: 0, maxBytes: Number.NaN })).toBe(false);
   });
 
   it('property: any size inside the range is valid under both 1000 and 1024 readings', () => {

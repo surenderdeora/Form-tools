@@ -60,6 +60,10 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [x] Signature cleanup (Otsu, whitening, auto-trim) — ADR-0056: Otsu in the middle of a clean gap, `SIGNATURE_NOT_FOUND` for blank or dark pictures, analysis capped at 2048 px; browser tests in three engines
 - [x] Name/date strip rendering — ADR-0057: auto-fitted Latin and Devanagari text with the site fonts loaded first (`FONT_FILES` shared with next/font), `TEXT_TOO_LONG` below 8 px; browser tests in three engines
 - [ ] PDF: lossless re-save, target-size raster mode, merge, split, JPG→PDF, PDF→JPG
+  - [x] Open and validate, lossless re-save, merge, split, page ranges, verdict, signature notice (ADR-0058)
+  - [ ] pdf.js rendering and PDF→JPG
+  - [ ] Target-size raster mode (mode B)
+  - [ ] JPG→PDF
 - [ ] Calculators: age, CGPA→percentage
 - [ ] Web Worker entrypoints (comlink), cancellation
 - [ ] Binary fixtures + unit tests + fast-check property tests; ≥ 90% line coverage
@@ -145,7 +149,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Smoke + e2e against production build
 - [ ] Backup/restore rehearsal; deploy/rollback rehearsal
 - [ ] §18 release checklist all ✓
-- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044; known limitations include outputs capped at the 4096 px working size, ADR-0055)
+- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044; known limitations include outputs capped at the 4096 px working size, ADR-0055; merge/split drop bookmarks, form-field interactivity, tags and document JavaScript, a link to a page outside a split part copies that page's objects, PDF/A conformance is not re-validated after a lossless re-save, and any rewrite invalidates digital signatures (the result says so), ADR-0058)
 
 ## Notes / blockers
 

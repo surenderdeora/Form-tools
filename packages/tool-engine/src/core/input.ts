@@ -7,16 +7,18 @@ import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import { detectFileKind, IMAGE_KINDS, KIND_LABELS, type FileKind, type ImageKind } from './detect';
 
+/** FILE_TOO_LARGE for `size` bytes against a limit of `maxBytes`. */
+export function tooLarge(size: number, maxBytes: number): AppError {
+  return new AppError('FILE_TOO_LARGE', {
+    // Rounded up so that a file just over the limit never reads as equal to it.
+    sizeMb: Math.ceil((size / MIB) * 10) / 10,
+    maxMb: Math.floor((maxBytes / MIB) * 10) / 10,
+  });
+}
+
 function checkSize(bytes: Uint8Array, maxBytes: number): AppError | null {
   if (bytes.length === 0) return new AppError('FILE_EMPTY');
-  if (bytes.length > maxBytes) {
-    return new AppError('FILE_TOO_LARGE', {
-      // Rounded up so that a file just over the limit never reads as equal to it.
-      sizeMb: Math.ceil((bytes.length / MIB) * 10) / 10,
-      maxMb: Math.floor((maxBytes / MIB) * 10) / 10,
-    });
-  }
-  return null;
+  return bytes.length > maxBytes ? tooLarge(bytes.length, maxBytes) : null;
 }
 
 /** FILE_TYPE_UNSUPPORTED naming the formats to use instead. */

@@ -47,6 +47,7 @@
     "WEBP_UNSUPPORTED": "Your browser can't save WebP images, so we saved it as JPG, which every portal accepts.",
     "PDF_ENCRYPTED": "This PDF is password-protected. Open it, remove the password (print or save it as a new PDF), then try again.",
     "PDF_CORRUPT": "This PDF is damaged and can't be read. Download or export it again, then retry.",
+    "PDF_TARGET_UNREACHABLE": "We couldn't get this PDF under {targetKb} KB, even with its pages saved as low-resolution images. The smallest we reached was {smallestKb} KB. Choose a larger size limit, or split the PDF and upload the parts separately.",
     "PDF_PAGE_RANGE_INVALID": "Those page numbers don't match this PDF, which has {pageCount} pages. Use ranges like 1-3, 5.",
     "PDF_RENDERER_UNSUPPORTED": "This feature needs a newer browser. Update Chrome, Firefox, Safari or Edge, or use the lossless mode, which works everywhere.",
     "FONT_LOAD_FAILED": "The font for the text couldn't load. Check your connection and try again.",

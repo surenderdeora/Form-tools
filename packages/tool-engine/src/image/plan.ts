@@ -5,7 +5,7 @@
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ImageOutputFormat } from '@formtools/shared/tools';
-import type { ByteRange } from '@formtools/shared/units';
+import { isValidByteRange, type ByteRange } from '@formtools/shared/units';
 import { isValidDpi } from './dpi';
 import { isUsableCrop, placement, resolveSize, type Fit, type Rect } from './geometry';
 import type { Size } from './orientation';
@@ -46,16 +46,6 @@ function isSide(value: number | null): boolean {
   return value === null || (Number.isInteger(value) && value >= 1 && value <= MAX_OUTPUT_SIDE);
 }
 
-function isRange(range: ByteRange | null): boolean {
-  return (
-    range === null ||
-    (Number.isFinite(range.minBytes) &&
-      range.minBytes >= 0 &&
-      range.maxBytes > 0 &&
-      range.minBytes <= range.maxBytes)
-  );
-}
-
 /** Every value of the job is in range and its crop touches the original. */
 export function isValidJob(job: ImageJob, original: Size): boolean {
   return (
@@ -65,7 +55,7 @@ export function isValidJob(job: ImageJob, original: Size): boolean {
     job.quality >= 0 &&
     job.quality <= 1 &&
     (job.dpi === null || isValidDpi(job.dpi)) &&
-    isRange(job.range) &&
+    (job.range === null || isValidByteRange(job.range)) &&
     (job.crop === null || isUsableCrop(job.crop, original))
   );
 }

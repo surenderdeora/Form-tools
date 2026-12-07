@@ -30,6 +30,14 @@ export const TARGET_SEARCH = {
   minSide: 16,
 } as const;
 
+/** PDF tools (AGENTS.md §5, §7). */
+export const PDF_LIMITS = {
+  /** Most files one merge accepts; together they must also fit the PDF size limit. */
+  maxMergeFiles: 50,
+  /** Longest page-range text accepted ("1-3, 5, 8-10"). */
+  maxRangeText: 200,
+} as const;
+
 /** The name and date strip under a photo (AGENTS.md §7). */
 export const NAME_DATE_STRIP = {
   /** Share of the output height the strip takes. */

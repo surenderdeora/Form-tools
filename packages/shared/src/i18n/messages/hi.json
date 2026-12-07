@@ -47,6 +47,7 @@
     "WEBP_UNSUPPORTED": "आपका browser WebP image save नहीं कर सकता, इसलिए इसे JPG में save किया गया है, जिसे हर portal स्वीकार करता है।",
     "PDF_ENCRYPTED": "यह PDF password से सुरक्षित है। इसे खोलकर password हटाएँ (print करें या नई PDF के रूप में save करें), फिर कोशिश करें।",
     "PDF_CORRUPT": "यह PDF खराब है और पढ़ी नहीं जा सकती। इसे दोबारा download या export करके फिर कोशिश करें।",
+    "PDF_TARGET_UNREACHABLE": "Pages को कम resolution वाली images बनाने के बाद भी यह PDF {targetKb} KB से कम नहीं हो पाई। सबसे छोटी {smallestKb} KB तक पहुँची। बड़ी size limit चुनें, या PDF को split करके हिस्सों को अलग-अलग upload करें।",
     "PDF_PAGE_RANGE_INVALID": "ये page numbers इस PDF से मेल नहीं खाते, इसमें {pageCount} pages हैं। 1-3, 5 जैसी range लिखें।",
     "PDF_RENDERER_UNSUPPORTED": "इस सुविधा के लिए नया browser चाहिए। Chrome, Firefox, Safari या Edge update करें, या lossless mode इस्तेमाल करें, जो हर जगह चलता है।",
     "FONT_LOAD_FAILED": "Text का font load नहीं हुआ। अपना internet connection जाँचें और फिर कोशिश करें।",

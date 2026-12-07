@@ -70,6 +70,7 @@ export const ERROR_CODES = {
   WEBP_UNSUPPORTED: spec('WEBP_UNSUPPORTED', 415, false, 'info'),
   PDF_ENCRYPTED: spec('PDF_ENCRYPTED', 422, false, 'info'),
   PDF_CORRUPT: spec('PDF_CORRUPT', 400, false, 'info'),
+  PDF_TARGET_UNREACHABLE: spec('PDF_TARGET_UNREACHABLE', 422, false, 'info'),
   PDF_PAGE_RANGE_INVALID: spec('PDF_PAGE_RANGE_INVALID', 400, false, 'info'),
   PDF_RENDERER_UNSUPPORTED: spec('PDF_RENDERER_UNSUPPORTED', 501, false, 'info'),
   FONT_LOAD_FAILED: spec('FONT_LOAD_FAILED', 500, true, 'warn'),
