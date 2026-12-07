@@ -16,6 +16,11 @@ export function tooLarge(size: number, maxBytes: number): AppError {
   });
 }
 
+/** The error for the file at `index` of several, numbered from 1 as the list on screen shows it. */
+export function forFile(error: AppError, index: number): AppError {
+  return new AppError(error.code, { ...error.details, fileNumber: index + 1 });
+}
+
 function checkSize(bytes: Uint8Array, maxBytes: number): AppError | null {
   if (bytes.length === 0) return new AppError('FILE_EMPTY');
   return bytes.length > maxBytes ? tooLarge(bytes.length, maxBytes) : null;

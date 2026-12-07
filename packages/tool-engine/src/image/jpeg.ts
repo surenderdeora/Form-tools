@@ -21,6 +21,8 @@ const START_OF_FRAME: ReadonlySet<number> = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ]);
 const PROGRESSIVE_FRAMES: ReadonlySet<number> = new Set([0xc2, 0xc6, 0xca, 0xce]);
+/** Baseline, extended and progressive DCT with Huffman coding (SOF0–SOF2). */
+const HUFFMAN_DCT_FRAMES: ReadonlySet<number> = new Set([0xc0, 0xc1, 0xc2]);
 
 export interface JpegSegment {
   /** Second byte of the marker, e.g. 0xe0 for APP0. */
@@ -113,6 +115,13 @@ export interface JpegInfo {
   readonly height: number;
   /** 1 = greyscale, 3 = colour (YCbCr or RGB), 4 = CMYK or YCCK. */
   readonly components: number;
+  /** Bits per sample: 8 in nearly every file, 12 in some medical and scientific ones. */
+  readonly precision: number;
+  /**
+   * Baseline, extended or progressive DCT with Huffman coding: what every browser and the PDF
+   * DCTDecode filter read. Lossless, hierarchical and arithmetic-coded files are rare.
+   */
+  readonly huffmanDct: boolean;
   readonly progressive: boolean;
   readonly orientation: Orientation;
   /**
@@ -130,17 +139,21 @@ export interface JpegInfo {
 export function readJpegInfo(bytes: Uint8Array): JpegInfo | null {
   const layout = parseJpeg(bytes);
   if (layout === null) return null;
-  let frame: { width: number; height: number; components: number; progressive: boolean } | null =
-    null;
+  let frame: Pick<
+    JpegInfo,
+    'width' | 'height' | 'components' | 'precision' | 'huffmanDct' | 'progressive'
+  > | null = null;
   let jfifDensity: Density | null = null;
   let exif: ExifSummary | null = null;
   for (const segment of layout.segments) {
     const payload = dataView(segment.payload);
     if (START_OF_FRAME.has(segment.marker) && segment.payload.length >= 6) {
       frame = {
+        precision: payload.getUint8(0),
         height: payload.getUint16(1),
         width: payload.getUint16(3),
         components: payload.getUint8(5),
+        huffmanDct: HUFFMAN_DCT_FRAMES.has(segment.marker),
         progressive: PROGRESSIVE_FRAMES.has(segment.marker),
       };
     } else if (segment.marker === APP0 && isJfif(segment.payload)) {

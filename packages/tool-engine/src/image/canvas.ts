@@ -76,6 +76,20 @@ export function fillWhite(context: EngineContext, size: Size): void {
   context.restore();
 }
 
+/**
+ * Puts white paper behind the picture, so transparent areas encode as white in formats without
+ * transparency (JPEG would make them black).
+ */
+export function paperBehind(pair: CanvasPair): void {
+  const { canvas, context } = pair;
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalCompositeOperation = 'destination-over';
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.restore();
+}
+
 /** Frees the canvas memory now instead of at garbage collection (matters on iOS). */
 export function releaseCanvas(canvas: EngineCanvas): void {
   canvas.width = 0;

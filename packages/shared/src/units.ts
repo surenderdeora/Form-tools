@@ -62,7 +62,7 @@ export function sizeBucket(bytes: number): string {
 export const LENGTH_UNITS = ['px', 'cm', 'mm', 'in'] as const;
 export type LengthUnit = (typeof LENGTH_UNITS)[number];
 
-const MM_PER_INCH = 25.4;
+export const MM_PER_INCH = 25.4;
 const CM_PER_INCH = 2.54;
 
 /** Converts a physical length to pixels at `dpi` (rounded to the nearest whole pixel). */

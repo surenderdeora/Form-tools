@@ -32,13 +32,23 @@ export const TARGET_SEARCH = {
 
 /** PDF tools (AGENTS.md §5, §7). */
 export const PDF_LIMITS = {
-  /** Most files one merge accepts; together they must also fit the PDF size limit. */
-  maxMergeFiles: 50,
+  /** Most files one merge or one JPG to PDF combines; together they must also fit the PDF size limit. */
+  maxFiles: 50,
   /** Longest page-range text accepted ("1-3, 5, 8-10"). */
   maxRangeText: 200,
   /** Resolutions pages are drawn at (PDF to JPG, and compressing by turning pages into images). */
   minRenderDpi: 36,
   maxRenderDpi: 600,
+  /** Widest margin JPG to PDF puts around each image, in millimetres. */
+  maxMarginMm: 50,
+  /** Largest page side PDF readers support: 200 inches (ISO 32000-1, Annex C). */
+  maxPagePoints: 14_400,
+  /**
+   * Resolutions an image may state that JPG to PDF uses for its printed size. Others (such as
+   * 1 dpi) are mistakes, and such images are placed at one point per pixel.
+   */
+  minStatedDpi: 36,
+  maxStatedDpi: 2400,
 } as const;
 
 /** The name and date strip under a photo (AGENTS.md §7). */

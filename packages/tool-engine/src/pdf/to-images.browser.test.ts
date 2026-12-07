@@ -9,6 +9,7 @@ import {
   type Box,
 } from '../test-support/browser';
 import { FIXTURES } from '../test-support/fixtures';
+import { near } from '../test-support/pdf-browser';
 import { PDFJS_ASSETS } from '../test-support/pdfjs-assets';
 import type { CanvasPair } from '../image/canvas';
 import { CanvasLimitError, EngineCanvasFactory, NoFilterFactory } from './pdfjs';
@@ -33,10 +34,6 @@ async function converted(job: Partial<PdfToImagesJob>, bytes?: Uint8Array): Prom
 
 async function picture(image: PageImage): Promise<CanvasPair> {
   return (await decodeOrThrow(image.bytes)).image;
-}
-
-function near(actual: readonly number[], expected: readonly number[], tolerance: number): boolean {
-  return expected.every((value, index) => Math.abs((actual[index] ?? -1) - value) <= tolerance);
 }
 
 async function onePagePdf(width: number, height: number, draw?: (document: PDFDocument) => void) {

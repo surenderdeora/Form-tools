@@ -59,10 +59,7 @@ describe('merging PDFs', () => {
   });
 
   it('needs two to fifty files, within the size limit together', async () => {
-    for (const files of [
-      [SINGLE],
-      Array.from({ length: PDF_LIMITS.maxMergeFiles + 1 }, () => SINGLE),
-    ]) {
+    for (const files of [[SINGLE], Array.from({ length: PDF_LIMITS.maxFiles + 1 }, () => SINGLE)]) {
       expect(await mergePdfs(files)).toMatchObject({ ok: false, error: { code: 'INPUT_INVALID' } });
     }
     expect(

@@ -6,22 +6,17 @@
 import { PDF_LIMITS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, type Result } from '@formtools/shared/result';
-import { tooLarge } from '../core/input';
+import { forFile, tooLarge } from '../core/input';
 import { hasSignature, tidy } from './clean';
 import { createPdf, guard, openPdf, pdfMaxBytes, savePdf, type PdfTaskOptions } from './open';
 import { finishPdf, type PdfResult } from './output';
-
-/** The error for the file at `index`, numbered from 1 as the list on screen shows it. */
-function forFile(error: AppError, index: number): AppError {
-  return new AppError(error.code, { ...error.details, fileNumber: index + 1 });
-}
 
 /** `maxBytes` limits the files together, since all of them are in memory at once. */
 export async function mergePdfs(
   files: readonly Uint8Array[],
   options: PdfTaskOptions = {},
 ): Promise<Result<PdfResult, AppError>> {
-  if (files.length < 2 || files.length > PDF_LIMITS.maxMergeFiles) {
+  if (files.length < 2 || files.length > PDF_LIMITS.maxFiles) {
     return err(new AppError('INPUT_INVALID'));
   }
   const maxBytes = pdfMaxBytes(options);

@@ -9,6 +9,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { checkPdfInput } from '../core/input';
 import { createCanvas, releaseCanvas, type CanvasPair } from '../image/canvas';
 import type { Size } from '../image/orientation';
+import { pixelSize, POINTS_PER_INCH } from './geometry';
 import { pdfMaxBytes, type PdfInputOptions } from './open';
 import {
   CanvasLimitError,
@@ -17,18 +18,6 @@ import {
   type PdfjsAssets,
   type PdfjsModule,
 } from './pdfjs';
-
-/** PDF user space has 72 units per inch. */
-export const POINTS_PER_INCH = 72;
-
-/** Pixels of a page of `points` drawn at `dpi`, at least one in each direction. */
-export function pixelSize(points: Size, dpi: number): Size {
-  const scale = dpi / POINTS_PER_INCH;
-  return {
-    width: Math.max(1, Math.round(points.width * scale)),
-    height: Math.max(1, Math.round(points.height * scale)),
-  };
-}
 
 function fits(size: Size): boolean {
   return (

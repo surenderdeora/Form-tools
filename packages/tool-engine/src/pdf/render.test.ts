@@ -2,7 +2,8 @@ import { CANVAS_LIMITS } from '@formtools/shared/constants';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadPdfjs, openParameters } from './pdfjs';
-import { fittingDpi, pixelSize } from './render';
+import { pixelSize } from './geometry';
+import { fittingDpi } from './render';
 
 const A4 = { width: 595.28, height: 841.89 };
 

@@ -46,6 +46,27 @@ function withSegments(
   ]);
 }
 
+/** The file with its frame header changed to `marker` and `precision`; the scans are kept. */
+function withFrame(bytes: Uint8Array, marker: number, precision: number): Uint8Array {
+  const layout = parseJpeg(bytes);
+  if (layout === null) throw new Error('not a JPEG');
+  return concatBytes([
+    Uint8Array.of(0xff, 0xd8),
+    ...layout.segments.map((segment) => {
+      const frame = segment.marker === 0xc0;
+      const payload = frame
+        ? Uint8Array.of(precision, ...segment.payload.subarray(1))
+        : segment.payload;
+      return concatBytes([
+        Uint8Array.of(0xff, frame ? marker : segment.marker),
+        u16be(payload.length + 2),
+        payload,
+      ]);
+    }),
+    bytes.subarray(layout.scanStart, layout.end),
+  ]);
+}
+
 /** An Exif APP1 segment with the resolution tags (little-endian TIFF). */
 function exifResolution(x: number, y: number, unit: number): Uint8Array {
   const tiff = new Uint8Array(8 + 2 + 3 * 12 + 4 + 16);
@@ -98,6 +119,18 @@ describe('reading JPEG headers', () => {
     });
     expect(readJpegInfo(readFixture(FIXTURES.density))?.density).toEqual({ x: 300, y: 300 });
     expect(readJpegInfo(readFixture(FIXTURES.photo))?.hasMetadata).toBe(true);
+  });
+
+  it('reads the sample precision and whether the coding is Huffman DCT', () => {
+    const photo = readFixture(FIXTURES.photo);
+    expect(readJpegInfo(photo)).toMatchObject({ precision: 8, huffmanDct: true });
+    expect(readJpegInfo(readFixture(FIXTURES.progressive))?.huffmanDct).toBe(true);
+    // Arithmetic-coded (SOF9) and lossless (SOF3) frames, one of them with 12-bit samples.
+    expect(readJpegInfo(withFrame(photo, 0xc9, 12))).toMatchObject({
+      precision: 12,
+      huffmanDct: false,
+    });
+    expect(readJpegInfo(withFrame(photo, 0xc3, 8))?.huffmanDct).toBe(false);
   });
 
   it('reads the Exif resolution first, in inches or centimetres, then JFIF', () => {

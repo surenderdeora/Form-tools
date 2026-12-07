@@ -1,15 +1,15 @@
 import type { ByteRange } from '@formtools/shared/units';
 import { degrees, PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import type { CanvasPair } from '../image/canvas';
 import { fetchFixture, nearestQuadrant, pixelAt } from '../test-support/browser';
 import { FIXTURES } from '../test-support/fixtures';
 import { signedPdf } from '../test-support/pdf';
+import { drawnPages, near } from '../test-support/pdf-browser';
 import { PDFJS_ASSETS } from '../test-support/pdfjs-assets';
-import { compressPdf, RASTER_LEVELS, type CompressedPdf, type RasterLevel } from './compress';
+import { compressPdf } from './compress';
 import { compressPdfLossless } from './lossless';
 import type { PdfTaskOptions } from './open';
-import { openForRendering } from './render';
+import { RASTER_LEVELS, type RasterLevel, type SizedPdf } from './raster';
 
 const A4 = { width: 595.28, height: 841.89 };
 /** Where photoPdf() draws the photo (1200 × 900 px) on its A4 page, in points from the bottom. */
@@ -66,7 +66,7 @@ async function compressed(
   bytes: Uint8Array,
   range: ByteRange,
   options: PdfTaskOptions = {},
-): Promise<CompressedPdf> {
+): Promise<SizedPdf> {
   const result = await compressPdf(bytes, { range }, PDFJS_ASSETS, options);
   if (!result.ok) throw new Error(`compress failed: ${result.error.code}`);
   return result.value;
@@ -84,23 +84,6 @@ async function unreachable(bytes: Uint8Array, maxBytes: number): Promise<number>
 
 function levelIndex(level: RasterLevel | null): number {
   return level === null ? -1 : RASTER_LEVELS.indexOf(level);
-}
-
-async function drawnPages(bytes: Uint8Array): Promise<CanvasPair[]> {
-  const opened = await openForRendering(bytes, PDFJS_ASSETS);
-  if (!opened.ok) throw new Error(`open failed: ${opened.error.code}`);
-  const pages: CanvasPair[] = [];
-  for (let number = 1; number <= opened.value.pageCount; number += 1) {
-    const rendered = await opened.value.render(number, 72);
-    if (!rendered.ok) throw new Error(`render failed: ${rendered.error.code}`);
-    pages.push(rendered.value.image);
-  }
-  await opened.value.close();
-  return pages;
-}
-
-function near(actual: readonly number[], expected: readonly number[], tolerance: number): boolean {
-  return expected.every((value, index) => Math.abs((actual[index] ?? -1) - value) <= tolerance);
 }
 
 describe('compress PDF to a size with pages as pictures', () => {
@@ -127,7 +110,7 @@ describe('compress PDF to a size with pages as pictures', () => {
     // The turned page keeps its look: 200 × 300 pt upright instead of 300 × 200 pt turned.
     expect(pages[1]).toEqual({ width: 200, height: 300, rotation: 0 });
 
-    const [photoPage, turnedPage] = await drawnPages(result.bytes);
+    const [photoPage, turnedPage] = await drawnPages(result.bytes, 72);
     if (photoPage === undefined || turnedPage === undefined) throw new Error('pages missing');
     const top = A4.height - (PHOTO_RECT.y + PHOTO_RECT.height);
     const inPhoto = (x: number, y: number) =>

@@ -32,6 +32,10 @@ export type ImageOutputFormat = (typeof IMAGE_OUTPUT_FORMATS)[number];
 export const STRIP_DATE_FORMATS = ['DD/MM/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY'] as const;
 export type StripDateFormat = (typeof STRIP_DATE_FORMATS)[number];
 
+/** Page sizes of JPG to PDF: A4, US Letter, or each page the size of its image. */
+export const PDF_PAGE_SIZES = ['a4', 'letter', 'fit'] as const;
+export type PdfPageSize = (typeof PDF_PAGE_SIZES)[number];
+
 /** Engine-specific default settings; the discriminant selects the workspace UI. */
 export type ToolDefaults =
   | {
@@ -83,7 +87,7 @@ export type ToolDefaults =
     }
   | {
       readonly engine: 'jpg-to-pdf';
-      readonly pageSize: 'a4' | 'letter' | 'fit';
+      readonly pageSize: PdfPageSize;
       readonly marginMm: number;
       readonly maxKb: number | null;
     }
