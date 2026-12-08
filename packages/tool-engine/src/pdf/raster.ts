@@ -7,6 +7,7 @@
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ByteRange } from '@formtools/shared/units';
+import { highestFit } from '../core/search';
 import { canvasBlob, releaseCanvas, type EngineCanvas } from '../image/canvas';
 import { drawUpright } from '../image/decode';
 import { encodeLossy } from '../image/encode';
@@ -173,20 +174,9 @@ export async function searchPictures(
       smallest: smallest.value?.length ?? Number.POSITIVE_INFINITY,
     });
   }
-  const top = RASTER_LEVELS.length - 1;
-  const largest = await fitsAt(top);
-  if (!largest.ok) return largest;
-  if (largest.value !== null) return ok({ kind: 'fit', level: levelAt(top), bytes: largest.value });
-  let best = { index: 0, bytes: smallest.value };
-  let above = top;
-  while (above - best.index > 1) {
-    const middle = Math.floor((best.index + above) / 2);
-    const probe = await fitsAt(middle);
-    if (!probe.ok) return probe;
-    if (probe.value === null) above = middle;
-    else best = { index: middle, bytes: probe.value };
-  }
-  return ok({ kind: 'fit', level: levelAt(best.index), bytes: best.bytes });
+  const found = await highestFit(smallest.value, RASTER_LEVELS.length - 1, fitsAt);
+  if (!found.ok) return found;
+  return ok({ kind: 'fit', level: levelAt(found.value.index), bytes: found.value.value });
 }
 
 export interface SizedPdf extends PdfResult {

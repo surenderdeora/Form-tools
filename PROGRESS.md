@@ -66,7 +66,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
   - [x] JPG→PDF: JPEGs kept byte for byte without metadata, other images decoded on white, A4/Letter/Fit, margins, auto orientation, size limit (ADR-0061)
 - [x] Calculators: age, CGPA→percentage — ADR-0062: exact Y/M/D with the month-end rule (short months end on their last day, 29 February birthdays on 28 February), `DATE_ORDER_INVALID`; CGPA in exact decimal arithmetic rounded half up, no default formula, `CGPA_OUT_OF_RANGE` with the convertible range; property tests
 - [x] Web Worker entrypoints (comlink), cancellation — ADR-0063: one typed task table loaded per task, tasks one at a time with bytes moved both ways, progress ahead of the result, cancel = terminate, page fallback by capability (canvas, fonts) and when a worker cannot start; ZIP for "Download all"; a production Turbopack build ran the worker in three browsers
-- [ ] Binary fixtures + unit tests + fast-check property tests; ≥ 90% line coverage
+- [x] Binary fixtures + unit tests + fast-check property tests; ≥ 90% line coverage — every fixture kind §7 lists (Exif orientations 1–8, CMYK, transparent PNG, HEIC header, tiny and huge, empty, damaged, encrypted and multi-page PDFs); property tests for the JPEG target search, PNG quantization, the PDF level search (`highestFit`, checked against injected off-by-one bugs), the worker protocol and the calculators; 98 % line coverage over Node and Chromium
 
 ## P5 Tools and content
 
@@ -149,7 +149,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Smoke + e2e against production build
 - [ ] Backup/restore rehearsal; deploy/rollback rehearsal
 - [ ] §18 release checklist all ✓
-- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044; known limitations include outputs capped at the 4096 px working size, ADR-0055; merge/split drop bookmarks, form-field interactivity, tags and document JavaScript, a link to a page outside a split part copies that page's objects, PDF/A conformance is not re-validated after a lossless re-save, and any rewrite invalidates digital signatures (the result says so), ADR-0058; Compress PDF's size mode turns pages into pictures whose text cannot be selected (the result says so), ADR-0060; JPG to PDF does not decode the JPEGs it keeps as they are, so damaged image data inside intact headers goes into the PDF unchanged, ADR-0061)
+- [ ] docs/HANDOFF.md (flags the legal pages for professional review, ADR-0044; known limitations include outputs capped at the 4096 px working size, ADR-0055; merge/split drop bookmarks, form-field interactivity, tags and document JavaScript, a link to a page outside a split part copies that page's objects, PDF/A conformance is not re-validated after a lossless re-save, and any rewrite invalidates digital signatures (the result says so), ADR-0058; Compress PDF's size mode turns pages into pictures whose text cannot be selected (the result says so), ADR-0060; JPG to PDF does not decode the JPEGs it keeps as they are, so damaged image data inside intact headers goes into the PDF unchanged, ADR-0061; the HEIC fixture is a header without a decodable picture, as no permissively licensed HEVC encoder exists, so Safari's native HEIC decoding is not covered by automated tests, ADR-0013; Playwright's WebKit for Windows has no OffscreenCanvas, so canvas work inside the worker is tested in Chromium and Firefox and WebKit is tested on the page path, ADR-0063)
 
 ## Notes / blockers
 
