@@ -15,7 +15,7 @@ import {
   u16be,
   u32be,
 } from './bytes';
-import { detectFileKind, type FileKind } from './detect';
+import { detectFileKind, IMAGE_KINDS, type FileKind } from './detect';
 import { checkImageInput, checkPdfInput } from './input';
 import { targetUnreachable } from './target';
 
@@ -111,17 +111,17 @@ describe('detectFileKind', () => {
 
 describe('input checks', () => {
   it('reports empty files, files over the limit and the formats each tool accepts', () => {
-    expect(checkImageInput(new Uint8Array(0), MIB)).toMatchObject({
+    expect(checkImageInput(new Uint8Array(0), MIB, IMAGE_KINDS)).toMatchObject({
       ok: false,
       error: { code: 'FILE_EMPTY' },
     });
     const big = new Uint8Array(MIB + 1);
-    expect(checkImageInput(big, MIB)).toMatchObject({
+    expect(checkImageInput(big, MIB, IMAGE_KINDS)).toMatchObject({
       ok: false,
       error: { code: 'FILE_TOO_LARGE', details: { sizeMb: 1.1, maxMb: 1 } },
     });
     expect(checkPdfInput(big, MIB)).toMatchObject({ ok: false, error: { code: 'FILE_TOO_LARGE' } });
-    expect(checkImageInput(readFixture(FIXTURES.pdfSingle), 30 * MIB)).toMatchObject({
+    expect(checkImageInput(readFixture(FIXTURES.pdfSingle), 30 * MIB, IMAGE_KINDS)).toMatchObject({
       ok: false,
       error: {
         code: 'FILE_TYPE_UNSUPPORTED',
@@ -132,12 +132,27 @@ describe('input checks', () => {
       ok: false,
       error: { code: 'FILE_TYPE_UNSUPPORTED', details: { accepted: 'PDF' } },
     });
-    expect(checkImageInput(readFixture(FIXTURES.random), MIB)).toMatchObject({ ok: false });
+    expect(checkImageInput(readFixture(FIXTURES.random), MIB, IMAGE_KINDS)).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it('names only the formats of the tool, whatever the file was', () => {
+    for (const name of [FIXTURES.pdfSingle, FIXTURES.webpLossy, FIXTURES.random]) {
+      expect(checkImageInput(readFixture(name), 30 * MIB, ['jpeg', 'png'])).toMatchObject({
+        ok: false,
+        error: { code: 'FILE_TYPE_UNSUPPORTED', details: { accepted: 'JPG, PNG' } },
+      });
+    }
+    expect(checkImageInput(readFixture(FIXTURES.pngDensity), MIB, ['jpeg', 'png'])).toEqual({
+      ok: true,
+      value: 'png',
+    });
   });
 
   it('accepts files at the limit and returns the detected kind', () => {
     const photo = readFixture(FIXTURES.photo);
-    expect(checkImageInput(photo, photo.length)).toEqual({ ok: true, value: 'jpeg' });
+    expect(checkImageInput(photo, photo.length, IMAGE_KINDS)).toEqual({ ok: true, value: 'jpeg' });
     expect(checkPdfInput(readFixture(FIXTURES.pdfSingle), MIB)).toEqual({ ok: true, value: 'pdf' });
   });
 
@@ -147,7 +162,11 @@ describe('input checks', () => {
         fc.integer({ min: 1, max: 50 }),
         fc.integer({ min: 1, max: 1000 }),
         (limitMb, over) => {
-          const result = checkImageInput(new Uint8Array(limitMb * MIB + over), limitMb * MIB);
+          const result = checkImageInput(
+            new Uint8Array(limitMb * MIB + over),
+            limitMb * MIB,
+            IMAGE_KINDS,
+          );
           if (result.ok) return false;
           const details = result.error.details ?? {};
           return Number(details.sizeMb) > Number(details.maxMb);

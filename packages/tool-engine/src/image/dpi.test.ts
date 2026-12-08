@@ -90,10 +90,12 @@ describe('refusing what cannot change', () => {
         error: { code: 'INPUT_INVALID' },
       });
     }
-    expect(changeDensity(readFixture(FIXTURES.webpLossy), 300)).toMatchObject({
-      ok: false,
-      error: { code: 'FILE_TYPE_UNSUPPORTED', details: { accepted: 'JPG, PNG' } },
-    });
+    for (const name of [FIXTURES.webpLossy, FIXTURES.pdfSingle]) {
+      expect(changeDensity(readFixture(name), 300)).toMatchObject({
+        ok: false,
+        error: { code: 'FILE_TYPE_UNSUPPORTED', details: { accepted: 'JPG, PNG' } },
+      });
+    }
     expect(changeDensity(readFixture(FIXTURES.empty), 300)).toMatchObject({
       ok: false,
       error: { code: 'FILE_EMPTY' },

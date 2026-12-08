@@ -8,7 +8,7 @@ import { FILE_LIMIT_DEFAULTS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ImageKind } from '../core/detect';
-import { checkImageInput, unsupportedType } from '../core/input';
+import { checkImageInput } from '../core/input';
 import { inspectImage } from './inspect';
 import {
   MAX_JFIF_DENSITY,
@@ -36,20 +36,15 @@ export function isValidDpi(dpi: number): boolean {
   return Number.isInteger(dpi) && dpi >= 1 && dpi <= MAX_JFIF_DENSITY;
 }
 
-function isDensityKind(kind: ImageKind): kind is DensityKind {
-  return (DENSITY_KINDS as readonly ImageKind[]).includes(kind);
-}
-
 export function changeDensity(
   bytes: Uint8Array,
   dpi: number,
   maxBytes: number = FILE_LIMIT_DEFAULTS.imageMaxBytes,
 ): Result<DensityChange, AppError> {
   if (!isValidDpi(dpi)) return err(new AppError('INPUT_INVALID'));
-  const checked = checkImageInput(bytes, maxBytes);
+  const checked = checkImageInput(bytes, maxBytes, DENSITY_KINDS);
   if (!checked.ok) return checked;
   const kind = checked.value;
-  if (!isDensityKind(kind)) return err(unsupportedType(DENSITY_KINDS));
   const original = inspectImage(bytes);
   if (!original.ok) return original;
   const written =

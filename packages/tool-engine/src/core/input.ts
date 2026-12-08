@@ -5,7 +5,7 @@
 import { MIB } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
-import { detectFileKind, IMAGE_KINDS, KIND_LABELS, type FileKind, type ImageKind } from './detect';
+import { detectFileKind, KIND_LABELS, type FileKind, type ImageKind } from './detect';
 
 /** FILE_TOO_LARGE for `size` bytes against a limit of `maxBytes`. */
 export function tooLarge(size: number, maxBytes: number): AppError {
@@ -33,12 +33,20 @@ export function unsupportedType(accepted: readonly FileKind[]): AppError {
   });
 }
 
-export function checkImageInput(bytes: Uint8Array, maxBytes: number): Result<ImageKind, AppError> {
+/**
+ * The file's format when it is one of `accepted`, the formats of the tool; otherwise the error
+ * names those formats, so that the user knows what to upload instead.
+ */
+export function checkImageInput<K extends ImageKind>(
+  bytes: Uint8Array,
+  maxBytes: number,
+  accepted: readonly K[],
+): Result<K, AppError> {
   const sizeError = checkSize(bytes, maxBytes);
   if (sizeError !== null) return err(sizeError);
   const kind = detectFileKind(bytes);
-  if (kind === null || kind === 'pdf') return err(unsupportedType(IMAGE_KINDS));
-  return ok(kind);
+  const found = accepted.find((item) => item === kind);
+  return found === undefined ? err(unsupportedType(accepted)) : ok(found);
 }
 
 export function checkPdfInput(bytes: Uint8Array, maxBytes: number): Result<'pdf', AppError> {

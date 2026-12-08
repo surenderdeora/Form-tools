@@ -17,6 +17,7 @@ import {
   popGraphicsState,
   pushGraphicsState,
 } from 'pdf-lib';
+import { IMAGE_KINDS } from '../core/detect';
 import { checkImageInput, forFile, tooLarge } from '../core/input';
 import { targetUnreachable } from '../core/target';
 import { paperBehind, releaseCanvas } from '../image/canvas';
@@ -101,7 +102,7 @@ async function placeImage(
   job: ImagesToPdfJob,
   imageMaxBytes: number,
 ): Promise<Result<Placed, AppError>> {
-  const checked = checkImageInput(bytes, imageMaxBytes);
+  const checked = checkImageInput(bytes, imageMaxBytes, IMAGE_KINDS);
   if (!checked.ok) return checked;
   const margin = mmToPoints(job.marginMm);
   const direct = checked.value === 'jpeg' ? directJpeg(bytes, job.pageSize, margin) : null;

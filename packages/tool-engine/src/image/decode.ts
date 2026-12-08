@@ -6,7 +6,7 @@
 import { FILE_LIMIT_DEFAULTS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
-import { MIME_TYPES, type ImageKind } from '../core/detect';
+import { IMAGE_KINDS, MIME_TYPES, type ImageKind } from '../core/detect';
 import { checkImageInput, unsupportedType } from '../core/input';
 import {
   createCanvas,
@@ -43,7 +43,11 @@ export async function decodeImage(
   bytes: Uint8Array,
   options: DecodeOptions = {},
 ): Promise<Result<DecodedImage, AppError>> {
-  const checked = checkImageInput(bytes, options.maxBytes ?? FILE_LIMIT_DEFAULTS.imageMaxBytes);
+  const checked = checkImageInput(
+    bytes,
+    options.maxBytes ?? FILE_LIMIT_DEFAULTS.imageMaxBytes,
+    IMAGE_KINDS,
+  );
   if (!checked.ok) return checked;
   const kind = checked.value;
   const inspected = inspectImage(bytes);
