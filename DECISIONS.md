@@ -523,3 +523,37 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
   - Exact decimal arithmetic: each number is read from its shortest decimal form (`String(value)`, at most 4 decimal places, otherwise `INPUT_INVALID`) as whole ten-thousandths; products stay exact in safe integers and the result is rounded half up to hundredths, with `rounded` telling the page that the shown value is rounded. With binary floating point, × 9.5 would round 28 of the 501 two-decimal CGPAs from 5.00 to 10.00 a hundredth too low (7.05 gives 66.97 instead of 66.98), and 7.1 × CGPA + 11 another 17.
 - Errors from both calculators carry the form field in `details.field`, so the page can link each message to its input (AGENTS.md §6).
 - Consequences: the calculators load no library and run in microseconds on the main thread, so they need no worker. Property tests check the age against an independent completed-years formula, the round trip from the date of birth and one step per day, and the CGPA results against BigInt arithmetic on the same decimals, including the limits named in the error. The page copy (P5) states the month-end rule and that the result is the calendar age without relaxations; notifications that give a range of birth dates decide eligibility.
+
+## ADR-0063 — The engine worker: comlink, one task at a time, cancel by terminating
+
+- Date: 2026-12-08 · Status: accepted
+- Context: AGENTS.md §7 puts heavy work in Web Workers (OffscreenCanvas where available, a main-thread fallback that yields) and makes cancel terminate the worker. §15 loads engines only on their own pages, on first interaction or idle, and §2 names comlink. Phones have little memory for second copies of 100 MB PDFs, and the batch queue needs "Download all (ZIP)" (§6).
+- Decision (tasks, `worker/tasks.ts` and `worker/protocol.ts`):
+  - One typed table names the heavy work: `image`, `signature`, `nameDate`, `dpi`, `pdfLossless`, `pdfCompress`, `pdfToImages`, `imagesToPdf`, `pdfMerge`, `pdfSplit` and `zip`. Each task imports its engine on first use, so a tool page downloads only its own engine, and `prepare(name)` loads it ahead of time.
+  - Inputs carry the size limits from Settings. URLs of fonts and pdf.js data must be absolute, because a worker resolves relative URLs against its own script.
+  - Results cross threads as `TaskOutcome`: the value, or the error's code and details, which the page turns back into an `AppError`. Anything a task throws (a bug, memory) becomes `PROCESSING_FAILED`, and so does engine code that fails to download.
+- Decision (worker and client, `worker/engine.worker.ts`, `worker/expose.ts`, `worker/client.ts`):
+  - comlink 4.4.2 serves the table in the worker. `createEngineClient()` starts the worker on first use with `new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })` and runs tasks one at a time, in the order given.
+  - Input and result buffers are moved (transferred), not copied. The caller's input is empty afterwards, which `run` documents.
+  - Progress reports travel on the worker's own channel beside comlink's messages; comlink ignores them because they carry no call id. They therefore arrive in order and before the result. A port per task was tried first and dropped: messages on different ports have no order between them, so the last steps could arrive after the result.
+  - Cancelling takes an `AbortSignal` per task. A waiting task leaves the queue. A running task resolves `PROCESSING_CANCELLED` at once, its worker is terminated, which stops the work, and the next task starts a new worker. `dispose()` cancels everything.
+- Decision (where tasks run):
+  - The worker reports `canvas` (OffscreenCanvas with a 2D context, and createImageBitmap) and `fonts` (a FontFaceSet). Tasks that need a canvas (pictures, pdf.js pages, JPG→PDF), or a canvas and fonts (name and date), run on the page when the worker lacks them, as in Safari before 16.4.
+  - Every task runs on the page when the worker cannot start, fails before answering (an `error` or `messageerror` event) or answers with an error. That client then stops trying workers.
+  - On the page the engine awaits between steps, and a cancelled task stops at its next step.
+  - A worker that fails during a task fails that task with `PROCESSING_FAILED`; the next task starts a new worker.
+- Decision (ZIP, `zip/zip.ts`): fflate's `zipSync` with storing only (`level: 0`). JPEG, PNG and PDF files are compressed already, so storing is instant and needs no extra memory. Entry names are NFC-normalized, and characters that Windows or macOS refuse, or that would make folders, become "-". Names a batch repeats get "-2", "-3" and so on, ignoring case. An empty batch is `INPUT_INVALID`, and a failure is `ZIP_FAILED`.
+- Next.js (checked with a throwaway page and reverted):
+  - A production build (Next.js 16.5, Turbopack) bundled the worker from the transpiled workspace package into its own chunks. It starts through Turbopack's same-origin worker bootstrap (`/_next/static/chunks/turbopack-worker-*.js`, a classic worker). Tasks ran inside it in Chromium and Firefox, and in WebKit fell back as designed.
+  - Needed in P5: the engine in `transpilePackages`.
+  - Needed already: pdf.js's untyped worker module is now reached through the `#pdfjs-worker` subpath import, whose `types` condition reaches every program that compiles the engine. The ambient declaration it replaces was seen only by the engine's own program and failed the app's type check.
+  - The server build copies the raw `engine.worker.ts` into static media as an asset. It is never loaded and contains nothing secret.
+  - For P10: the CSP needs `worker-src 'self'` (no `blob:`).
+- pdf.js's worker module, loaded inside the engine worker, also attaches a message handler to the worker scope and posts one "ready" message. It answers only pdf.js's own messages, and the client and comlink ignore that message.
+- Consequences:
+  - Heavy work leaves the main thread in browsers with OffscreenCanvas (Chromium, Firefox, Safari 16.4+), and older Safari still processes files on the page.
+  - Node tests cover the protocol and the task table, including thrown errors and failed imports. A property test checks that the listed buffers move every view of any value, each buffer listed once.
+  - Browser tests in Chromium, Firefox and WebKit run the engine on a MessageChannel on the page, so V8 coverage sees both sides. They cover results and errors, progress order, one-at-a-time order, cancelling (waiting, running, already aborted, `dispose` during start), the capability fallbacks, workers that cannot start, load or answer, a worker breaking mid-task, and inputs that cannot be sent.
+  - The real engine worker is tested too: its capabilities equal what a plain worker offers in the browser, tasks go where the capabilities say, pdf.js draws inside it, and progress and cancel work.
+  - Playwright's WebKit for Windows has no OffscreenCanvas, so there the canvas tasks take the page path. Chromium and Firefox cover canvas work inside the worker. `engine.worker.ts` runs only in workers, which V8 coverage cannot measure.
+  - Writing these tests found that `FILE_TYPE_UNSUPPORTED` named every image format for tools that accept fewer; the input check now takes the tool's formats.

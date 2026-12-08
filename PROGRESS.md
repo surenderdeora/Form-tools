@@ -65,12 +65,12 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
   - [x] Target-size raster mode (mode B), padding to a minimum (ADR-0060)
   - [x] JPG→PDF: JPEGs kept byte for byte without metadata, other images decoded on white, A4/Letter/Fit, margins, auto orientation, size limit (ADR-0061)
 - [x] Calculators: age, CGPA→percentage — ADR-0062: exact Y/M/D with the month-end rule (short months end on their last day, 29 February birthdays on 28 February), `DATE_ORDER_INVALID`; CGPA in exact decimal arithmetic rounded half up, no default formula, `CGPA_OUT_OF_RANGE` with the convertible range; property tests
-- [ ] Web Worker entrypoints (comlink), cancellation
+- [x] Web Worker entrypoints (comlink), cancellation — ADR-0063: one typed task table loaded per task, tasks one at a time with bytes moved both ways, progress ahead of the result, cancel = terminate, page fallback by capability (canvas, fonts) and when a worker cannot start; ZIP for "Download all"; a production Turbopack build ran the worker in three browsers
 - [ ] Binary fixtures + unit tests + fast-check property tests; ≥ 90% line coverage
 
 ## P5 Tools and content
 
-- [ ] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP); the result card explains every engine notice (`ImageNotice`, `PdfNotice` such as `rasterized`, `PageImageNotice`) with EN + HI messages
+- [ ] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP); the result card explains every engine notice (`ImageNotice`, `PdfNotice` such as `rasterized`, `PageImageNotice`) with EN + HI messages; the web app adds `@formtools/tool-engine` to its dependencies and `transpilePackages`, runs engine work through `createEngineClient` (ADR-0063) and passes absolute font and pdf.js data URLs
 - [ ] All v1 image tools
 - [ ] All v1 PDF tools (the web app serves pdf.js's `cmaps/`, `wasm/` without QuickJS, and `iccs/` folders, never `standard_fonts/`, and the license inventory lists their components; ADR-0059)
 - [ ] Calculators
@@ -120,7 +120,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P10 Security hardening
 
-- [ ] Headers + CSP split (static public / nonce admin); the report-only strict policy allows `https://challenges.cloudflare.com` scripts and frames (Turnstile, ADR-0045)
+- [ ] Headers + CSP split (static public / nonce admin); the report-only strict policy allows `https://challenges.cloudflare.com` scripts and frames (Turnstile, ADR-0045) and `worker-src 'self'` for the engine worker (ADR-0063)
 - [ ] CSRF, rate limits review, secret encryption (AES-256-GCM, rotation)
 - [ ] Container hardening
 - [ ] ZAP baseline 0 high; `pnpm audit --prod` 0 high/critical; gitleaks clean
