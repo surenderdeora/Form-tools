@@ -64,7 +64,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
   - [x] pdf.js rendering and PDF→JPG (ADR-0059)
   - [x] Target-size raster mode (mode B), padding to a minimum (ADR-0060)
   - [x] JPG→PDF: JPEGs kept byte for byte without metadata, other images decoded on white, A4/Letter/Fit, margins, auto orientation, size limit (ADR-0061)
-- [ ] Calculators: age, CGPA→percentage
+- [x] Calculators: age, CGPA→percentage — ADR-0062: exact Y/M/D with the month-end rule (short months end on their last day, 29 February birthdays on 28 February), `DATE_ORDER_INVALID`; CGPA in exact decimal arithmetic rounded half up, no default formula, `CGPA_OUT_OF_RANGE` with the convertible range; property tests
 - [ ] Web Worker entrypoints (comlink), cancellation
 - [ ] Binary fixtures + unit tests + fast-check property tests; ≥ 90% line coverage
 

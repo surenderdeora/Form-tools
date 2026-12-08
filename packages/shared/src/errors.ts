@@ -75,6 +75,8 @@ export const ERROR_CODES = {
   PDF_RENDERER_UNSUPPORTED: spec('PDF_RENDERER_UNSUPPORTED', 501, false, 'info'),
   FONT_LOAD_FAILED: spec('FONT_LOAD_FAILED', 500, true, 'warn'),
   DATE_INVALID: spec('DATE_INVALID', 400, false, 'info'),
+  DATE_ORDER_INVALID: spec('DATE_ORDER_INVALID', 400, false, 'info'),
+  CGPA_OUT_OF_RANGE: spec('CGPA_OUT_OF_RANGE', 400, false, 'info'),
   INPUT_INVALID: spec('INPUT_INVALID', 400, false, 'info'),
   PROCESSING_CANCELLED: spec('PROCESSING_CANCELLED', 499, true, 'debug'),
   PROCESSING_FAILED: spec('PROCESSING_FAILED', 500, true, 'warn'),

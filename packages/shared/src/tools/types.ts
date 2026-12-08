@@ -107,6 +107,23 @@ export const CGPA_FORMULA_IDS = [
 ] as const;
 export type CgpaFormulaId = (typeof CGPA_FORMULA_IDS)[number];
 
+/** percentage = multiplier × CGPA + offset */
+export interface CgpaFormula {
+  readonly multiplier: number;
+  readonly offset: number;
+}
+
+/**
+ * The fixed formulas people can choose; `custom` takes its numbers from the form. Which
+ * university or board uses which formula is page content with official sources (AGENTS.md §5),
+ * never something the engine assumes.
+ */
+export const CGPA_FORMULAS: Readonly<Record<Exclude<CgpaFormulaId, 'custom'>, CgpaFormula>> = {
+  'multiply-9-5': { multiplier: 9.5, offset: 0 },
+  'multiply-10': { multiplier: 10, offset: 0 },
+  'subtract-0-75-multiply-10': { multiplier: 10, offset: -7.5 },
+};
+
 /** lucide-react icon names used by tools (mapped to components in packages/ui). */
 export const TOOL_ICONS = [
   'scale',

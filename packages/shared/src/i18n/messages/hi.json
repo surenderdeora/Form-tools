@@ -52,6 +52,8 @@
     "PDF_RENDERER_UNSUPPORTED": "इस सुविधा के लिए नया browser चाहिए। Chrome, Firefox, Safari या Edge update करें, या lossless mode इस्तेमाल करें, जो हर जगह चलता है।",
     "FONT_LOAD_FAILED": "Text का font load नहीं हुआ। अपना internet connection जाँचें और फिर कोशिश करें।",
     "DATE_INVALID": "यह तारीख सही नहीं है। Calendar से सही तारीख चुनें, फिर दोबारा कोशिश करें।",
+    "DATE_ORDER_INVALID": "जन्म तिथि उस तारीख़ के बाद की है जिस दिन की उम्र आप जानना चाहते हैं। दोनों तारीख़ें जाँचें, फिर दोबारा कोशिश करें।",
+    "CGPA_OUT_OF_RANGE": "यह फ़ॉर्मूला {min} से {max} तक के CGPA के लिए है। अपना डाला हुआ CGPA और अपनी यूनिवर्सिटी का फ़ॉर्मूला जाँचें।",
     "INPUT_INVALID": "कुछ values खाली हैं या सही सीमा में नहीं हैं। हाइलाइट किए गए खाने जाँचें।",
     "PROCESSING_CANCELLED": "Processing रद्द कर दी गई। जब चाहें फिर से शुरू करें।",
     "PROCESSING_FAILED": "यह file process नहीं हो पाई। फिर से कोशिश करें, या कोई दूसरी file लें।",

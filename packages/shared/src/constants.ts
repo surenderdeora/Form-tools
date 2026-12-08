@@ -62,6 +62,23 @@ export const NAME_DATE_STRIP = {
   minFontPx: 8,
 } as const;
 
+/** Dates the age calculator accepts, as `YYYY-MM-DD` (AGENTS.md §5, §7). */
+export const AGE_CALCULATOR = {
+  minDay: '1900-01-01',
+  maxDay: '2100-12-31',
+} as const;
+
+/** CGPA to percentage (AGENTS.md §5): percentage = multiplier × CGPA + offset. */
+export const CGPA_LIMITS = {
+  /** Highest CGPA accepted: 10-point scales are the largest in common use. */
+  maxCgpa: 10,
+  /** Most decimal places in a CGPA and in the numbers of a custom formula. */
+  maxDecimals: 4,
+  /** Largest multiplier and largest offset (either sign) a custom formula may use. */
+  maxMultiplier: 100,
+  maxOffset: 100,
+} as const;
+
 /** Analytics pipeline limits (AGENTS.md §11). */
 export const ANALYTICS = {
   maxBatchEvents: 20,

@@ -52,6 +52,8 @@
     "PDF_RENDERER_UNSUPPORTED": "This feature needs a newer browser. Update Chrome, Firefox, Safari or Edge, or use the lossless mode, which works everywhere.",
     "FONT_LOAD_FAILED": "The font for the text couldn't load. Check your connection and try again.",
     "DATE_INVALID": "This date isn't valid. Pick a real date from the calendar, then try again.",
+    "DATE_ORDER_INVALID": "The date of birth is after the “as on” date. Check both dates, then try again.",
+    "CGPA_OUT_OF_RANGE": "This formula works for a CGPA from {min} to {max}. Check the CGPA you entered and the formula your university uses.",
     "INPUT_INVALID": "Some values are missing or out of range. Check the highlighted fields.",
     "PROCESSING_CANCELLED": "Processing was cancelled. Start again whenever you're ready.",
     "PROCESSING_FAILED": "We couldn't process this file. Try again, or try a different file.",
