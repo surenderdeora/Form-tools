@@ -54,16 +54,24 @@ describe('page pixels', () => {
 });
 
 describe('pdf.js set-up', () => {
-  it('hands pdf.js a copy of the file, its data folders and, in a worker, the global scope', async () => {
-    const loaded = await loadPdfjs();
-    if (!loaded.ok) throw new Error('pdf.js did not load in Node');
-    const bytes = new Uint8Array([1, 2, 3]);
-    const assets = { cMapUrl: '/c/', wasmUrl: '/w/', iccUrl: '/i/' };
-    const parameters = openParameters(loaded.value, bytes, assets);
-    expect(parameters).toMatchObject({ cMapUrl: '/c/', cMapPacked: true, wasmUrl: '/w/' });
-    expect(parameters.data).toEqual(bytes);
-    expect(parameters.data).not.toBe(bytes);
-    // Node has no document, as a worker has none.
-    expect(parameters.ownerDocument).toBe(globalThis);
-  });
+  // The first call imports pdf.js inside the test: 3.5 MB of JavaScript, instrumented for
+  // coverage, which took more than the default 5 s while every package's suite ran at once.
+  const importTimeoutMs = 30_000;
+
+  it(
+    'hands pdf.js a copy of the file, its data folders and, in a worker, the global scope',
+    async () => {
+      const loaded = await loadPdfjs();
+      if (!loaded.ok) throw new Error('pdf.js did not load in Node');
+      const bytes = new Uint8Array([1, 2, 3]);
+      const assets = { cMapUrl: '/c/', wasmUrl: '/w/', iccUrl: '/i/' };
+      const parameters = openParameters(loaded.value, bytes, assets);
+      expect(parameters).toMatchObject({ cMapUrl: '/c/', cMapPacked: true, wasmUrl: '/w/' });
+      expect(parameters.data).toEqual(bytes);
+      expect(parameters.data).not.toBe(bytes);
+      // Node has no document, as a worker has none.
+      expect(parameters.ownerDocument).toBe(globalThis);
+    },
+    importTimeoutMs,
+  );
 });
