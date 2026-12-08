@@ -33,7 +33,7 @@ export interface PdfjsAssets {
 let loading: Promise<PdfjsModule> | null = null;
 
 async function importPdfjs(): Promise<PdfjsModule> {
-  const worker = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+  const worker = await import('#pdfjs-worker');
   // pdf.js uses worker code found here instead of starting a worker of its own.
   Reflect.set(globalThis, 'pdfjsWorker', worker);
   return import('pdfjs-dist/legacy/build/pdf.mjs');

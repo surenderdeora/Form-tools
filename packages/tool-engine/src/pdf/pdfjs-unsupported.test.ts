@@ -7,7 +7,7 @@ import { loadPdfjs } from './pdfjs';
 
 const imports = vi.hoisted(() => ({ attempts: 0 }));
 
-vi.mock('pdfjs-dist/legacy/build/pdf.worker.mjs', () => {
+vi.mock('#pdfjs-worker', () => {
   imports.attempts += 1;
   throw new Error('This browser cannot run pdf.js.');
 });

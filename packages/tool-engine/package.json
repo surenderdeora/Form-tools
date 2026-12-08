@@ -7,6 +7,12 @@
   "exports": {
     "./*": "./src/*.ts"
   },
+  "imports": {
+    "#pdfjs-worker": {
+      "types": "./src/pdf/pdfjs-worker.d.ts",
+      "default": "pdfjs-dist/legacy/build/pdf.worker.mjs"
+    }
+  },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

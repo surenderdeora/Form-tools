@@ -3,7 +3,7 @@
  * page sizes, text and metadata. Its worker code runs in this thread.
  */
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import * as worker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
+import * as worker from '#pdfjs-worker';
 
 Reflect.set(globalThis, 'pdfjsWorker', worker);
 
