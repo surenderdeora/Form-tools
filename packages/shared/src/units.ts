@@ -13,12 +13,31 @@ export interface ByteRange {
   readonly maxBytes: number;
 }
 
-export function maxBytesForKb(kb: number): number {
-  return Math.floor(kb * KB_MAX_FACTOR);
+/** Decimals of a limit that are kept exact; products stay far below 2^53 with them. */
+const KB_DECIMALS = 6;
+
+/**
+ * `kb × bytesPerKb` exactly. Limits are decimals such as 2.01 KB, which binary numbers hold only
+ * approximately (2.01 × 1000 is 2009.9999999999998), so the product is rounded to the decimals
+ * the limit is written with, which gives the exact value for limits with up to 6 decimals.
+ */
+function kbTimes(kb: number, bytesPerKb: number): number {
+  const written = String(kb);
+  const dot = written.indexOf('.');
+  // Exponent forms ("1e-7") are far outside any limit a form sets.
+  if (dot === -1 || written.includes('e')) return kb * bytesPerKb;
+  const scale = 10 ** Math.min(written.length - dot - 1, KB_DECIMALS);
+  return Math.round(kb * bytesPerKb * scale) / scale;
 }
 
-export function minBytesForKb(kb: number): number {
-  return Math.ceil(kb * KB_MIN_FACTOR);
+/** The most bytes a file of at most `kb` KB may have; 1 KB is 1000 bytes unless `bytesPerKb`. */
+export function maxBytesForKb(kb: number, bytesPerKb: number = KB_MAX_FACTOR): number {
+  return Math.floor(kbTimes(kb, bytesPerKb));
+}
+
+/** The fewest bytes a file of at least `kb` KB may have; 1 KB is 1024 bytes unless `bytesPerKb`. */
+export function minBytesForKb(kb: number, bytesPerKb: number = KB_MIN_FACTOR): number {
+  return Math.ceil(kbTimes(kb, bytesPerKb));
 }
 
 /** Byte range for "between minKb and maxKb"; returns null when the range is impossible. */

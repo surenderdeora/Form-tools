@@ -161,6 +161,38 @@ describe('units (KB rule: max × 1000, min × 1024)', () => {
     expect(byteRangeForKb(1, Number.NaN)).toBeNull();
   });
 
+  it('counts decimal limits exactly, whichever bytes per KB', () => {
+    // In binary, 2.01 × 1000 is 2009.9999999999998 and 4.03 × 1000 is 4030.0000000000005.
+    expect(maxBytesForKb(2.01)).toBe(2010);
+    expect(maxBytesForKb(0.57)).toBe(570);
+    expect(minBytesForKb(4.03, 1000)).toBe(4030);
+    expect(maxBytesForKb(1.42, 1024)).toBe(1454);
+    expect(minBytesForKb(1.42)).toBe(1455);
+    expect(minBytesForKb(19.5)).toBe(19_968);
+  });
+
+  it('property: limits with up to 6 decimals give the bytes of exact arithmetic', () => {
+    const decimals = fc.integer({ min: 0, max: 6 });
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 100_000_000 }),
+        decimals,
+        fc.constantFrom(1000, 1024),
+        (digits, places, bytesPerKb) => {
+          const kb = digits / 10 ** places;
+          // The exact product of the decimal as written, in integers.
+          const [whole = '', fraction = ''] = String(kb).split('.');
+          const scale = 10n ** BigInt(fraction.length);
+          const product = BigInt(`${whole}${fraction}`) * BigInt(bytesPerKb);
+          const down = product / scale;
+          const up = product % scale === 0n ? down : down + 1n;
+          expect(maxBytesForKb(kb, bytesPerKb)).toBe(Number(down));
+          expect(minBytesForKb(kb, bytesPerKb)).toBe(Number(up));
+        },
+      ),
+    );
+  });
+
   it('accepts only ranges with room for at least one byte', () => {
     expect(isValidByteRange({ minBytes: 0, maxBytes: 50_000 })).toBe(true);
     expect(isValidByteRange({ minBytes: 20_480, maxBytes: 20_480 })).toBe(true);
