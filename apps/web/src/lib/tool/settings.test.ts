@@ -25,6 +25,7 @@ function defaultsOf(slug: ToolSlug): ImageTargetDefaults {
 }
 
 const RESIZE = imageTargetDefaults(defaultsOf('resize-image-to-kb'), null);
+const PHOTO = imageTargetDefaults(defaultsOf('photo-resizer'), null);
 
 describe('numbers as people type them', () => {
   it('reads digits with a decimal point and ignores spaces and group commas', () => {
@@ -82,6 +83,26 @@ describe('settings in the address', () => {
     expect(query.toString()).toBe('utm_source=x&max=20&enlarge=1');
   });
 
+  it('write an emptied field as an empty parameter, so a link opens it empty', () => {
+    const settings: ImageTargetSettings = { ...PHOTO, minKb: ' ', height: '' };
+    const query = writeFieldQuery(IMAGE_TARGET_FIELDS, settings, PHOTO, new URLSearchParams());
+    expect(query.toString()).toBe('min=&h=');
+    expect(readFieldQuery(IMAGE_TARGET_FIELDS, query, PHOTO)).toEqual({
+      ...PHOTO,
+      minKb: '',
+      height: '',
+    });
+    // Nothing is written for a value that only differs from the default by spaces.
+    expect(
+      writeFieldQuery(
+        IMAGE_TARGET_FIELDS,
+        { ...PHOTO, maxKb: ' 50 ' },
+        PHOTO,
+        new URLSearchParams(),
+      ).toString(),
+    ).toBe('');
+  });
+
   it('read back what they wrote (property)', () => {
     const number = (max: number) =>
       fc.oneof(fc.constant(''), fc.integer({ min: 1, max }).map(String));
@@ -98,21 +119,13 @@ describe('settings in the address', () => {
       fit: fc.constantFrom(...IMAGE_TARGET_FIELDS.fit.options),
     });
     fc.assert(
-      fc.property(settings, (values) => {
-        const query = writeFieldQuery(IMAGE_TARGET_FIELDS, values, RESIZE, new URLSearchParams());
-        const read = readFieldQuery(IMAGE_TARGET_FIELDS, query, RESIZE);
-        // An empty field cannot be written, so it reads back as the default.
-        const expected: ImageTargetSettings = {
-          ...values,
-          maxKb: values.maxKb === '' ? RESIZE.maxKb : values.maxKb,
-          minKb: values.minKb === '' ? RESIZE.minKb : values.minKb,
-          width: values.width === '' ? RESIZE.width : values.width,
-          height: values.height === '' ? RESIZE.height : values.height,
-          dpi: values.dpi === '' ? RESIZE.dpi : values.dpi,
-        };
-        expect(read).toEqual(expected);
+      fc.property(settings, fc.constantFrom(RESIZE, PHOTO), (values, defaults) => {
+        const query = writeFieldQuery(IMAGE_TARGET_FIELDS, values, defaults, new URLSearchParams());
+        const read = readFieldQuery(IMAGE_TARGET_FIELDS, query, defaults);
+        // Every usable value comes back, empty fields included, whatever the page's defaults.
+        expect(read).toEqual(values);
         expect(settingsKey(IMAGE_TARGET_FIELDS, read)).toBe(
-          settingsKey(IMAGE_TARGET_FIELDS, expected),
+          settingsKey(IMAGE_TARGET_FIELDS, values),
         );
       }),
     );

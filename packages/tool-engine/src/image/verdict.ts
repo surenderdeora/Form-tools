@@ -3,6 +3,7 @@
  * compared with what the portal asks for, so "Meets 20–50 KB · 200×230 px" is never a guess.
  * The image size checker uses the same checks on files people already have.
  */
+import { FILE_LIMIT_DEFAULTS } from '@formtools/shared/constants';
 import type { AppError } from '@formtools/shared/errors';
 import { mapResult, type Result } from '@formtools/shared/result';
 import type { PresetSpec } from '@formtools/shared/schemas/presets';
@@ -13,7 +14,8 @@ import {
   toPixels,
   type ByteRange,
 } from '@formtools/shared/units';
-import type { ImageKind } from '../core/detect';
+import { IMAGE_KINDS, type ImageKind } from '../core/detect';
+import { checkImageInput } from '../core/input';
 import { inspectImage, type ImageInfo } from './inspect';
 import type { Density } from './jpeg';
 
@@ -111,6 +113,19 @@ export function checkImage(
     }
     return { ok: checks.every((check) => check.ok), info, checks };
   });
+}
+
+/**
+ * The image size checker's check of a file people already have: any image format the engine
+ * reads (HEIC and AVIF from their headers, without decoding), up to the size limit of images.
+ */
+export function checkImageFile(
+  bytes: Uint8Array,
+  requirements: ImageRequirements,
+  maxBytes: number = FILE_LIMIT_DEFAULTS.imageMaxBytes,
+): Result<ImageVerdict, AppError> {
+  const checked = checkImageInput(bytes, maxBytes, IMAGE_KINDS);
+  return checked.ok ? checkImage(bytes, requirements) : checked;
 }
 
 const IMAGE_FORMATS: ReadonlySet<string> = new Set<ImageKind>(['jpeg', 'png']);

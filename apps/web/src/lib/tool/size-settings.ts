@@ -57,8 +57,8 @@ export function kbRange(minKb: number | null, maxKb: number): ByteRange {
 
 /**
  * The byte range of the KB fields, or null while there is none: a field has a problem (written
- * to `problems`) or the maximum is empty. An empty field is a problem only where `required`
- * says so.
+ * to `problems`) or both are empty. An empty field is a problem only where `required` says so;
+ * a minimum alone (where the maximum is optional) has no upper bound.
  */
 export function readKbRange(
   settings: KbSettings,
@@ -79,7 +79,12 @@ export function readKbRange(
   if (required.min && minKb === null && problems.minKb === undefined) {
     problems.minKb = { kind: 'required' };
   }
-  if (maxKb === null || problems.maxKb !== undefined || problems.minKb !== undefined) return null;
+  if (problems.maxKb !== undefined || problems.minKb !== undefined) return null;
+  if (maxKb === null) {
+    return minKb === null
+      ? null
+      : { minBytes: minBytesForKb(minKb), maxBytes: Number.POSITIVE_INFINITY };
+  }
   const range = kbRange(minKb, maxKb);
   if (range.minBytes > range.maxBytes) {
     problems.minKb = { kind: 'minAboveMax', minBytes: range.minBytes, maxBytes: range.maxBytes };

@@ -35,6 +35,21 @@ describe('the task table', () => {
     );
   });
 
+  it('checks a file against requirements without changing it', async () => {
+    const file = readFixture(FIXTURES.density);
+    const requirements = { formats: null, range: null, width: null, height: null, dpi: 200 };
+    expect(
+      await runTask('check', { file, requirements, maxBytes: IMAGE_LIMIT }, ignoreProgress),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        ok: false,
+        info: { kind: 'jpeg', density: { x: 300, y: 300 } },
+        checks: [{ kind: 'dpi', ok: false, expected: 200 }],
+      },
+    });
+  });
+
   it('passes on the progress of a task that has steps', async () => {
     const progress: [number, number][] = [];
     const files = [FIXTURES.pdfSingle, FIXTURES.pdfMultipage, FIXTURES.pdfSingle].map(readFixture);

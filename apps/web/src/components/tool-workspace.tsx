@@ -3,31 +3,66 @@
  * engine, so a page ships only its own tool's interface, and hands it the texts of the locale
  * and the settings the page starts with.
  */
+import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import type { Locale } from '@formtools/shared/i18n';
+import { localizePath, ROUTES } from '@formtools/shared/routes';
 import type { PublicSettings } from '@formtools/shared/schemas/settings';
-import type {
-  SizePresetPage,
-  ToolDefaults,
-  ToolDefinition,
-  ToolEngine,
+import {
+  getTool,
+  type SizePresetPage,
+  type ToolDefaults,
+  type ToolDefinition,
+  type ToolEngine,
 } from '@formtools/shared/tools';
 import { convertDefaults } from '@/lib/tool/convert';
 import { dpiDefaults } from '@/lib/tool/dpi';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
 import { workspaceText } from '@/lib/tool/page-text';
 import { signatureDefaults } from '@/lib/tool/signature';
+import { fixToolTable } from '@/lib/tool/size-check';
 import { ConvertWorkspace } from './tool/convert-workspace';
 import { DpiWorkspace } from './tool/dpi-workspace';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
 import { SignatureWorkspace } from './tool/signature-workspace';
+import { SizeCheckWorkspace } from './tool/size-check-workspace';
 import { WorkspaceTextProvider } from './tool/workspace-text';
 
 interface WorkspaceInput<E extends ToolEngine> {
+  readonly locale: Locale;
   readonly tool: ToolDefinition;
   readonly defaults: Extract<ToolDefaults, { readonly engine: E }>;
   readonly preset: SizePresetPage | null;
   readonly settings: PublicSettings;
+}
+
+/** The image size checker, with the names, addresses and maximums of the tools it links to. */
+async function SizeCheckSlot({
+  locale,
+  tool,
+  maxBytes,
+}: {
+  readonly locale: Locale;
+  readonly tool: ToolDefinition;
+  readonly maxBytes: number;
+}) {
+  const t = await getTranslations({ locale });
+  const fixTools = fixToolTable((slug) => {
+    const { defaults } = getTool(slug);
+    return {
+      name: t(`tools.${slug}.name`),
+      href: localizePath(locale, ROUTES.tool(slug)),
+      maxKb: defaults.engine === 'image-target-size' ? defaults.maxKb : null,
+    };
+  });
+  return (
+    <SizeCheckWorkspace
+      tool={tool.slug}
+      batch={tool.batch}
+      fixTools={fixTools}
+      maxBytes={maxBytes}
+    />
+  );
 }
 
 type WorkspaceTable = { readonly [E in ToolEngine]?: (input: WorkspaceInput<E>) => ReactNode };
@@ -67,6 +102,9 @@ const WORKSPACES: WorkspaceTable = {
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),
+  'image-inspect': ({ locale, tool, settings }) => (
+    <SizeCheckSlot locale={locale} tool={tool} maxBytes={settings.limits.imageMaxBytes} />
+  ),
 };
 
 export function hasWorkspace(tool: ToolDefinition): boolean {
@@ -94,7 +132,7 @@ export async function ToolWorkspaceSlot({
 }) {
   return (
     <WorkspaceTextProvider value={await workspaceText(locale)}>
-      {renderWorkspace({ tool, defaults: tool.defaults, preset, settings })}
+      {renderWorkspace({ locale, tool, defaults: tool.defaults, preset, settings })}
     </WorkspaceTextProvider>
   );
 }

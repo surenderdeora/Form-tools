@@ -4,7 +4,9 @@
  * The shared tool workspace (AGENTS.md §6, ADR-0064). Phones get the dropzone, the result and
  * then the settings, so a result shows right below the file someone chose; wide screens put the
  * settings beside the files. One file gets a result card with previews, a batch gets a list and
- * a ZIP of everything, and a status line tells screen readers when files are ready.
+ * a ZIP of everything, and a status line tells screen readers when files are ready. A tool that
+ * checks files (ADR-0065) gets a report card instead: the file beside its facts, the verdict and
+ * a link to the tool that fixes what failed.
  */
 import {
   ArrowDown,
@@ -17,20 +19,28 @@ import {
   RotateCcw,
   Square,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TOOL_QUEUE_MAX_FILES } from '@formtools/shared/constants';
 import type { TaskName } from '@formtools/tool-engine/worker/protocol';
-import { Button } from '@formtools/ui/components/button';
+import { Button, buttonClassName } from '@formtools/ui/components/button';
 import { cx } from '@formtools/ui/cx';
 import { showToast } from '@/lib/toast';
 import { blobOf, ZIP_MIME, zipFileName } from '@/lib/tool/files';
 import { BlobSlot, objectUrl } from '@/lib/tool/object-urls';
 import type { QueueItem } from '@/lib/tool/queue';
 import type { QueueStore } from '@/lib/tool/queue-store';
-import { statusText, type OutputFile, type ViewOf } from '@/lib/tool/view';
+import {
+  statusText,
+  type FixLink,
+  type OutputFile,
+  type ViewOf,
+  type WorkspaceOutput,
+} from '@/lib/tool/view';
 import { ACCEPT, Dropzone, type DropzoneInput } from './dropzone';
 import type { EngineHandle } from './hooks';
 import { DownloadLink, Facts, Notices, Preview, Progress, VerdictLine } from './result-parts';
@@ -52,6 +62,8 @@ export interface ToolWorkspaceProps<O> {
   /** False while a setting has a problem: files wait until it is fixed. */
   readonly ready: boolean;
   readonly settings: ReactNode;
+  /** New files to download (the default), or a report on the files people added. */
+  readonly produces?: WorkspaceOutput;
 }
 
 export function ToolWorkspace<O>({
@@ -66,6 +78,7 @@ export function ToolWorkspace<O>({
   task,
   ready,
   settings,
+  produces = 'files',
 }: ToolWorkspaceProps<O>) {
   const text = useWorkspaceText();
   const settingsId = useId();
@@ -116,6 +129,20 @@ export function ToolWorkspace<O>({
         ) : null}
         {first === undefined ? null : items.length > 1 ? (
           <BatchList tool={tool} items={items} store={store} view={view} engine={engine} />
+        ) : produces === 'report' ? (
+          <ReportCard
+            item={first}
+            store={store}
+            view={view}
+            replace={
+              <ProcessAnother
+                input={input}
+                batch={batch}
+                onFiles={onReplace}
+                label={text.messages.actions.checkAnother}
+              />
+            }
+          />
         ) : (
           <ResultCard
             tool={tool}
@@ -123,7 +150,14 @@ export function ToolWorkspace<O>({
             store={store}
             view={view}
             engine={engine}
-            replace={<ProcessAnother input={input} batch={batch} onFiles={onReplace} />}
+            replace={
+              <ProcessAnother
+                input={input}
+                batch={batch}
+                onFiles={onReplace}
+                label={text.messages.actions.processAnother}
+              />
+            }
           />
         )}
       </div>
@@ -132,12 +166,12 @@ export function ToolWorkspace<O>({
         className="rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5 lg:sticky lg:top-20"
       >
         <h2 id={settingsId} className="text-base font-semibold">
-          {text.messages.settings.title}
+          {produces === 'report' ? text.messages.settings.checkTitle : text.messages.settings.title}
         </h2>
         <div className="mt-4 space-y-5">{settings}</div>
       </section>
       <p role="status" className="sr-only">
-        {statusText(text, items, view, ready)}
+        {statusText(text, items, view, ready, produces)}
       </p>
     </div>
   );
@@ -237,6 +271,91 @@ function ResultCard<O>({
   );
 }
 
+/**
+ * The card of a checked file: the file beside the facts read from it, then the verdict, notices
+ * and the tool that fixes what failed. A new check (settings changed) keeps the last report
+ * dimmed until it is done, so nothing jumps while people type.
+ */
+function ReportCard<O>({
+  item,
+  store,
+  view,
+  replace,
+}: {
+  readonly item: QueueItem<O>;
+  readonly store: QueueStore<O>;
+  readonly view: ViewOf<O>;
+  readonly replace: ReactNode;
+}) {
+  const text = useWorkspaceText();
+  const titleId = useId();
+  const copy = text.messages.result;
+  const failed = item.status === 'failed';
+  const busy = item.status === 'processing' || item.status === 'waiting';
+  const shown = item.output === null || failed ? null : view(item.output, text);
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="animate-fade-in rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id={titleId} className="text-base font-semibold">
+          {copy.title}
+        </h2>
+        <p className="min-w-0 truncate text-sm text-fg-muted">{item.file.name}</p>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <Preview blob={item.file} alt={copy.fileAlt} label={copy.file} />
+        <div className="min-w-0 space-y-3">
+          {failed ? (
+            <FailureLine item={item} store={store} />
+          ) : shown === null ? (
+            <>
+              <Progress value={item.progress} label={progressLabel(text, item.progress)} />
+              {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
+            </>
+          ) : (
+            <div className={cx(busy && 'opacity-50 transition-opacity')}>
+              <Facts items={shown.facts} />
+            </div>
+          )}
+        </div>
+      </div>
+      {shown === null ? null : (
+        <div className={cx('mt-4 space-y-3', busy && 'opacity-50 transition-opacity')}>
+          <VerdictLine parts={shown.verdict} />
+          <Notices items={shown.notices} />
+        </div>
+      )}
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        {shown?.fix === undefined || busy ? null : <FixButton fix={shown.fix} />}
+        {busy ? null : replace}
+        <CopyLinkButton />
+      </div>
+    </section>
+  );
+}
+
+/** Opens the tool that fixes what a check found, with the same requirements set. */
+function FixButton({
+  fix,
+  compact = false,
+}: {
+  readonly fix: FixLink;
+  readonly compact?: boolean;
+}) {
+  return (
+    <Link
+      href={fix.href}
+      className={buttonClassName({ variant: compact ? 'secondary' : 'primary' })}
+    >
+      <Wrench aria-hidden="true" />
+      {fix.label}
+    </Link>
+  );
+}
+
 /** The right half of the card while there is no result picture: progress or what went wrong. */
 function OutcomeBox<O>({
   item,
@@ -324,12 +443,13 @@ function ProcessAnother({
   input,
   batch,
   onFiles,
+  label,
 }: {
   readonly input: DropzoneInput;
   readonly batch: boolean;
   readonly onFiles: (files: readonly File[]) => void;
+  readonly label: string;
 }) {
-  const text = useWorkspaceText();
   const pickerRef = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -340,14 +460,14 @@ function ProcessAnother({
         }}
       >
         <RotateCcw aria-hidden="true" />
-        {text.messages.actions.processAnother}
+        {label}
       </Button>
       <input
         ref={pickerRef}
         type="file"
         hidden
         tabIndex={-1}
-        aria-label={text.messages.actions.processAnother}
+        aria-label={label}
         accept={ACCEPT[input]}
         multiple={batch}
         onChange={(event) => {
@@ -607,6 +727,7 @@ function BatchRow<O>({
               />
             ))
           : null}
+        {done && shown.fix !== undefined ? <FixButton fix={shown.fix} compact /> : null}
         {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
         <Button
           variant="ghost"

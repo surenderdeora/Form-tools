@@ -16,6 +16,7 @@ const NAMES: readonly TaskName[] = [
   'signature',
   'nameDate',
   'dpi',
+  'check',
   'pdfLossless',
   'pdfCompress',
   'pdfToImages',
@@ -39,7 +40,7 @@ describe('where a task can run', () => {
   it('needs nothing for bytes, a canvas for pictures and fonts as well for text', () => {
     const runnable = (canvas: boolean, fonts: boolean): TaskName[] =>
       NAMES.filter((name) => canRunIn(name, { canvas, fonts }));
-    const bytesOnly: TaskName[] = ['dpi', 'pdfLossless', 'pdfMerge', 'pdfSplit', 'zip'];
+    const bytesOnly: TaskName[] = ['dpi', 'check', 'pdfLossless', 'pdfMerge', 'pdfSplit', 'zip'];
     expect(runnable(false, false)).toEqual(bytesOnly);
     expect(runnable(false, true)).toEqual(bytesOnly);
     expect(runnable(true, false)).toEqual(NAMES.filter((name) => name !== 'nameDate'));

@@ -2,6 +2,7 @@ import type { ToolContentTable } from '../types';
 import { changeImageDpi } from './change-image-dpi';
 import { imageCompressor } from './image-compressor';
 import { imageConverter } from './image-converter';
+import { imageSizeChecker } from './image-size-checker';
 import { increaseImageSizeKb } from './increase-image-size-kb';
 import { photoResizer } from './photo-resizer';
 import { resizeImageToKb } from './resize-image-to-kb';
@@ -16,4 +17,5 @@ export const HI_TOOL_CONTENT: ToolContentTable = new Map([
   ['signature-resizer', signatureResizer],
   ['image-converter', imageConverter],
   ['change-image-dpi', changeImageDpi],
+  ['image-size-checker', imageSizeChecker],
 ]);

@@ -1,9 +1,9 @@
 import type { PresetSpec } from '@formtools/shared/schemas/presets';
 import { describe, expect, it } from 'vitest';
-import { FIXTURES, PATTERN_SIZE } from '../test-support/fixtures';
+import { FIXTURES, HEIC_DISPLAYED, PATTERN_SIZE } from '../test-support/fixtures';
 import { readFixture } from '../test-support/node';
 import { finishImage } from './encode';
-import { checkImage, NO_REQUIREMENTS, requirementsFromSpec } from './verdict';
+import { checkImage, checkImageFile, NO_REQUIREMENTS, requirementsFromSpec } from './verdict';
 
 const SPEC: PresetSpec = {
   kind: 'photo',
@@ -84,6 +84,61 @@ describe('checking a finished file', () => {
     expect(checkImage(readFixture(FIXTURES.pdfSingle), NO_REQUIREMENTS)).toMatchObject({
       ok: false,
       error: { code: 'FILE_TYPE_UNSUPPORTED' },
+    });
+  });
+});
+
+describe('checking a file people already have (the image size checker)', () => {
+  it('reads every image format from its header, without decoding it', () => {
+    const formats = [
+      [FIXTURES.heic, 'heic'],
+      [FIXTURES.avif, 'avif'],
+      [FIXTURES.webpLossy, 'webp'],
+      [FIXTURES.gif, 'gif'],
+      [FIXTURES.bmp, 'bmp'],
+      [FIXTURES.transparent, 'png'],
+    ] as const;
+    for (const [name, kind] of formats) {
+      const verdict = checkImageFile(readFixture(name), { ...NO_REQUIREMENTS, formats: ['jpeg'] });
+      expect(verdict, name).toMatchObject({
+        ok: true,
+        value: { ok: false, info: { kind }, checks: [{ kind: 'format', ok: false, actual: kind }] },
+      });
+    }
+    expect(checkImageFile(readFixture(FIXTURES.heic), NO_REQUIREMENTS)).toMatchObject({
+      value: { ok: true, info: HEIC_DISPLAYED },
+    });
+  });
+
+  it('checks a minimum without a maximum', () => {
+    const bytes = readFixture(FIXTURES.signature);
+    const atLeast = (minBytes: number) =>
+      checkImageFile(bytes, {
+        ...NO_REQUIREMENTS,
+        range: { minBytes, maxBytes: Number.POSITIVE_INFINITY },
+      });
+    expect(atLeast(bytes.length)).toMatchObject({ value: { ok: true } });
+    expect(atLeast(bytes.length + 1)).toMatchObject({
+      value: { ok: false, checks: [{ kind: 'bytes', ok: false, actual: bytes.length }] },
+    });
+  });
+
+  it('refuses empty and oversized files, and files that are no image', () => {
+    const photo = readFixture(FIXTURES.photo);
+    expect(checkImageFile(readFixture(FIXTURES.empty), NO_REQUIREMENTS)).toMatchObject({
+      error: { code: 'FILE_EMPTY' },
+    });
+    expect(checkImageFile(photo, NO_REQUIREMENTS, photo.length - 1)).toMatchObject({
+      error: { code: 'FILE_TOO_LARGE' },
+    });
+    expect(checkImageFile(photo, NO_REQUIREMENTS, photo.length)).toMatchObject({ ok: true });
+    for (const name of [FIXTURES.pdfSingle, FIXTURES.random]) {
+      expect(checkImageFile(readFixture(name), NO_REQUIREMENTS), name).toMatchObject({
+        error: { code: 'FILE_TYPE_UNSUPPORTED' },
+      });
+    }
+    expect(checkImageFile(readFixture(FIXTURES.truncated), NO_REQUIREMENTS)).toMatchObject({
+      error: { code: 'FILE_CORRUPT' },
     });
   });
 });

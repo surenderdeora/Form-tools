@@ -104,6 +104,6 @@ describe('the signature resizer', () => {
       text,
     );
     expect(given.notices).toHaveLength(found.notices.length - 1);
-    expect(given.files[0].name).toBe('signature-resizer-200x230-30kb.jpg');
+    expect(given.files.map((file) => file.name)).toEqual(['signature-resizer-200x230-30kb.jpg']);
   });
 });

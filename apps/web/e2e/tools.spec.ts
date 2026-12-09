@@ -304,3 +304,74 @@ test.describe('change image DPI', () => {
     expect(browserErrors).toEqual([]);
   });
 });
+
+test.describe('the image size checker', () => {
+  test('reads a photo, checks it against the form and links to the tool that fixes it', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/image-size-checker');
+    await waitForHydration(page);
+    await page.getByLabel('Choose photos').setInputFiles(fixture('photo.jpg'));
+    // English pages group digits the Indian way (en-IN).
+    await expect(shown(page, '2,70,414 bytes')).toBeVisible({ timeout: RESULT_TIMEOUT });
+    await expect(shown(page, '1,200 × 900 px')).toBeVisible();
+    await expect(shown(page, /^To check this file against a form, enter what/u)).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Fix it with/u })).toHaveCount(0);
+
+    await page.getByLabel('Maximum (KB)').fill('300');
+    // The radio itself is visually hidden; people tap its label.
+    await page.getByRole('group', { name: 'Format' }).getByText('JPG', { exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'JPG', exact: true })).toBeChecked();
+    await expect(page).toHaveURL(/\?max=300&fmt=jpeg$/u);
+    await expect(shown(page, 'Meets JPG · ≤ 300 KB')).toBeVisible({ timeout: RESULT_TIMEOUT });
+    await expect(
+      page.getByRole('status').filter({ hasText: 'photo.jpg was checked. Meets JPG · ≤ 300 KB' }),
+    ).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /^Fix it with/u })).toHaveCount(0);
+
+    await page.getByLabel('Maximum (KB)').fill('50');
+    await page.getByLabel('Width').fill('200');
+    await page.getByLabel('Height').fill('230');
+    await expect(shown(page, "Doesn't meet ≤ 50 KB · 200 × 230 px")).toBeVisible({
+      timeout: RESULT_TIMEOUT,
+    });
+    // The photo resizer opens with the same limits; its own 20 KB minimum is cleared, because
+    // the form named none. The link is followed inside the app, which renders the new page
+    // before Next.js writes its address, so this also proves the address is read correctly.
+    await page.getByRole('link', { name: 'Fix it with Photo Resizer for Exam Forms' }).click();
+    await expect(page).toHaveURL(/\/photo-resizer\?min=$/u);
+    await expect(page.getByLabel('Maximum (KB)')).toHaveValue('50');
+    await expect(page.getByLabel('Minimum (KB)')).toHaveValue('');
+    await expect(page.getByLabel('Width')).toHaveValue('200');
+    await expect(page.getByLabel('Height')).toHaveValue('230');
+    expect(browserErrors).toEqual([]);
+  });
+
+  test('checks the DPI and format of a batch, HEIC included, without decoding it', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/image-size-checker?dpi=200&fmt=jpeg');
+    await waitForHydration(page);
+    await page
+      .getByLabel('Choose photos')
+      .setInputFiles([fixture('density-300.png'), fixture('synthetic.heic')]);
+    await expect(page.getByRole('status').filter({ hasText: '2 files were checked.' })).toHaveCount(
+      1,
+      { timeout: RESULT_TIMEOUT },
+    );
+    const rows = page.getByRole('listitem').filter({ has: page.getByText('density-300.png') });
+    await expect(rows.getByText('300 DPI', { exact: true })).toBeVisible();
+    await expect(rows.getByText("Doesn't meet JPG · 200 DPI")).toBeVisible();
+    // A wrong format and DPI with no size asked for: the converter writes both.
+    await expect(
+      rows.getByRole('link', { name: 'Fix it with Image Converter (JPG, PNG, WebP)' }),
+    ).toHaveAttribute('href', '/image-converter?fmt=jpeg&dpi=200');
+    const heic = page.getByRole('listitem').filter({ has: page.getByText('synthetic.heic') });
+    await expect(heic.getByText('3,024 × 4,032 px', { exact: true })).toBeVisible();
+    await expect(heic.getByText('HEIC', { exact: true })).toBeVisible();
+    await expect(heic.getByText('No DPI', { exact: true })).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  });
+});

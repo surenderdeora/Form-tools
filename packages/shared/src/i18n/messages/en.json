@@ -294,7 +294,9 @@
       "retry": "Try again",
       "fileError": "File {number}: {message}",
       "readyCount": "{count, plural, one {# file is ready.} other {# files are ready.}}",
-      "failedCount": "{count, plural, one {# file couldn't be processed.} other {# files couldn't be processed.}}"
+      "failedCount": "{count, plural, one {# file couldn't be processed.} other {# files couldn't be processed.}}",
+      "checkedCount": "{count, plural, one {# file was checked.} other {# files were checked.}}",
+      "checkFailedCount": "{count, plural, one {# file couldn't be checked.} other {# files couldn't be checked.}}"
     },
     "result": {
       "title": "Result",
@@ -302,19 +304,25 @@
       "output": "Result",
       "originalAlt": "Preview of the original",
       "outputAlt": "Preview of the result",
+      "file": "Your file",
+      "fileAlt": "Preview of your file",
       "noPreview": "This browser can't show a preview of this file.",
       "kb": "{kb} KB",
       "bytes": "{bytes} bytes",
       "pixels": "{width} × {height} px",
       "dpi": "{dpi} DPI",
+      "dpiPair": "{x} × {y} DPI",
+      "noDpi": "No DPI",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "meets": "Meets {requirements}",
       "fails": "Doesn't meet {requirements}",
-      "ready": "{name} is ready. {verdict}"
+      "ready": "{name} is ready. {verdict}",
+      "checked": "{name} was checked. {verdict}"
     },
     "verdict": {
       "bytesRange": "{min}–{max} KB",
       "bytesMax": "≤ {max} KB",
+      "bytesMin": "≥ {min} KB",
       "pixels": "{width} × {height} px",
       "width": "{width} px wide",
       "height": "{height} px tall",
@@ -345,6 +353,13 @@
         "previous": "The original file stated {dpi} DPI.",
         "previousNone": "The original file stated no DPI.",
         "converted": "This file's format can't store a DPI in this tool, so it was saved as JPG with the DPI."
+      },
+      "check": {
+        "noRequirements": "To check this file against a form, enter what the form asks for under “{settings}”.",
+        "kbMax": "This file is {bytes} bytes: within {kb} KB where 1 KB is 1024 bytes, but over it where 1 KB is 1000 bytes. Make it at most {max} bytes to be safe on every portal.",
+        "kbMin": "This file is {bytes} bytes: at least {kb} KB where 1 KB is 1000 bytes, but under it where 1 KB is 1024 bytes. Make it at least {min} bytes to be safe on every portal.",
+        "sideways": "This photo is stored sideways, as {width} × {height} px, with a note in the file that turns it upright. Portals that ignore the note may see it sideways and read those sizes. The image tools on this site save photos upright.",
+        "turned": "This photo is stored turned or mirrored, with a note in the file that shows it the right way. Portals that ignore the note may show it that way. The image tools on this site save photos upright."
       }
     },
     "actions": {
@@ -354,17 +369,23 @@
       "zipping": "Creating the ZIP…",
       "zipReady": "The ZIP is ready. If the download didn't start, use this link.",
       "processAnother": "Process another file",
+      "checkAnother": "Check another file",
+      "fixWith": "Fix it with {tool}",
       "copyLink": "Copy settings link",
       "linkCopied": "Link copied. Anyone who opens it gets these settings."
     },
     "settings": {
       "title": "Settings",
+      "checkTitle": "What the form asks for",
       "fileSize": "File size",
       "maxKb": "Maximum (KB)",
       "minKb": "Minimum (KB)",
       "optional": "optional",
       "bytesRange": "The file will be {min}–{max} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
       "bytesMax": "The file will be at most {max} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
+      "checkBytesRange": "A file passes at {min}–{max} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
+      "checkBytesMax": "A file passes at up to {max} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
+      "checkBytesMin": "A file passes from {min} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
       "dimensions": "Dimensions",
       "width": "Width",
       "height": "Height",
@@ -376,7 +397,9 @@
         "in": "Inches"
       },
       "dimensionsHint": "Leave both empty to keep the size, or one empty to keep the proportions.",
+      "checkDimensionsHint": "Leave a side empty to skip checking it.",
       "format": "Format",
+      "anyFormat": "Any format",
       "quality": "Quality",
       "qualityHint": "From 1 to 100. A higher number keeps more detail and makes a larger file.",
       "pngLossless": "PNG is saved without any loss, so it has no quality setting.",
@@ -384,6 +407,7 @@
       "dpi": "DPI",
       "dpiHint": "Written into the file for forms that ask for a DPI. Sizes in cm, mm or inches are worked out from it.",
       "dpiWriteHint": "Written into the file for forms that ask for a DPI. The pixels stay the same.",
+      "checkDpiHint": "The DPI the form asks for. Sizes in cm, mm or inches are worked out from it.",
       "lockDimensions": "Keep these exact pixels",
       "lockDimensionsHint": "When this is off, the picture may be made smaller to reach the size limit.",
       "allowUpscale": "Allow enlarging small photos",

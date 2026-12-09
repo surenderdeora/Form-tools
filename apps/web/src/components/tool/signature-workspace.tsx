@@ -96,14 +96,7 @@ function SignatureSettingsPanel({
 
   return (
     <>
-      <FileSizeFields
-        id={id}
-        values={values}
-        set={set}
-        problems={problems}
-        range={plan.ok ? plan.range : null}
-        minOptional
-      />
+      <FileSizeFields id={id} values={values} set={set} problems={problems} minOptional />
       <DimensionFields id={id} values={values} set={set} problems={problems} />
       <ChoiceField
         name={`${id}-format`}

@@ -2,7 +2,8 @@
  * The verdict line of a result (AGENTS.md §6): what the file was checked against, read back from
  * its own bytes by the engine, as parts the workspace prints ("20–50 KB · 200 × 230 px · JPG").
  * Width and height merge into one part; a byte range shows its minimum in 1024-byte KB and its
- * maximum in 1000-byte KB, the strictest readings that set it (ADR-0064).
+ * maximum in 1000-byte KB, the strictest readings that set it (ADR-0064), and either may be
+ * missing (a size checked against a minimum only has no maximum).
  */
 import { KIND_LABELS, type FileKind } from '@formtools/tool-engine/core/detect';
 import type { ImageCheck } from '@formtools/tool-engine/image/verdict';
@@ -13,7 +14,7 @@ import type { WorkspaceText } from './text';
 export type Check = ImageCheck | PdfCheck;
 
 export type Requirement =
-  | { readonly kind: 'bytes'; readonly minKb: number | null; readonly maxKb: number }
+  | { readonly kind: 'bytes'; readonly minKb: number | null; readonly maxKb: number | null }
   | { readonly kind: 'pixels'; readonly width: number | null; readonly height: number | null }
   | { readonly kind: 'dpi'; readonly dpi: number }
   | { readonly kind: 'format'; readonly formats: readonly FileKind[] }
@@ -38,7 +39,9 @@ function partOf(check: Check): VerdictPart | null {
           kind: 'bytes',
           minKb:
             check.expected.minBytes > 0 ? kbDown(check.expected.minBytes, KB_MIN_FACTOR) : null,
-          maxKb: kbDown(check.expected.maxBytes, KB_MAX_FACTOR),
+          maxKb: Number.isFinite(check.expected.maxBytes)
+            ? kbDown(check.expected.maxBytes, KB_MAX_FACTOR)
+            : null,
         },
       };
     case 'dpi':
@@ -80,13 +83,13 @@ export function verdictParts(checks: readonly Check[]): VerdictPart[] {
 export function requirementText(text: WorkspaceText, requirement: Requirement): string {
   const copy = text.messages.verdict;
   switch (requirement.kind) {
-    case 'bytes':
-      return requirement.minKb === null
-        ? text.format(copy.bytesMax, { max: text.number(requirement.maxKb) })
-        : text.format(copy.bytesRange, {
-            min: text.number(requirement.minKb),
-            max: text.number(requirement.maxKb),
-          });
+    case 'bytes': {
+      const { minKb, maxKb } = requirement;
+      if (maxKb === null) return text.format(copy.bytesMin, { min: text.number(minKb ?? 0) });
+      return minKb === null
+        ? text.format(copy.bytesMax, { max: text.number(maxKb) })
+        : text.format(copy.bytesRange, { min: text.number(minKb), max: text.number(maxKb) });
+    }
     case 'pixels': {
       const { width, height } = requirement;
       if (width !== null && height !== null) {

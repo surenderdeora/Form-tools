@@ -3,15 +3,18 @@
 /**
  * Settings fields several image tools share (ADR-0064): the file size between a minimum and a
  * maximum, with the exact bytes they allow, and dimensions in a unit with the DPI that turns
- * physical sizes into pixels.
+ * physical sizes into pixels. The image size checker (ADR-0065) uses them to say what a file is
+ * checked against, so every field is optional there and the hints say so.
  */
 import { LENGTH_UNITS, type ByteRange } from '@formtools/shared/units';
 import type { FieldProblem } from '@/lib/tool/fields';
-import type {
-  DimensionProblems,
-  DimensionSettings,
-  KbProblems,
-  KbSettings,
+import type { WorkspaceText } from '@/lib/tool/text';
+import {
+  readKbRange,
+  type DimensionProblems,
+  type DimensionSettings,
+  type KbProblems,
+  type KbSettings,
 } from '@/lib/tool/size-settings';
 import { NumberField, SelectField } from './controls';
 import { useWorkspaceText } from './workspace-text';
@@ -19,35 +22,47 @@ import { useWorkspaceText } from './workspace-text';
 /** Changes one of the settings `S`: its name and a value of its type. */
 type Setter<S> = (...change: { [K in keyof S]-?: [name: K, value: S[K]] }[keyof S]) => void;
 
-/** Maximum and minimum KB, and the bytes the file will have once they are valid. */
+/** The exact bytes the KB fields allow: what the file will have, or what passes a check. */
+function bytesHint(text: WorkspaceText, range: ByteRange, check: boolean): string {
+  const copy = text.messages.settings;
+  const min = text.number(range.minBytes);
+  // Only a check has a minimum without a maximum.
+  if (!Number.isFinite(range.maxBytes)) return text.format(copy.checkBytesMin, { min });
+  const max = text.number(range.maxBytes);
+  if (range.minBytes > 0) {
+    return text.format(check ? copy.checkBytesRange : copy.bytesRange, { min, max });
+  }
+  return text.format(check ? copy.checkBytesMax : copy.bytesMax, { max });
+}
+
+/**
+ * Maximum and minimum KB, and the bytes the file will have once they are valid. The bytes follow
+ * the fields as people type, not the settings the tool processes with a moment later, so the
+ * hint appears with the keystroke instead of moving the controls below it while people reach
+ * for them.
+ */
 export function FileSizeFields({
   id,
   values,
   set,
   problems,
-  range,
   minOptional,
+  check = false,
 }: {
   readonly id: string;
   readonly values: KbSettings;
   readonly set: Setter<KbSettings>;
+  /** Problems of the settings the tool processes with. */
   readonly problems: KbProblems;
-  /** The bytes the settings allow, or null while they have a problem. */
-  readonly range: ByteRange | null;
   readonly minOptional: boolean;
+  /** The fields say what a file is checked against: the maximum is optional too. */
+  readonly check?: boolean;
 }) {
   const text = useWorkspaceText();
   const copy = text.messages.settings;
-  let bytesHint: string | null = null;
-  if (range !== null) {
-    bytesHint =
-      range.minBytes > 0
-        ? text.format(copy.bytesRange, {
-            min: text.number(range.minBytes),
-            max: text.number(range.maxBytes),
-          })
-        : text.format(copy.bytesMax, { max: text.number(range.maxBytes) });
-  }
+  // Problems are shown once typing pauses, so this reading keeps its own.
+  const range = readKbRange(values, {}, { max: !check, min: !minOptional });
+  const hint = range === null ? null : bytesHint(text, range, check);
   return (
     <fieldset>
       <legend className="text-sm font-semibold text-fg">{copy.fileSize}</legend>
@@ -60,6 +75,7 @@ export function FileSizeFields({
             set('maxKb', value);
           }}
           problem={problems.maxKb}
+          optional={check}
         />
         <NumberField
           id={`${id}-min`}
@@ -72,7 +88,7 @@ export function FileSizeFields({
           optional={minOptional}
         />
       </div>
-      {bytesHint === null ? null : <p className="mt-2 text-xs text-fg-muted">{bytesHint}</p>}
+      {hint === null ? null : <p className="mt-2 text-xs text-fg-muted">{hint}</p>}
     </fieldset>
   );
 }
@@ -119,11 +135,14 @@ export function DimensionFields({
   values,
   set,
   problems,
+  check = false,
 }: {
   readonly id: string;
   readonly values: DimensionSettings;
   readonly set: Setter<DimensionSettings>;
   readonly problems: DimensionProblems;
+  /** The fields say what a file is checked against, rather than the size to make. */
+  readonly check?: boolean;
 }) {
   const copy = useWorkspaceText().messages.settings;
   return (
@@ -170,11 +189,14 @@ export function DimensionFields({
               }}
               problem={problems.dpi}
               optional={false}
+              hint={check ? copy.checkDpiHint : copy.dpiHint}
             />
           </div>
         )}
       </div>
-      <p className="mt-2 text-xs text-fg-muted">{copy.dimensionsHint}</p>
+      <p className="mt-2 text-xs text-fg-muted">
+        {check ? copy.checkDimensionsHint : copy.dimensionsHint}
+      </p>
     </fieldset>
   );
 }

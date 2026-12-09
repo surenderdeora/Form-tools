@@ -1,8 +1,8 @@
 /**
  * Settings fields of the tool workspaces (ADR-0064). Each tool describes its fields once: the
  * values are kept as typed (numbers as text, so people can type freely), mirrored in the query
- * string with short names where they differ from the page's defaults, and checked before a job
- * reaches the engine.
+ * string with short names where they differ from the page's defaults (an emptied number field as
+ * an empty parameter, `min=`), and checked before a job reaches the engine.
  */
 
 /** How long typing pauses before the files are processed again with the new settings. */
@@ -69,11 +69,13 @@ export function readNumberField(
     : { ok: false, problem: { kind: 'range', min: spec.min, max: spec.max, whole: spec.whole } };
 }
 
+/** The value a parameter gives its field, or null when it cannot be used there. */
 function readParam(spec: FieldSpec, raw: string): string | boolean | null {
   switch (spec.kind) {
     case 'number': {
-      const read = readNumberField(spec, raw);
-      return read.ok && read.value !== null ? raw.trim() : null;
+      // Empty is a value of its own: a link can empty a field whose default is a number.
+      if (raw.trim() === '') return '';
+      return readNumberField(spec, raw).ok ? raw.trim() : null;
     }
     case 'choice':
       return spec.options.includes(raw) ? raw : null;
@@ -103,7 +105,8 @@ export function readFieldQuery<F extends FieldSpecs>(
 
 /**
  * The query string for `values`: other parameters are kept, the fields' parameters are written
- * only where they differ from the defaults, and values that cannot be used are left out.
+ * only where they differ from the defaults (an empty number field as `name=`), and values that
+ * cannot be used are left out.
  */
 export function writeFieldQuery<F extends FieldSpecs>(
   specs: F,
@@ -115,12 +118,11 @@ export function writeFieldQuery<F extends FieldSpecs>(
   for (const [name, spec] of Object.entries(specs)) {
     query.delete(spec.param);
     const value: unknown = values[name];
-    if (value === defaults[name]) continue;
-    if (typeof value === 'boolean') {
-      query.set(spec.param, value ? '1' : '0');
-    } else if (typeof value === 'string' && readParam(spec, value) !== null) {
-      query.set(spec.param, value.trim());
-    }
+    const written = typeof value === 'string' ? readParam(spec, value) : value;
+    // Compared once trimmed, so " 50 " needs no parameter on a page that starts at 50.
+    if (written === defaults[name]) continue;
+    if (typeof written === 'boolean') query.set(spec.param, written ? '1' : '0');
+    else if (typeof written === 'string') query.set(spec.param, written);
   }
   return query;
 }

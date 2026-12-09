@@ -118,6 +118,19 @@ for (const theme of THEMES) {
       expect(await violationsOf(page)).toEqual([]);
     });
 
+    test('the image size checker showing a failed check has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/image-size-checker?max=100&w=200&h=230');
+      await waitForHydration(page);
+      await page.getByLabel('Choose photos').setInputFiles(PHOTO_FIXTURE);
+      await expect(page.getByRole('link', { name: /^Fix it with/u })).toBeVisible({
+        timeout: 45_000,
+      });
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
     test('the contact form showing field errors has no WCAG 2.2 AA violations', async ({
       page,
     }) => {

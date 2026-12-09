@@ -8,6 +8,7 @@ import type { DensityChange } from '../image/dpi';
 import type { NameDateJob } from '../image/name-date';
 import type { ImageResult } from '../image/pipeline';
 import type { ImageJob } from '../image/plan';
+import type { ImageRequirements, ImageVerdict } from '../image/verdict';
 import type { SignatureJob, SignatureResult } from '../image/signature';
 import type { CompressPdfJob } from '../pdf/compress';
 import type { ImagesToPdfJob } from '../pdf/from-images';
@@ -41,6 +42,11 @@ export interface TaskInputs {
     readonly maxBytes: number;
   };
   readonly dpi: { readonly file: Uint8Array; readonly dpi: number; readonly maxBytes: number };
+  readonly check: {
+    readonly file: Uint8Array;
+    readonly requirements: ImageRequirements;
+    readonly maxBytes: number;
+  };
   readonly pdfLossless: {
     readonly file: Uint8Array;
     readonly job: LosslessJob;
@@ -80,6 +86,7 @@ export interface TaskOutputs {
   readonly signature: SignatureResult;
   readonly nameDate: ImageResult;
   readonly dpi: DensityChange;
+  readonly check: ImageVerdict;
   readonly pdfLossless: PdfResult;
   readonly pdfCompress: SizedPdf;
   readonly pdfToImages: readonly PageImage[];
@@ -104,6 +111,7 @@ export const TASK_NEEDS: Readonly<Record<TaskName, readonly Capability[]>> = {
   signature: ['canvas'],
   nameDate: ['canvas', 'fonts'],
   dpi: [],
+  check: [],
   pdfLossless: [],
   pdfCompress: ['canvas'],
   pdfToImages: ['canvas'],

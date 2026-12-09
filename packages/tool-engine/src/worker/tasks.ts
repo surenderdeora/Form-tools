@@ -32,6 +32,7 @@ const loadImage = () => Promise.all([loadDecoding(), import('../image/pipeline')
 const loadSignature = () => Promise.all([loadDecoding(), import('../image/signature')]);
 const loadNameDate = () => Promise.all([loadDecoding(), import('../image/name-date')]);
 const loadDpi = () => import('../image/dpi');
+const loadCheck = () => import('../image/verdict');
 const loadLossless = () => import('../pdf/lossless');
 const loadMerge = () => import('../pdf/merge');
 const loadSplit = () => import('../pdf/split');
@@ -89,6 +90,11 @@ const TASKS: TaskTable = {
   dpi: {
     load: loadDpi,
     run: async ({ file, dpi, maxBytes }) => (await loadDpi()).changeDensity(file, dpi, maxBytes),
+  },
+  check: {
+    load: loadCheck,
+    run: async ({ file, requirements, maxBytes }) =>
+      (await loadCheck()).checkImageFile(file, requirements, maxBytes),
   },
   pdfLossless: {
     load: loadLossless,

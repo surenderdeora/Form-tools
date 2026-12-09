@@ -76,14 +76,14 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
   - [x] Signature resizer
   - [x] Image converter
   - [x] Change image DPI
-  - [ ] Image size checker
+  - [x] Image size checker — ADR-0065: a header-only `check` task (HEIC and AVIF without decoding), every requirement optional, KB-reading and orientation notices, one "Fix it with …" link per failed file opening the fixing tool with the form's requirements (property-tested to be valid and at least as strict); fixes: the address is written only once it shows the page's own query (client navigation), exact decimal KB limits, the bytes hint follows the fields as typed; browser tests in six projects and axe on a failed check
   - [ ] Add name and date on photo
   - [ ] Crop image (rotate, flip, aspect presets)
   - [ ] Passport photo maker (built with the preset system; hidden until a passport or visa preset is published)
 - [ ] All v1 PDF tools (the web app serves pdf.js's `cmaps/`, `wasm/` without QuickJS, and `iccs/` folders, never `standard_fonts/`, and the license inventory lists their components; ADR-0059)
 - [ ] Calculators
 - [ ] Preset pages (≤ 25)
-- [ ] Exam/passport preset system (DRAFT → VERIFIED → PUBLISHED → ARCHIVED); seed only verified presets
+- [ ] Exam/passport preset system (DRAFT → VERIFIED → PUBLISHED → ARCHIVED); seed only verified presets; the preset picker in every image tool, and checking against a preset in the image size checker
 - [ ] Guides (≤ 6) EN + HI
 - [ ] docs/CONTENT_GUIDE.md and docs/ADDING_A_TOOL.md
 - [ ] Tool, guide and preset pages in the sitemap and llms.txt; WebApplication, FAQPage and Article JSON-LD for their visible content

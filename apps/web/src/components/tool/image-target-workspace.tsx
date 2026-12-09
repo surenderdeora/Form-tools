@@ -105,7 +105,6 @@ function ImageTargetSettingsPanel({
         values={values}
         set={set}
         problems={problems}
-        range={plan.ok ? plan.range : null}
         minOptional={goal === 'shrink'}
       />
       <DimensionFields id={id} values={values} set={set} problems={problems} />
