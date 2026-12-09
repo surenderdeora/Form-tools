@@ -11,6 +11,7 @@ import {
   formatDayKey,
   formatDisplayDay,
   isValidTimeZone,
+  localDayKey,
   parseDayKey,
   resolveDatePreset,
   startOfDayUtc,
@@ -49,6 +50,10 @@ describe('dates and time zones', () => {
     expect(dayKeyOf(lateEvening, 'Asia/Kolkata')).toBe('2026-12-06');
     expect(dayKeyOf(lateEvening, 'UTC')).toBe('2026-12-05');
     expect(dayKeyOf(lateEvening)).toBe('2026-12-06');
+    // Built from the device's own clock, so the day is the same in every time zone.
+    expect(localDayKey(new Date(2026, 2, 7, 23, 59, 59))).toBe('2026-03-07');
+    expect(localDayKey(new Date(2026, 2, 8, 0, 0, 0))).toBe('2026-03-08');
+    expect(localDayKey(new Date(2028, 1, 29, 12))).toBe('2028-02-29');
     expect(startOfDayUtc('2026-12-06', 'Asia/Kolkata').toISOString()).toBe(
       '2026-12-05T18:30:00.000Z',
     );

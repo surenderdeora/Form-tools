@@ -77,7 +77,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
   - [x] Image converter
   - [x] Change image DPI
   - [x] Image size checker — ADR-0065: a header-only `check` task (HEIC and AVIF without decoding), every requirement optional, KB-reading and orientation notices, one "Fix it with …" link per failed file opening the fixing tool with the form's requirements (property-tested to be valid and at least as strict); fixes: the address is written only once it shows the page's own query (client navigation), exact decimal KB limits, the bytes hint follows the fields as typed; browser tests in six projects and axe on a failed check
-  - [ ] Add name and date on photo
+  - [x] Add name and date on photo — ADR-0066: name and date kept out of the address (autocomplete off), date picker with Today/Clear, three date formats, strip height 10–40 %, pixels of the whole image strip included, EN + HI; every workspace now shows problems late and hides them early, and the result card holds its layout while processing (placeholders before the first result, the last result dimmed while new settings apply); browser tests in six projects (exact pixels, address without the name, Hindi name with today’s date, date cleared) and axe on the empty-text state
   - [ ] Crop image (rotate, flip, aspect presets)
   - [ ] Passport photo maker (built with the preset system; hidden until a passport or visa preset is published)
 - [ ] All v1 PDF tools (the web app serves pdf.js's `cmaps/`, `wasm/` without QuickJS, and `iccs/` folders, never `standard_fonts/`, and the license inventory lists their components; ADR-0059)

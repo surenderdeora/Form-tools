@@ -15,15 +15,18 @@ import {
   type ToolDefinition,
   type ToolEngine,
 } from '@formtools/shared/tools';
+import { ENGINE_ASSET_PATHS } from '@/lib/engine-assets';
 import { convertDefaults } from '@/lib/tool/convert';
 import { dpiDefaults } from '@/lib/tool/dpi';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
+import { nameDateDefaults } from '@/lib/tool/name-date';
 import { workspaceText } from '@/lib/tool/page-text';
 import { signatureDefaults } from '@/lib/tool/signature';
 import { fixToolTable } from '@/lib/tool/size-check';
 import { ConvertWorkspace } from './tool/convert-workspace';
 import { DpiWorkspace } from './tool/dpi-workspace';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
+import { NameDateWorkspace } from './tool/name-date-workspace';
 import { SignatureWorkspace } from './tool/signature-workspace';
 import { SizeCheckWorkspace } from './tool/size-check-workspace';
 import { WorkspaceTextProvider } from './tool/workspace-text';
@@ -99,6 +102,14 @@ const WORKSPACES: WorkspaceTable = {
     <SignatureWorkspace
       tool={tool.slug}
       defaults={signatureDefaults(defaults, preset)}
+      maxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  'image-name-date': ({ tool, defaults, settings }) => (
+    <NameDateWorkspace
+      tool={tool.slug}
+      defaults={nameDateDefaults(defaults)}
+      fonts={ENGINE_ASSET_PATHS.fonts}
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),

@@ -5,7 +5,7 @@
  * task (JPG and PNG, rewritten without encoding again) or its `image` task (other formats,
  * saved as JPG with the DPI).
  */
-import { useId, useMemo } from 'react';
+import { useCallback, useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { detectFileKind } from '@formtools/tool-engine/core/detect';
 import {
@@ -15,13 +15,13 @@ import {
   planDpi,
   rewrittenOutput,
   type DpiOutput,
-  type DpiPlan,
+  type DpiProblems,
   type DpiSettings,
 } from '@/lib/tool/dpi';
-import { SETTINGS_DEBOUNCE_MS, settingsKey } from '@/lib/tool/fields';
+import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
-import { useDebounced, useEngine, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
 import { DpiField } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -42,8 +42,8 @@ export function DpiWorkspace({
   readonly maxBytes: number;
 }) {
   const { values, set } = useToolSettings(DPI_FIELDS, defaults);
-  const settled = useDebounced(values, SETTINGS_DEBOUNCE_MS);
-  const plan = useMemo(() => planDpi(settled, quality), [settled, quality]);
+  const makePlan = useCallback((settings: DpiSettings) => planDpi(settings, quality), [quality]);
+  const { settled, plan, live, ready } = usePlan(values, makePlan);
   const engine = useEngine();
   const run = useMemo((): Runner<DpiOutput> | null => {
     if (!plan.ok) return null;
@@ -84,8 +84,10 @@ export function DpiWorkspace({
       view={dpiView}
       engine={engine}
       task="dpi"
-      ready={plan.ok}
-      settings={<DpiSettingsPanel values={values} set={set} plan={plan} />}
+      ready={ready}
+      settings={
+        <DpiSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
+      }
     />
   );
 }
@@ -93,11 +95,11 @@ export function DpiWorkspace({
 function DpiSettingsPanel({
   values,
   set,
-  plan,
+  problems,
 }: {
   readonly values: DpiSettings;
   readonly set: <K extends keyof DpiSettings>(name: K, value: DpiSettings[K]) => void;
-  readonly plan: DpiPlan;
+  readonly problems: DpiProblems;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
@@ -108,7 +110,7 @@ function DpiSettingsPanel({
       onChange={(value) => {
         set('dpi', value);
       }}
-      problem={plan.ok ? undefined : plan.problems.dpi}
+      problem={problems.dpi}
       optional={false}
       hint={copy.dpiWriteHint}
     />

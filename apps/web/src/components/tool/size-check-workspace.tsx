@@ -8,7 +8,7 @@
 import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
-import { SETTINGS_DEBOUNCE_MS, settingsKey } from '@/lib/tool/fields';
+import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import type { Runner } from '@/lib/tool/queue-store';
 import {
   CHECK_FORMAT_KINDS,
@@ -21,12 +21,11 @@ import {
   type CheckFormat,
   type FixTools,
   type SizeCheckOutput,
-  type SizeCheckPlan,
   type SizeCheckProblems,
   type SizeCheckSettings,
 } from '@/lib/tool/size-check';
 import { ChoiceField } from './controls';
-import { useDebounced, useEngine, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -45,8 +44,7 @@ export function SizeCheckWorkspace({
   readonly maxBytes: number;
 }) {
   const { values, set } = useToolSettings(SIZE_CHECK_FIELDS, SIZE_CHECK_DEFAULTS);
-  const settled = useDebounced(values, SETTINGS_DEBOUNCE_MS);
-  const plan = useMemo(() => planSizeCheck(settled), [settled]);
+  const { settled, plan, live, ready } = usePlan(values, planSizeCheck);
   const engine = useEngine();
   const run = useMemo((): Runner<SizeCheckOutput> | null => {
     if (!plan.ok) return null;
@@ -78,9 +76,11 @@ export function SizeCheckWorkspace({
       view={view}
       engine={engine}
       task="check"
-      ready={plan.ok}
+      ready={ready}
       produces="report"
-      settings={<SizeCheckSettingsPanel values={values} set={set} plan={plan} />}
+      settings={
+        <SizeCheckSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
+      }
     />
   );
 }
@@ -94,15 +94,14 @@ function formatLabel(format: CheckFormat, anyFormat: string): string {
 function SizeCheckSettingsPanel({
   values,
   set,
-  plan,
+  problems,
 }: {
   readonly values: SizeCheckSettings;
   readonly set: <K extends keyof SizeCheckSettings>(name: K, value: SizeCheckSettings[K]) => void;
-  readonly plan: SizeCheckPlan;
+  readonly problems: SizeCheckProblems;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
-  const problems: SizeCheckProblems = plan.ok ? {} : plan.problems;
 
   return (
     <>

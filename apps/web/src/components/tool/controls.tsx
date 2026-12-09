@@ -5,7 +5,8 @@
  * linked with `aria-describedby`, 44 px touch targets, native inputs throughout.
  */
 import { ChevronRight } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Button } from '@formtools/ui/components/button';
 import {
   FieldError,
   FieldHint,
@@ -21,16 +22,7 @@ function describedBy(...ids: (string | null)[]): string | undefined {
   return present.length === 0 ? undefined : present.join(' ');
 }
 
-export function NumberField({
-  id,
-  label,
-  value,
-  onChange,
-  problem,
-  hint,
-  optional = false,
-  className,
-}: {
+interface InputFieldProps {
   readonly id: string;
   readonly label: string;
   readonly value: string;
@@ -39,10 +31,46 @@ export function NumberField({
   readonly hint?: string;
   readonly optional?: boolean;
   readonly className?: string;
+}
+
+/** A labelled input with its hint and error; `addon` sits beside it, such as a button. */
+function InputField({
+  id,
+  label,
+  value,
+  onChange,
+  problem,
+  hint,
+  optional = false,
+  className,
+  input,
+  addon,
+}: InputFieldProps & {
+  readonly input: Pick<
+    ComponentProps<'input'>,
+    'type' | 'inputMode' | 'autoCapitalize' | 'autoComplete' | 'spellCheck'
+  >;
+  readonly addon?: ReactNode;
 }) {
   const text = useWorkspaceText();
   const hintId = hint === undefined ? null : `${id}-hint`;
   const errorId = problem === undefined ? null : `${id}-error`;
+  const control = (
+    <input
+      id={id}
+      {...input}
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+      aria-invalid={problem === undefined ? undefined : true}
+      aria-describedby={describedBy(errorId, hintId)}
+      className={fieldControlClassName({
+        invalid: problem !== undefined,
+        className: addon === undefined ? 'mt-1.5 h-12' : 'h-12 min-w-0 flex-1',
+      })}
+    />
+  );
   return (
     <div className={className}>
       <FieldLabel htmlFor={id} className="text-sm">
@@ -51,28 +79,82 @@ export function NumberField({
           <span className="font-normal text-fg-subtle"> ({text.messages.settings.optional})</span>
         ) : null}
       </FieldLabel>
-      <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        spellCheck={false}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        aria-invalid={problem === undefined ? undefined : true}
-        aria-describedby={describedBy(errorId, hintId)}
-        className={fieldControlClassName({
-          invalid: problem !== undefined,
-          className: 'mt-1.5 h-12',
-        })}
-      />
+      {addon === undefined ? (
+        control
+      ) : (
+        <div className="mt-1.5 flex gap-2">
+          {control}
+          {addon}
+        </div>
+      )}
       {hint === undefined ? null : <FieldHint id={hintId ?? undefined}>{hint}</FieldHint>}
       {problem === undefined ? null : (
         <FieldError id={errorId ?? undefined}>{problemText(text, problem)}</FieldError>
       )}
     </div>
+  );
+}
+
+const NUMBER_INPUT = {
+  type: 'text',
+  inputMode: 'decimal',
+  autoComplete: 'off',
+  spellCheck: false,
+} as const;
+
+export function NumberField(props: InputFieldProps) {
+  return <InputField {...props} input={NUMBER_INPUT} />;
+}
+
+/**
+ * A name or other words. Browsers do not suggest or remember what was typed, because on a shared
+ * computer (a cyber café) the suggestions would be other people's names.
+ */
+const TEXT_INPUT = {
+  type: 'text',
+  autoCapitalize: 'words',
+  autoComplete: 'off',
+  spellCheck: false,
+} as const;
+
+export function TextField(props: InputFieldProps) {
+  return <InputField {...props} input={TEXT_INPUT} />;
+}
+
+const DATE_INPUT = { type: 'date', autoComplete: 'off' } as const;
+
+/**
+ * A calendar day (`YYYY-MM-DD`) in the browser's own date picker, with one button beside it:
+ * "Today" while the field is empty and "Clear" once it holds a date, because some pickers have
+ * no way to empty the field.
+ */
+export function DateField({
+  today,
+  ...props
+}: InputFieldProps & {
+  /** Today's day key, read when the button is pressed. */
+  readonly today: () => string;
+}) {
+  const copy = useWorkspaceText().messages.settings;
+  const { value, onChange } = props;
+  return (
+    <InputField
+      {...props}
+      input={DATE_INPUT}
+      addon={
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="px-4"
+          onClick={() => {
+            onChange(value === '' ? today() : '');
+          }}
+        >
+          {value === '' ? copy.today : copy.clearDate}
+        </Button>
+      }
+    />
   );
 }
 

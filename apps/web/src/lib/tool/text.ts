@@ -75,5 +75,11 @@ export function problemText(text: WorkspaceText, problem: FieldProblem): string 
         pixels: text.number(problem.pixels),
         max: text.number(problem.max),
       });
+    case 'nameOrDate':
+      return problems.nameOrDate;
+    case 'tooLong':
+      return text.format(problems.tooLong, { max: text.number(problem.max) });
+    case 'date':
+      return problems.date;
   }
 }

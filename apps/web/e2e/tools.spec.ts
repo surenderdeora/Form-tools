@@ -375,3 +375,67 @@ test.describe('the image size checker', () => {
     expect(browserErrors).toEqual([]);
   });
 });
+
+test.describe('add name and date on photo', () => {
+  test('prints the name and date inside the exact pixels and keeps them out of the address', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/add-name-date-on-photo');
+    await waitForHydration(page);
+    // Text is typed while nothing is being processed. WebKit here processes photos on the main
+    // thread (its workers have no OffscreenCanvas), and once, under load, a Playwright fill that
+    // landed during processing lost its text, with the field still focused and in place (20
+    // instrumented runs did not repeat it). People type key by key, which that does not affect.
+    // Anchored: "Strip height" under “More settings” is a label too.
+    await page.getByLabel(/^Width/u).fill('200');
+    await page.getByLabel(/^Height/u).fill('230');
+    await expect(page).toHaveURL(/\/add-name-date-on-photo\?w=200&h=230$/u);
+    await expect(shown(page, 'Enter a name, a date or both.')).toHaveCount(0);
+    await page.getByLabel('Choose a photo').setInputFiles(fixture('photo.jpg'));
+    // Nothing to print yet, so the photo waits for a name or a date.
+    await expect(shown(page, 'Fix the settings marked below to continue.')).toBeVisible();
+    await expect(shown(page, 'Enter a name, a date or both.')).toBeVisible();
+    await page.getByLabel('Name', { exact: true }).fill('RAHUL KUMAR');
+    // A date field is filled by setting its value, not by typing.
+    await page.getByLabel('Date', { exact: true }).fill('2026-03-07');
+    const result = await download(page, /^Download add-name-date-on-photo-200x230-/u);
+    expect(result.info).toMatchObject({ kind: 'jpeg', width: 200, height: 230 });
+    expect(result.info.bytes).toBeLessThanOrEqual(50_000);
+    expect(result.info.hasMetadata).toBe(false);
+    await expect(shown(page, 'Meets JPG · ≤ 50 KB · 200 × 230 px')).toBeVisible();
+    expect(page.url()).not.toMatch(/RAHUL|2026/u);
+    expect(browserErrors).toEqual([]);
+  });
+
+  test('prints a Hindi name with today’s date, and the name alone once the date is cleared', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/hi/add-name-date-on-photo?df=DD.MM.YYYY');
+    await waitForHydration(page);
+    await page.getByLabel('फ़ोटो चुनें').setInputFiles(fixture('photo.jpg'));
+    await page.getByLabel('नाम', { exact: true }).fill('राहुल कुमार');
+    await page.getByRole('button', { name: 'आज', exact: true }).click();
+    const date = page.getByLabel('तारीख़', { exact: true });
+    await expect(date).toHaveValue(/^\d{4}-\d{2}-\d{2}$/u);
+    await expect(page.getByRole('radio', { name: 'DD.MM.YYYY' })).toBeChecked();
+    const dated = await download(page, /^add-name-date-on-photo-.+ डाउनलोड करें$/u);
+    expect(dated.info.kind).toBe('jpeg');
+    expect(dated.info.bytes).toBeLessThanOrEqual(50_000);
+    // Without a size, the strip is added under the photo, which is wider than it is tall.
+    expect(dated.info.height).toBeGreaterThan(dated.info.width * 0.75);
+
+    await page.getByRole('button', { name: 'हटाएँ', exact: true }).click();
+    await expect(date).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'आज', exact: true })).toBeVisible();
+    // A name alone is enough to print, so nothing asks to be fixed.
+    await expect(shown(page, 'आगे बढ़ने के लिए नीचे बताई गई सेटिंग्स ठीक करें।')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: /^photo\.jpg तैयार है।/u })).toHaveCount(
+      1,
+      { timeout: RESULT_TIMEOUT },
+    );
+    await expect(page).toHaveURL(/\/hi\/add-name-date-on-photo\?df=DD\.MM\.YYYY$/u);
+    expect(browserErrors).toEqual([]);
+  });
+});

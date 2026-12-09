@@ -102,6 +102,18 @@ export function dayKeyOf(instant: Date, timeZone: string = DEFAULT_TIME_ZONE): D
   return formatDayKey({ year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1 });
 }
 
+/**
+ * Calendar day of `instant` on the device's own clock: "today" where people are, for dates they
+ * print on their own files. Reports use `dayKeyOf` with the admin time zone instead.
+ */
+export function localDayKey(instant: Date = new Date()): DayKey {
+  return formatDayKey({
+    year: instant.getFullYear(),
+    month: instant.getMonth() + 1,
+    day: instant.getDate(),
+  });
+}
+
 /** UTC instant at which `day` begins in `timeZone` (handles DST transitions). */
 export function startOfDayUtc(day: DayKey, timeZone: string = DEFAULT_TIME_ZONE): Date {
   const date = parseDayKey(day);

@@ -7,7 +7,7 @@
 import { CircleAlert, CircleCheck, Download, FileImage, Info } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
-import { buttonClassName } from '@formtools/ui/components/button';
+import { Button, buttonClassName } from '@formtools/ui/components/button';
 import { cx } from '@formtools/ui/cx';
 import { objectUrl } from '@/lib/tool/object-urls';
 import { verdictLine, type VerdictPart } from '@/lib/tool/verdict';
@@ -27,7 +27,7 @@ export function Preview({
   const [broken, setBroken] = useState<Blob | null>(null);
   return (
     <figure className="min-w-0">
-      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-border bg-surface-sunken">
+      <div className="relative grid aspect-4/3 place-items-center overflow-hidden rounded-md border border-border bg-surface-sunken">
         {broken === blob ? (
           <p className="flex flex-col items-center gap-2 p-3 text-center text-xs text-fg-muted">
             <FileImage aria-hidden="true" className="size-6" />
@@ -132,18 +132,39 @@ export function Progress({
   );
 }
 
+/** The download button before there is a file, holding its place. */
+export function PendingDownload({ label }: { readonly label: string }) {
+  return (
+    <Button disabled>
+      <Download aria-hidden="true" />
+      {label}
+    </Button>
+  );
+}
+
+/** A finished file. `disabled` while new settings are applied, as the file no longer matches. */
 export function DownloadLink({
   blob,
   name,
   label,
   primary = true,
+  disabled = false,
 }: {
   readonly blob: Blob;
   readonly name: string;
   readonly label: string;
   readonly primary?: boolean;
+  readonly disabled?: boolean;
 }) {
   const text = useWorkspaceText();
+  if (disabled) {
+    return (
+      <Button variant={primary ? 'primary' : 'secondary'} disabled>
+        <Download aria-hidden="true" />
+        {label}
+      </Button>
+    );
+  }
   return (
     <a
       href={objectUrl(blob)}

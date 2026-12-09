@@ -9,6 +9,7 @@ import type { EngineClient } from '@formtools/tool-engine/worker/client';
 import type { TaskName } from '@formtools/tool-engine/worker/protocol';
 import {
   readFieldQuery,
+  SETTINGS_DEBOUNCE_MS,
   writeFieldQuery,
   type FieldSpecs,
   type FieldValues,
@@ -57,6 +58,22 @@ export function useToolSettings<F extends FieldSpecs>(
     setEdits((previous) => ({ ...previous, [name]: value }));
   }, []);
   return { values, set };
+}
+
+/**
+ * The settings once typing pauses, which the files are processed with, and the plan
+ * `makePlan` makes of them (pass a stable function). `live` is the plan of the settings as
+ * typed: the fields show problems with `visibleProblems(plan, live)`, and the workspace is
+ * `ready` unless both plans have a problem (ADR-0066).
+ */
+export function usePlan<V, P extends { readonly ok: boolean }>(
+  values: V,
+  makePlan: (values: V) => P,
+): { readonly settled: V; readonly plan: P; readonly live: P; readonly ready: boolean } {
+  const settled = useDebounced(values, SETTINGS_DEBOUNCE_MS);
+  const plan = useMemo(() => makePlan(settled), [makePlan, settled]);
+  const live = useMemo(() => makePlan(values), [makePlan, values]);
+  return { settled, plan, live, ready: plan.ok || live.ok };
 }
 
 /** `value` once it has stopped changing for `delayMs`. */

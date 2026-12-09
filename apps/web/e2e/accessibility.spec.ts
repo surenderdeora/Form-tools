@@ -131,6 +131,17 @@ for (const theme of THEMES) {
       expect(await violationsOf(page)).toEqual([]);
     });
 
+    test('add name and date on photo asking for the text has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/add-name-date-on-photo');
+      await waitForHydration(page);
+      await page.getByLabel('Choose a photo').setInputFiles(PHOTO_FIXTURE);
+      await expect(page.getByText('Enter a name, a date or both.')).toBeVisible();
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
     test('the contact form showing field errors has no WCAG 2.2 AA violations', async ({
       page,
     }) => {

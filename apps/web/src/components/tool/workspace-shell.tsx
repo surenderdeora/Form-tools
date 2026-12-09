@@ -28,6 +28,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { TOOL_QUEUE_MAX_FILES } from '@formtools/shared/constants';
 import type { TaskName } from '@formtools/tool-engine/worker/protocol';
 import { Button, buttonClassName } from '@formtools/ui/components/button';
+import { Skeleton } from '@formtools/ui/components/skeleton';
 import { cx } from '@formtools/ui/cx';
 import { showToast } from '@/lib/toast';
 import { blobOf, ZIP_MIME, zipFileName } from '@/lib/tool/files';
@@ -43,7 +44,15 @@ import {
 } from '@/lib/tool/view';
 import { ACCEPT, Dropzone, type DropzoneInput } from './dropzone';
 import type { EngineHandle } from './hooks';
-import { DownloadLink, Facts, Notices, Preview, Progress, VerdictLine } from './result-parts';
+import {
+  DownloadLink,
+  Facts,
+  Notices,
+  PendingDownload,
+  Preview,
+  Progress,
+  VerdictLine,
+} from './result-parts';
 import type { WorkspaceText } from '@/lib/tool/text';
 import { useWorkspaceText } from './workspace-text';
 
@@ -183,7 +192,27 @@ function progressLabel(text: WorkspaceText, progress: number | null): string {
     : text.format(text.messages.queue.progress, { percent: Math.round(progress * 100) });
 }
 
-/** The card of a single file: before and after, the facts, the verdict and the downloads. */
+/** Keeps the place of the facts and the verdict until the first result arrives. */
+function DetailsPlaceholder() {
+  return (
+    <div aria-hidden="true" className="mt-4 space-y-3">
+      <div className="flex gap-1.5">
+        <Skeleton className="h-6 w-16 rounded-sm" />
+        <Skeleton className="h-6 w-24 rounded-sm" />
+        <Skeleton className="h-6 w-20 rounded-sm" />
+      </div>
+      <Skeleton className="h-9" />
+    </div>
+  );
+}
+
+/**
+ * The card of a single file: before and after, the facts, the verdict and the downloads. Its
+ * layout holds still while the file is processed (ADR-0066): until the first result, the facts,
+ * the verdict and the download button keep their place; when new settings are applied, the last
+ * result stays, dimmed and with its downloads off, until the new one replaces it. On phones the
+ * settings sit below this card, so nothing there moves while people use them.
+ */
 function ResultCard<O>({
   tool,
   item,
@@ -205,7 +234,9 @@ function ResultCard<O>({
   const shown = item.output === null ? null : view(item.output, text);
   const preview = shown === null ? null : shown.preview;
   const busy = item.status === 'processing' || item.status === 'waiting';
-  const done = item.status === 'done' && shown !== null;
+  // The last result, while new settings are applied to the file (a failure clears it).
+  const stale = busy && shown !== null;
+  const download = text.messages.actions.download;
 
   return (
     <section
@@ -223,48 +254,60 @@ function ResultCard<O>({
         {preview === null ? (
           <OutcomeBox item={item} store={store} />
         ) : (
-          <div className={cx('min-w-0', busy && 'opacity-50 transition-opacity')}>
-            <Preview blob={preview} alt={copy.outputAlt} label={copy.output} />
+          <div className="relative min-w-0">
+            <div className={cx(stale && 'opacity-40 transition-opacity')}>
+              <Preview blob={preview} alt={copy.outputAlt} label={copy.output} />
+            </div>
+            {stale ? (
+              // Over the last result's picture, so the card keeps its height.
+              <div className="absolute inset-x-0 top-0 flex aspect-4/3 flex-col justify-center p-2">
+                <div className="space-y-3 rounded-md border border-border bg-surface-raised p-3 shadow-xs">
+                  <Progress value={item.progress} label={progressLabel(text, item.progress)} />
+                  {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
       </div>
-      {busy && preview !== null ? (
-        // New settings are being applied to a file that already has a result.
-        <div className="mt-4 flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <Progress value={item.progress} label={progressLabel(text, item.progress)} />
-          </div>
-          {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
-        </div>
-      ) : null}
-      {done ? (
-        <div className="mt-4 space-y-3">
+      {shown === null ? (
+        busy ? (
+          <DetailsPlaceholder />
+        ) : null
+      ) : (
+        <div className={cx('mt-4 space-y-3', stale && 'opacity-50 transition-opacity')}>
           <Facts items={shown.facts} />
           <VerdictLine parts={shown.verdict} />
           <Notices items={shown.notices} />
         </div>
-      ) : null}
+      )}
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        {done
-          ? shown.files.map((file, index) => (
-              <DownloadLink
-                key={file.name}
-                blob={file.blob}
-                name={file.name}
-                label={text.messages.actions.download}
-                primary={index === 0}
-              />
-            ))
-          : null}
-        {done && shown.files.length > 1 ? (
+        {shown === null ? (
+          busy ? (
+            <PendingDownload label={download} />
+          ) : null
+        ) : (
+          shown.files.map((file, index) => (
+            <DownloadLink
+              key={file.name}
+              blob={file.blob}
+              name={file.name}
+              label={download}
+              primary={index === 0}
+              disabled={stale}
+            />
+          ))
+        )}
+        {shown !== null && shown.files.length > 1 ? (
           <ZipDownload
             tool={tool}
             files={shown.files}
             version={`${item.id}:${item.key ?? ''}`}
             engine={engine}
+            disabled={stale}
           />
         ) : null}
-        {busy ? null : replace}
+        {replace}
         <CopyLinkButton />
       </div>
     </section>
@@ -329,27 +372,39 @@ function ReportCard<O>({
         </div>
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        {shown?.fix === undefined || busy ? null : <FixButton fix={shown.fix} />}
-        {busy ? null : replace}
+        {shown?.fix === undefined ? null : <FixButton fix={shown.fix} disabled={busy} />}
+        {replace}
         <CopyLinkButton />
       </div>
     </section>
   );
 }
 
-/** Opens the tool that fixes what a check found, with the same requirements set. */
+/**
+ * Opens the tool that fixes what a check found, with the same requirements set. It is
+ * `disabled`, keeping its place, while the file is checked again, as the link may no longer
+ * match.
+ */
 function FixButton({
   fix,
   compact = false,
+  disabled = false,
 }: {
   readonly fix: FixLink;
   readonly compact?: boolean;
+  readonly disabled?: boolean;
 }) {
+  const variant = compact ? 'secondary' : 'primary';
+  if (disabled) {
+    return (
+      <Button variant={variant} disabled>
+        <Wrench aria-hidden="true" />
+        {fix.label}
+      </Button>
+    );
+  }
   return (
-    <Link
-      href={fix.href}
-      className={buttonClassName({ variant: compact ? 'secondary' : 'primary' })}
-    >
+    <Link href={fix.href} className={buttonClassName({ variant })}>
       <Wrench aria-hidden="true" />
       {fix.label}
     </Link>
@@ -367,7 +422,7 @@ function OutcomeBox<O>({
   const text = useWorkspaceText();
   return (
     <div className="min-w-0">
-      <div className="flex aspect-[4/3] flex-col justify-center gap-3 rounded-md border border-border bg-surface-sunken p-3">
+      <div className="flex aspect-4/3 flex-col justify-center gap-3 rounded-md border border-border bg-surface-sunken p-3">
         {item.status === 'failed' && item.error !== null ? (
           <FailureLine item={item} store={store} />
         ) : item.status === 'done' ? (
@@ -536,11 +591,14 @@ function ZipDownload({
   files,
   version,
   engine,
+  disabled = false,
 }: {
   readonly tool: string;
   readonly files: readonly OutputFile[];
   readonly version: string;
   readonly engine: EngineHandle;
+  /** While new settings are applied, as the files no longer match. */
+  readonly disabled?: boolean;
 }) {
   const text = useWorkspaceText();
   const copy = text.messages.actions;
@@ -586,7 +644,7 @@ function ZipDownload({
     <>
       <Button
         variant={current?.kind === 'ready' ? 'secondary' : 'primary'}
-        disabled={current?.kind === 'zipping'}
+        disabled={disabled || current?.kind === 'zipping'}
         onClick={() => {
           void zip();
         }}

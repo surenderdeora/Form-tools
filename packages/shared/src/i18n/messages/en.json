@@ -420,7 +420,18 @@
       "inkLevel": "Ink level",
       "inkLevelHint": "Leave it empty to set it automatically. A higher level keeps lighter strokes; a lower one removes specks and shadows.",
       "padding": "Space around the signature (px)",
-      "paddingHint": "White space between the ink and the edges of the image."
+      "paddingHint": "White space between the ink and the edges of the image.",
+      "stripText": "Text under the photo",
+      "name": "Name",
+      "nameHint": "Type it as the form asks for it. Leave it empty to print only the date.",
+      "date": "Date",
+      "dateHint": "The date the form asks for, such as the day the photo was taken. Leave it empty to print only the name.",
+      "today": "Today",
+      "clearDate": "Clear",
+      "dateFormat": "Date format",
+      "stripHeight": "Strip height (% of the image)",
+      "stripHeightHint": "A taller strip leaves room for larger text, and the photo above it gets shorter.",
+      "stripDimensionsHint": "The size of the whole image, strip included. Leave both empty to keep the photo's size and add the strip below it, or one empty to keep the proportions."
     },
     "problems": {
       "required": "Enter a number.",
@@ -429,6 +440,9 @@
       "minAboveMax": "A portal may count this minimum as {minBytes} bytes, more than the maximum of {maxBytes} bytes. Lower the minimum or raise the maximum.",
       "dpiForUnit": "Enter a DPI to set the size in centimetres, millimetres or inches.",
       "pixels": "At this DPI that is {pixels} pixels. Use a size from 1 to {max} pixels.",
+      "nameOrDate": "Enter a name, a date or both.",
+      "tooLong": "Use at most {max} characters.",
+      "date": "Enter a real date, or pick one from the calendar.",
       "summary": "Fix the settings marked below to continue."
     }
   },

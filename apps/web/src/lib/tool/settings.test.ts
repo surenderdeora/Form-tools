@@ -8,7 +8,9 @@ import {
   readFieldQuery,
   readNumberField,
   settingsKey,
+  visibleProblems,
   writeFieldQuery,
+  type FieldProblem,
 } from './fields';
 import {
   IMAGE_TARGET_FIELDS,
@@ -129,6 +131,30 @@ describe('settings in the address', () => {
         );
       }),
     );
+  });
+});
+
+describe('problems the fields show (ADR-0066)', () => {
+  const required: FieldProblem = { kind: 'required' };
+  const range: FieldProblem = { kind: 'range', min: 1, max: 10, whole: true };
+
+  it('appear once typing pauses and go with the keystroke that fixes them', () => {
+    const both = { ok: false, problems: { a: required } } as const;
+    expect(visibleProblems(both, both)).toEqual({ a: required });
+    // Typed a moment ago: not shown until the settings settle.
+    expect(visibleProblems({ ok: true }, both)).toEqual({});
+    // Fixed by the last keystroke: gone at once.
+    expect(visibleProblems(both, { ok: true })).toEqual({});
+  });
+
+  it('show only what both readings have, in the wording of the fields as typed', () => {
+    const wider: FieldProblem = { kind: 'range', min: 1, max: 20, whole: true };
+    expect(
+      visibleProblems(
+        { ok: false, problems: { a: required, b: range } },
+        { ok: false, problems: { b: wider, c: required } },
+      ),
+    ).toEqual({ b: wider });
   });
 });
 

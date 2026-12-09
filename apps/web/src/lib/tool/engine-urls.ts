@@ -6,6 +6,13 @@
  */
 import type { EngineAssetPaths } from '../engine-assets';
 
+export type EngineFonts = EngineAssetPaths['fonts'];
+
+/** The fonts of the text the engine draws, with absolute URLs. */
+export function absoluteFonts(fonts: EngineFonts, base: string): EngineFonts {
+  return fonts.map((font) => ({ ...font, url: new URL(font.url, base).href }));
+}
+
 export function absoluteEngineAssets(paths: EngineAssetPaths, base: string): EngineAssetPaths {
   const absolute = (path: string) => new URL(path, base).href;
   return {
@@ -14,6 +21,6 @@ export function absoluteEngineAssets(paths: EngineAssetPaths, base: string): Eng
       wasmUrl: absolute(paths.pdfjs.wasmUrl),
       iccUrl: absolute(paths.pdfjs.iccUrl),
     },
-    fonts: paths.fonts.map((font) => ({ ...font, url: absolute(font.url) })),
+    fonts: absoluteFonts(paths.fonts, base),
   };
 }

@@ -5,23 +5,22 @@
  * increase image size; AGENTS.md §5–7): size, dimensions and format settings, and the engine's
  * `image` task for each file.
  */
-import { useId, useMemo } from 'react';
+import { useCallback, useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { IMAGE_OUTPUT_FORMATS } from '@formtools/shared/tools';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
-import { SETTINGS_DEBOUNCE_MS, settingsKey, type FieldProblems } from '@/lib/tool/fields';
+import { settingsKey, visibleProblems, type FieldProblems } from '@/lib/tool/fields';
 import {
   IMAGE_TARGET_FIELDS,
   IMAGE_TARGET_FITS,
   planImageTarget,
   type ImageTargetDefaults,
-  type ImageTargetPlan,
   type ImageTargetSettings,
 } from '@/lib/tool/image-target';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
 import { CheckField, ChoiceField, MoreSettings, SelectField } from './controls';
-import { useDebounced, useEngine, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -41,8 +40,11 @@ export function ImageTargetWorkspace({
   readonly maxBytes: number;
 }) {
   const { values, set } = useToolSettings(IMAGE_TARGET_FIELDS, defaults);
-  const settled = useDebounced(values, SETTINGS_DEBOUNCE_MS);
-  const plan = useMemo(() => planImageTarget(settled, goal), [settled, goal]);
+  const makePlan = useCallback(
+    (settings: ImageTargetSettings) => planImageTarget(settings, goal),
+    [goal],
+  );
+  const { settled, plan, live, ready } = usePlan(values, makePlan);
   const engine = useEngine();
   const run = useMemo((): Runner<ImageOutput> | null => {
     if (!plan.ok) return null;
@@ -72,8 +74,15 @@ export function ImageTargetWorkspace({
       view={imageView}
       engine={engine}
       task="image"
-      ready={plan.ok}
-      settings={<ImageTargetSettingsPanel values={values} set={set} plan={plan} goal={goal} />}
+      ready={ready}
+      settings={
+        <ImageTargetSettingsPanel
+          values={values}
+          set={set}
+          problems={visibleProblems(plan, live)}
+          goal={goal}
+        />
+      }
     />
   );
 }
@@ -81,7 +90,7 @@ export function ImageTargetWorkspace({
 function ImageTargetSettingsPanel({
   values,
   set,
-  plan,
+  problems,
   goal,
 }: {
   readonly values: ImageTargetSettings;
@@ -89,12 +98,11 @@ function ImageTargetSettingsPanel({
     name: K,
     value: ImageTargetSettings[K],
   ) => void;
-  readonly plan: ImageTargetPlan;
+  readonly problems: FieldProblems<typeof IMAGE_TARGET_FIELDS>;
   readonly goal: ImageTargetDefaults['goal'];
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
-  const problems: FieldProblems<typeof IMAGE_TARGET_FIELDS> = plan.ok ? {} : plan.problems;
   // Sizes in cm, mm or inches need a DPI, so its field joins them; with pixels it is advanced.
   const physical = values.unit !== 'px';
 

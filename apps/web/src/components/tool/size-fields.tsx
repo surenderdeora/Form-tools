@@ -136,6 +136,7 @@ export function DimensionFields({
   set,
   problems,
   check = false,
+  hint,
 }: {
   readonly id: string;
   readonly values: DimensionSettings;
@@ -143,6 +144,8 @@ export function DimensionFields({
   readonly problems: DimensionProblems;
   /** The fields say what a file is checked against, rather than the size to make. */
   readonly check?: boolean;
+  /** What the size covers, for tools that add to the picture. */
+  readonly hint?: string;
 }) {
   const copy = useWorkspaceText().messages.settings;
   return (
@@ -195,7 +198,7 @@ export function DimensionFields({
         )}
       </div>
       <p className="mt-2 text-xs text-fg-muted">
-        {check ? copy.checkDimensionsHint : copy.dimensionsHint}
+        {hint ?? (check ? copy.checkDimensionsHint : copy.dimensionsHint)}
       </p>
     </fieldset>
   );

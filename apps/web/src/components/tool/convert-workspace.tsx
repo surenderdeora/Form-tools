@@ -12,15 +12,14 @@ import {
   CONVERT_FIELDS,
   planConvert,
   usesQuality,
-  type ConvertPlan,
   type ConvertProblems,
   type ConvertSettings,
 } from '@/lib/tool/convert';
-import { SETTINGS_DEBOUNCE_MS, settingsKey } from '@/lib/tool/fields';
+import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
 import { ChoiceField, MoreSettings, NumberField } from './controls';
-import { useDebounced, useEngine, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
 import { DpiField } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -38,8 +37,7 @@ export function ConvertWorkspace({
   readonly maxBytes: number;
 }) {
   const { values, set } = useToolSettings(CONVERT_FIELDS, defaults);
-  const settled = useDebounced(values, SETTINGS_DEBOUNCE_MS);
-  const plan = useMemo(() => planConvert(settled), [settled]);
+  const { settled, plan, live, ready } = usePlan(values, planConvert);
   const engine = useEngine();
   const run = useMemo((): Runner<ImageOutput> | null => {
     if (!plan.ok) return null;
@@ -69,8 +67,10 @@ export function ConvertWorkspace({
       view={imageView}
       engine={engine}
       task="image"
-      ready={plan.ok}
-      settings={<ConvertSettingsPanel values={values} set={set} plan={plan} />}
+      ready={ready}
+      settings={
+        <ConvertSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
+      }
     />
   );
 }
@@ -78,15 +78,14 @@ export function ConvertWorkspace({
 function ConvertSettingsPanel({
   values,
   set,
-  plan,
+  problems,
 }: {
   readonly values: ConvertSettings;
   readonly set: <K extends keyof ConvertSettings>(name: K, value: ConvertSettings[K]) => void;
-  readonly plan: ConvertPlan;
+  readonly problems: ConvertProblems;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
-  const problems: ConvertProblems = plan.ok ? {} : plan.problems;
 
   return (
     <>

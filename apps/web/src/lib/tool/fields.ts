@@ -38,9 +38,37 @@ export type FieldProblem =
   /** Sizes in cm, mm or inches need a DPI. */
   | { readonly kind: 'dpiForUnit' }
   /** A size in cm, mm or inches comes to fewer than 1 or more than `max` pixels at this DPI. */
-  | { readonly kind: 'pixels'; readonly pixels: number; readonly max: number };
+  | { readonly kind: 'pixels'; readonly pixels: number; readonly max: number }
+  /** Nothing to print: neither a name nor a date. */
+  | { readonly kind: 'nameOrDate' }
+  /** Text longer than `max` characters. */
+  | { readonly kind: 'tooLong'; readonly max: number }
+  /** A date that does not exist. */
+  | { readonly kind: 'date' };
 
 export type FieldProblems<F extends FieldSpecs> = Partial<Record<keyof F, FieldProblem>>;
+
+/** A plan made from settings: ready to run, or stopped by problems in some fields. */
+export type SettingsPlan<P> = { readonly ok: true } | { readonly ok: false; readonly problems: P };
+
+/**
+ * The problems the fields show (ADR-0066). A problem appears once typing pauses, with the
+ * settings the files are processed with (`settled`), and goes with the keystroke that fixes it
+ * (`live`, the settings as typed), in its current wording. Fixing a setting therefore never
+ * moves the controls below it a moment later, while people reach for them.
+ */
+export function visibleProblems<K extends string>(
+  settled: SettingsPlan<Partial<Record<K, FieldProblem>>>,
+  live: SettingsPlan<Partial<Record<K, FieldProblem>>>,
+): Partial<Record<K, FieldProblem>> {
+  const shown: Partial<Record<K, FieldProblem>> = {};
+  if (settled.ok || live.ok) return shown;
+  for (const key in settled.problems) {
+    const problem = live.problems[key];
+    if (problem !== undefined) shown[key] = problem;
+  }
+  return shown;
+}
 
 /** A number as people type it: digits with an optional decimal point (group commas ignored). */
 export function parseDecimal(text: string): number | null {

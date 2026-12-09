@@ -8,7 +8,7 @@ import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { IMAGE_OUTPUT_FORMATS } from '@formtools/shared/tools';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
-import { SETTINGS_DEBOUNCE_MS, settingsKey } from '@/lib/tool/fields';
+import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
 import {
@@ -17,12 +17,11 @@ import {
   signatureView,
   toSignatureOutput,
   type SignatureOutput,
-  type SignaturePlan,
   type SignatureProblems,
   type SignatureSettings,
 } from '@/lib/tool/signature';
 import { ChoiceField, MoreSettings, NumberField } from './controls';
-import { useDebounced, useEngine, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -38,8 +37,7 @@ export function SignatureWorkspace({
   readonly maxBytes: number;
 }) {
   const { values, set } = useToolSettings(SIGNATURE_FIELDS, defaults);
-  const settled = useDebounced(values, SETTINGS_DEBOUNCE_MS);
-  const plan = useMemo(() => planSignature(settled), [settled]);
+  const { settled, plan, live, ready } = usePlan(values, planSignature);
   const engine = useEngine();
   const run = useMemo((): Runner<SignatureOutput> | null => {
     if (!plan.ok) return null;
@@ -69,8 +67,10 @@ export function SignatureWorkspace({
       view={signatureView}
       engine={engine}
       task="signature"
-      ready={plan.ok}
-      settings={<SignatureSettingsPanel values={values} set={set} plan={plan} />}
+      ready={ready}
+      settings={
+        <SignatureSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
+      }
     />
   );
 }
@@ -78,15 +78,14 @@ export function SignatureWorkspace({
 function SignatureSettingsPanel({
   values,
   set,
-  plan,
+  problems,
 }: {
   readonly values: SignatureSettings;
   readonly set: <K extends keyof SignatureSettings>(name: K, value: SignatureSettings[K]) => void;
-  readonly plan: SignaturePlan;
+  readonly problems: SignatureProblems;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
-  const problems: SignatureProblems = plan.ok ? {} : plan.problems;
   // Sizes in cm, mm or inches need a DPI, so its field joins them; with pixels it is advanced.
   const physical = values.unit !== 'px';
   const advancedProblem =
