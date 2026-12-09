@@ -91,6 +91,7 @@ const TOOLS: readonly ToolDefinition[] = [
       minKb: 10,
       width: 140,
       height: 60,
+      format: 'jpeg',
       threshold: null,
       paddingPx: 6,
       dpi: null,

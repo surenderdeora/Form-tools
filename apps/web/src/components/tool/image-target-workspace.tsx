@@ -8,7 +8,6 @@
 import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { IMAGE_OUTPUT_FORMATS } from '@formtools/shared/tools';
-import { LENGTH_UNITS } from '@formtools/shared/units';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
 import { SETTINGS_DEBOUNCE_MS, settingsKey, type FieldProblems } from '@/lib/tool/fields';
 import {
@@ -21,8 +20,9 @@ import {
 } from '@/lib/tool/image-target';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
-import { CheckField, ChoiceField, MoreSettings, NumberField, SelectField } from './controls';
+import { CheckField, ChoiceField, MoreSettings, SelectField } from './controls';
 import { useDebounced, useEngine, useToolQueue, useToolSettings } from './hooks';
+import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
 
@@ -92,98 +92,23 @@ function ImageTargetSettingsPanel({
   readonly plan: ImageTargetPlan;
   readonly goal: ImageTargetDefaults['goal'];
 }) {
-  const text = useWorkspaceText();
-  const copy = text.messages.settings;
+  const copy = useWorkspaceText().messages.settings;
   const id = useId();
   const problems: FieldProblems<typeof IMAGE_TARGET_FIELDS> = plan.ok ? {} : plan.problems;
-  // Sizes in cm, mm or inches need a DPI, so its field moves next to them.
+  // Sizes in cm, mm or inches need a DPI, so its field joins them; with pixels it is advanced.
   const physical = values.unit !== 'px';
-  const dpiField = (
-    <NumberField
-      id={`${id}-dpi`}
-      label={copy.dpi}
-      value={values.dpi}
-      onChange={(value) => {
-        set('dpi', value);
-      }}
-      problem={problems.dpi}
-      hint={copy.dpiHint}
-      optional={!physical}
-    />
-  );
-  let bytesHint: string | null = null;
-  if (plan.ok) {
-    const { minBytes, maxBytes } = plan.range;
-    bytesHint =
-      minBytes > 0
-        ? text.format(copy.bytesRange, { min: text.number(minBytes), max: text.number(maxBytes) })
-        : text.format(copy.bytesMax, { max: text.number(maxBytes) });
-  }
 
   return (
     <>
-      <fieldset>
-        <legend className="text-sm font-semibold text-fg">{copy.fileSize}</legend>
-        <div className="mt-2 grid grid-cols-2 gap-3">
-          <NumberField
-            id={`${id}-max`}
-            label={copy.maxKb}
-            value={values.maxKb}
-            onChange={(value) => {
-              set('maxKb', value);
-            }}
-            problem={problems.maxKb}
-          />
-          <NumberField
-            id={`${id}-min`}
-            label={copy.minKb}
-            value={values.minKb}
-            onChange={(value) => {
-              set('minKb', value);
-            }}
-            problem={problems.minKb}
-            optional={goal === 'shrink'}
-          />
-        </div>
-        {bytesHint === null ? null : <p className="mt-2 text-xs text-fg-muted">{bytesHint}</p>}
-      </fieldset>
-      <fieldset>
-        <legend className="text-sm font-semibold text-fg">{copy.dimensions}</legend>
-        <div className="mt-2 grid grid-cols-2 gap-3">
-          <NumberField
-            id={`${id}-width`}
-            label={copy.width}
-            value={values.width}
-            onChange={(value) => {
-              set('width', value);
-            }}
-            problem={problems.width}
-            optional
-          />
-          <NumberField
-            id={`${id}-height`}
-            label={copy.height}
-            value={values.height}
-            onChange={(value) => {
-              set('height', value);
-            }}
-            problem={problems.height}
-            optional
-          />
-          <SelectField
-            id={`${id}-unit`}
-            label={copy.unit}
-            value={values.unit}
-            options={LENGTH_UNITS.map((unit) => ({ value: unit, label: copy.units[unit] }))}
-            onChange={(value) => {
-              set('unit', value);
-            }}
-            className="col-span-2"
-          />
-          {physical ? <div className="col-span-2">{dpiField}</div> : null}
-        </div>
-        <p className="mt-2 text-xs text-fg-muted">{copy.dimensionsHint}</p>
-      </fieldset>
+      <FileSizeFields
+        id={id}
+        values={values}
+        set={set}
+        problems={problems}
+        range={plan.ok ? plan.range : null}
+        minOptional={goal === 'shrink'}
+      />
+      <DimensionFields id={id} values={values} set={set} problems={problems} />
       <ChoiceField
         name={`${id}-format`}
         legend={copy.format}
@@ -197,7 +122,17 @@ function ImageTargetSettingsPanel({
         }}
       />
       <MoreSettings summary={copy.advanced} reveal={!physical && problems.dpi !== undefined}>
-        {physical ? null : dpiField}
+        {physical ? null : (
+          <DpiField
+            id={`${id}-dpi`}
+            value={values.dpi}
+            onChange={(value) => {
+              set('dpi', value);
+            }}
+            problem={problems.dpi}
+            optional
+          />
+        )}
         <CheckField
           id={`${id}-exact`}
           label={copy.lockDimensions}

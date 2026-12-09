@@ -3,6 +3,7 @@
  * white paper, trimmed to the ink with even padding, at the size and file size the portal asks
  * for. The cleaned picture goes through the same encoder and verdict as every image tool.
  */
+import { SIGNATURE_LIMITS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ImageOutputFormat } from '@formtools/shared/tools';
@@ -26,9 +27,6 @@ import { encodeImage, type ImageResult } from './pipeline';
 import { isValidJob, workingRegion, type ImageJob } from './plan';
 import { renderAt } from './render';
 
-/** Largest padding people can ask for, in output pixels. */
-export const MAX_SIGNATURE_PADDING = 200;
-
 /**
  * Longest side the signature is analysed and cleaned at. Portals ask for signatures a few
  * hundred pixels wide, and a full 16.7-megapixel working image would need about 150 MB of pixel
@@ -39,7 +37,10 @@ export const SIGNATURE_MAX_SIDE = 2048;
 export interface SignatureJob {
   /** Part of the original to look at, in original pixels; null looks at all of it. */
   readonly crop: Rect | null;
-  /** Grey level (0–254) at or below which a pixel is ink; null finds it automatically. */
+  /**
+   * Grey level (0 to SIGNATURE_LIMITS.maxThreshold) at or below which a pixel is ink; null
+   * finds it automatically.
+   */
   readonly threshold: number | null;
   /** Paper around the ink, in output pixels. */
   readonly paddingPx: number;
@@ -60,10 +61,12 @@ export interface SignatureResult extends ImageResult {
 function isValidSignatureJob(job: SignatureJob): boolean {
   return (
     (job.threshold === null ||
-      (Number.isInteger(job.threshold) && job.threshold >= 0 && job.threshold <= 254)) &&
+      (Number.isInteger(job.threshold) &&
+        job.threshold >= 0 &&
+        job.threshold <= SIGNATURE_LIMITS.maxThreshold)) &&
     Number.isInteger(job.paddingPx) &&
     job.paddingPx >= 0 &&
-    job.paddingPx <= MAX_SIGNATURE_PADDING
+    job.paddingPx <= SIGNATURE_LIMITS.maxPaddingPx
   );
 }
 

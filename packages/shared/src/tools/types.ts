@@ -57,6 +57,8 @@ export type ToolDefaults =
       readonly minKb: number | null;
       readonly width: number | null;
       readonly height: number | null;
+      readonly format: ImageOutputFormat;
+      /** Grey level at or below which a pixel is ink; null finds it for each picture. */
       readonly threshold: number | null;
       readonly paddingPx: number;
       readonly dpi: number | null;

@@ -3,6 +3,7 @@ import { imageCompressor } from './image-compressor';
 import { increaseImageSizeKb } from './increase-image-size-kb';
 import { photoResizer } from './photo-resizer';
 import { resizeImageToKb } from './resize-image-to-kb';
+import { signatureResizer } from './signature-resizer';
 
 /** Hindi copy of the tool and size preset pages, by page slug. */
 export const HI_TOOL_CONTENT: ToolContentTable = new Map([
@@ -10,4 +11,5 @@ export const HI_TOOL_CONTENT: ToolContentTable = new Map([
   ['photo-resizer', photoResizer],
   ['image-compressor', imageCompressor],
   ['increase-image-size-kb', increaseImageSizeKb],
+  ['signature-resizer', signatureResizer],
 ]);

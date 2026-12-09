@@ -147,6 +147,40 @@ test('increase image size raises a tiny picture to the minimum', async ({
   expect(browserErrors).toEqual([]);
 });
 
+test.describe('the signature resizer', () => {
+  test('cleans a photographed signature to the exact pixels and KB', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/signature-resizer');
+    await waitForHydration(page);
+    await page.getByLabel('Choose a photo').setInputFiles(fixture('signature.jpg'));
+    const result = await download(page, /^Download signature-resizer-140x60-/u);
+    expect(result.info).toMatchObject({ kind: 'jpeg', width: 140, height: 60 });
+    expect(result.info.bytes).toBeGreaterThanOrEqual(10 * 1024);
+    expect(result.info.bytes).toBeLessThanOrEqual(20_000);
+    await expect(shown(page, 'Meets JPG · 10–20 KB · 140 × 60 px')).toBeVisible();
+    await expect(shown(page, /^The ink level was set automatically to \d+\./u)).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  });
+
+  test('uses the ink level of a settings link and explains padding that leaves no room', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/signature-resizer?ink=120');
+    await waitForHydration(page);
+    await page.getByLabel('Choose a photo').setInputFiles(fixture('signature.jpg'));
+    await download(page, /^Download signature-resizer-140x60-/u);
+    await expect(shown(page, /^The ink level was set automatically/u)).toHaveCount(0);
+    await page.locator('summary', { hasText: 'More settings' }).click();
+    await expect(page.getByLabel('Ink level')).toHaveValue('120');
+    await page.getByLabel('Space around the signature').fill('30');
+    await expect(shown(page, 'Enter a whole number from 0 to 29.')).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  });
+});
+
 /** Names of the files in a ZIP archive, read from its central directory. */
 function zipEntryNames(bytes: Uint8Array): string[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

@@ -64,6 +64,14 @@ export const PDF_LIMITS = {
   maxStatedDpi: 2400,
 } as const;
 
+/** What the signature tool accepts (AGENTS.md §7). */
+export const SIGNATURE_LIMITS = {
+  /** Highest grey level that may count as ink; at 255 the white paper would be ink too. */
+  maxThreshold: 254,
+  /** Most paper around the ink, in output pixels. */
+  maxPaddingPx: 200,
+} as const;
+
 /** The name and date strip under a photo (AGENTS.md §7). */
 export const NAME_DATE_STRIP = {
   /** Share of the output height the strip takes. */

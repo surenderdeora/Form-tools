@@ -336,6 +336,9 @@
       },
       "page": {
         "resolution-reduced": "Page {page} is too large to draw at {requested} DPI on this device, so it was drawn at {dpi} DPI."
+      },
+      "signature": {
+        "autoInkLevel": "The ink level was set automatically to {level}. If lines look faint or broken, enter a higher level under “{advanced}”; if specks or shadows show, enter a lower one."
       }
     },
     "actions": {
@@ -379,7 +382,11 @@
         "cover": "Crop to fill",
         "contain": "Fit inside a white border",
         "fill": "Stretch"
-      }
+      },
+      "inkLevel": "Ink level",
+      "inkLevelHint": "Leave it empty to set it automatically. A higher level keeps lighter strokes; a lower one removes specks and shadows.",
+      "padding": "Space around the signature (px)",
+      "paddingHint": "White space between the ink and the edges of the image."
     },
     "problems": {
       "required": "Enter a number.",

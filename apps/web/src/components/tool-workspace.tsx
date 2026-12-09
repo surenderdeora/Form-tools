@@ -14,7 +14,9 @@ import type {
 } from '@formtools/shared/tools';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
 import { workspaceText } from '@/lib/tool/page-text';
+import { signatureDefaults } from '@/lib/tool/signature';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
+import { SignatureWorkspace } from './tool/signature-workspace';
 import { WorkspaceTextProvider } from './tool/workspace-text';
 
 interface WorkspaceInput<E extends ToolEngine> {
@@ -34,6 +36,13 @@ const WORKSPACES: WorkspaceTable = {
       batch={tool.batch}
       goal={defaults.goal}
       defaults={imageTargetDefaults(defaults, preset)}
+      maxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  signature: ({ tool, defaults, preset, settings }) => (
+    <SignatureWorkspace
+      tool={tool.slug}
+      defaults={signatureDefaults(defaults, preset)}
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),
