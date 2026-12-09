@@ -62,7 +62,9 @@ describe('revalidation signatures', () => {
     ).resolves.toBe('invalid');
   });
 
-  it('detects any single-character change of the signature', async () => {
+  // A hundred HMACs on the thread pool take milliseconds alone, but seconds while every package's
+  // tests (three browsers among them) share the CPU; the default 5 s limit then fails at random.
+  it('detects any single-character change of the signature', { timeout: 30_000 }, async () => {
     const signed = await signRevalidation(SECRET, BODY, NOW);
     await fc.assert(
       fc.asyncProperty(fc.nat({ max: 63 }), fc.nat({ max: 15 }), async (position, nibble) => {
