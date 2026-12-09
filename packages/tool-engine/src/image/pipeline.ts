@@ -26,6 +26,8 @@ export type ImageNotice =
   | 'resized'
   /** The output has more pixels than the original part it shows. */
   | 'upscaled'
+  /** The picture kept its size, but at most the working size: the original was larger. */
+  | 'reduced'
   /** Filler bytes brought the file up to the minimum size. */
   | 'padded';
 
@@ -46,8 +48,13 @@ export async function processImage(
   const planned = planOutput(decoded.original, working, job);
   if (!planned.ok) return planned;
   const result = await encodeImage(decoded.image, planned.value.render, planned.value.size, job);
-  if (!result.ok || !planned.value.upscaled) return result;
-  return ok({ ...result.value, notices: [...result.value.notices, 'upscaled'] });
+  if (!result.ok) return result;
+  const { notices } = result.value;
+  const added: ImageNotice[] = [];
+  if (planned.value.upscaled) added.push('upscaled');
+  // A search that made the picture smaller has said so already.
+  if (planned.value.reduced && !notices.includes('resized')) added.push('reduced');
+  return added.length === 0 ? result : ok({ ...result.value, notices: [...notices, ...added] });
 }
 
 /** Encodes `image` drawn by `plan` at `size` as the job asks, then checks the file. */

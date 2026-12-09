@@ -20,14 +20,28 @@ const PHOTO = { width: 4000, height: 3000 };
 const WORKING = { width: 2000, height: 1500 };
 
 describe('planning the output', () => {
-  it('keeps the working size when no dimensions are given', () => {
+  it('keeps the working size without dimensions, and says when the original was larger', () => {
     expect(planOutput(PHOTO, WORKING, JOB)).toEqual({
       ok: true,
       value: {
         render: { region: { x: 0, y: 0, ...WORKING }, fit: 'cover', flatten: true },
         size: WORKING,
         upscaled: false,
+        reduced: true,
       },
+    });
+    // At its own size, a photo no larger than the working size keeps every pixel.
+    expect(planOutput(WORKING, WORKING, JOB)).toMatchObject({ value: { reduced: false } });
+    // A size asked for is not a reduction, nor is a crop shown at the original's own pixels.
+    expect(planOutput(PHOTO, WORKING, { ...JOB, width: 300 })).toMatchObject({
+      value: { reduced: false },
+    });
+    const crop = { x: 10, y: 10, width: 100, height: 80 };
+    expect(planOutput(PHOTO, PHOTO, { ...JOB, crop })).toMatchObject({
+      value: { size: { width: 100, height: 80 }, reduced: false },
+    });
+    expect(planOutput(PHOTO, WORKING, { ...JOB, crop })).toMatchObject({
+      value: { size: { width: 50, height: 40 }, reduced: true },
     });
   });
 

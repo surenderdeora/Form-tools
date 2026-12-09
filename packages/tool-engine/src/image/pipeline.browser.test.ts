@@ -9,8 +9,9 @@ import {
   sizeOf,
   UPRIGHT,
 } from '../test-support/browser';
-import { FIXTURES, PATTERN_SIZE, PHOTO_SIZE } from '../test-support/fixtures';
+import { FIXTURES, HUGE_SIZE, PATTERN_SIZE, PHOTO_SIZE } from '../test-support/fixtures';
 import { canEncodeWebp } from './encode';
+import { workingSize } from './geometry';
 import { processImage, type ImageResult } from './pipeline';
 import type { ImageJob } from './plan';
 
@@ -194,6 +195,14 @@ describe('the image pipeline', () => {
     expect(result.notices).toContain('resized');
     expect(result.size.width).toBeLessThan(PHOTO_SIZE.width);
     expect(result.verdict.ok).toBe(true);
+  });
+
+  it('says when a huge photo was made smaller to be processed, unless a size was asked for', async () => {
+    const kept = await run(FIXTURES.huge, {});
+    expect(kept.size).toEqual(workingSize(HUGE_SIZE));
+    expect(kept.notices).toEqual(['reduced']);
+    const sized = await run(FIXTURES.huge, { width: 1200 });
+    expect(sized).toMatchObject({ size: { width: 1200, height: 800 }, notices: [] });
   });
 
   it('reports a DPI that WebP cannot store as a failed check', async () => {

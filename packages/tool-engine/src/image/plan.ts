@@ -41,6 +41,11 @@ export interface OutputPlan {
   readonly size: Size;
   /** The output has more pixels than the part of the original it shows. */
   readonly upscaled: boolean;
+  /**
+   * The output keeps the picture's own size but has fewer pixels than the original part it
+   * shows, because the original was larger than the working size.
+   */
+  readonly reduced: boolean;
 }
 
 function isSide(value: number | null): boolean {
@@ -98,6 +103,9 @@ export function planOutput(
   const upscaled =
     drawn.target.width > drawn.source.width + 0.5 ||
     drawn.target.height > drawn.source.height + 0.5;
+  const reduced =
+    output === kept &&
+    (kept.width < Math.round(crop.width) || kept.height < Math.round(crop.height));
   if (upscaled && !job.allowUpscale) {
     return err(
       new AppError('IMAGE_TOO_SMALL', {
@@ -112,6 +120,7 @@ export function planOutput(
     render: { region, fit: job.fit, flatten: job.format === 'jpeg' || job.background === 'white' },
     size: output,
     upscaled,
+    reduced,
   });
 }
 

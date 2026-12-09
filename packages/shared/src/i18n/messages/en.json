@@ -326,6 +326,7 @@
         "webp-fallback": "Your browser can't save WebP images, so the file was saved as JPG, which portals accept.",
         "resized": "To fit the size limit, the picture was made smaller: {width} × {height} px.",
         "upscaled": "The photo was smaller than the size you asked for, so it was enlarged. Enlarged photos can look less sharp.",
+        "reduced": "This picture is larger than {max} px on its longest side, so it was made {width} × {height} px, a size phones can process safely.",
         "padded": "The file was below the minimum size, so filler data that does not change the picture was added."
       },
       "pdf": {
@@ -371,9 +372,13 @@
       },
       "dimensionsHint": "Leave both empty to keep the size, or one empty to keep the proportions.",
       "format": "Format",
+      "quality": "Quality",
+      "qualityHint": "From 1 to 100. A higher number keeps more detail and makes a larger file.",
+      "pngLossless": "PNG is saved without any loss, so it has no quality setting.",
       "advanced": "More settings",
       "dpi": "DPI",
       "dpiHint": "Written into the file for forms that ask for a DPI. Sizes in cm, mm or inches are worked out from it.",
+      "dpiWriteHint": "Written into the file for forms that ask for a DPI. The pixels stay the same.",
       "lockDimensions": "Keep these exact pixels",
       "lockDimensionsHint": "When this is off, the picture may be made smaller to reach the size limit.",
       "allowUpscale": "Allow enlarging small photos",

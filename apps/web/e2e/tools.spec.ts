@@ -223,3 +223,49 @@ test('the image compressor processes a batch and downloads it as one ZIP', async
   for (const name of names) expect(name).toMatch(/^image-compressor-\d+x\d+-\d+kb\.jpg$/u);
   expect(browserErrors).toEqual([]);
 });
+
+test.describe('the image converter', () => {
+  test('turns a transparent PNG into a JPG on white at the same pixels', async ({
+    page,
+    browserErrors,
+  }) => {
+    const original = inspectImage(new Uint8Array(await readFile(fixture('transparent.png'))));
+    if (!original.ok) throw original.error;
+    const { width, height } = original.value;
+    await page.goto('/image-converter');
+    await waitForHydration(page);
+    await page.getByLabel('Choose photos').setInputFiles(fixture('transparent.png'));
+    const result = await download(page, /^Download image-converter-/u);
+    expect(result.info).toMatchObject({ kind: 'jpeg', width, height, hasAlpha: false });
+    expect(result.name).toMatch(
+      new RegExp(`^image-converter-${String(width)}x${String(height)}-\\d+kb\\.jpg$`, 'u'),
+    );
+    await expect(shown(page, `Meets JPG · ${String(width)} × ${String(height)} px`)).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  });
+
+  test('converts a batch to PNG, which has no quality to set', async ({ page, browserErrors }) => {
+    await page.goto('/image-converter?fmt=png');
+    await waitForHydration(page);
+    await expect(page.getByLabel('Quality')).toHaveCount(0);
+    await expect(
+      shown(page, 'PNG is saved without any loss, so it has no quality setting.'),
+    ).toBeVisible();
+    await page
+      .getByLabel('Choose photos')
+      .setInputFiles([fixture('photo.jpg'), fixture('signature.jpg')]);
+    await expect(page.getByRole('status').filter({ hasText: '2 files are ready.' })).toHaveCount(
+      1,
+      { timeout: RESULT_TIMEOUT },
+    );
+    const [archive] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download all (ZIP)' }).click(),
+    ]);
+    expect(archive.suggestedFilename()).toBe('image-converter-2-files.zip');
+    const names = zipEntryNames(await bytesOf(archive));
+    expect(names).toHaveLength(2);
+    for (const name of names) expect(name).toMatch(/^image-converter-\d+x\d+-\d+kb\.png$/u);
+    expect(browserErrors).toEqual([]);
+  });
+});

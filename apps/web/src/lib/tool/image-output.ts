@@ -2,6 +2,7 @@
  * Results of the image tools (AGENTS.md §6–7): the file to download, named after the tool and
  * its size, and what the engine read back from its bytes, as the workspace shows them.
  */
+import { CANVAS_LIMITS } from '@formtools/shared/constants';
 import { KIND_LABELS, type ImageKind } from '@formtools/tool-engine/core/detect';
 import type { ImageNotice, ImageResult } from '@formtools/tool-engine/image/pipeline';
 import type { ImageCheck } from '@formtools/tool-engine/image/verdict';
@@ -51,9 +52,17 @@ export function imageBlobs(output: ImageOutput): readonly Blob[] {
 
 function noticeText(text: WorkspaceText, notice: ImageNotice, output: ImageOutput): string {
   const message = text.messages.notices.image[notice];
-  return notice === 'resized'
-    ? text.format(message, { width: text.number(output.width), height: text.number(output.height) })
-    : message;
+  const size = { width: text.number(output.width), height: text.number(output.height) };
+  switch (notice) {
+    case 'resized':
+      return text.format(message, size);
+    case 'reduced':
+      return text.format(message, { ...size, max: text.number(CANVAS_LIMITS.workingMaxSide) });
+    case 'webp-fallback':
+    case 'upscaled':
+    case 'padded':
+      return message;
+  }
 }
 
 export function imageView(output: ImageOutput, text: WorkspaceText): ItemView {

@@ -12,9 +12,11 @@ import type {
   ToolDefinition,
   ToolEngine,
 } from '@formtools/shared/tools';
+import { convertDefaults } from '@/lib/tool/convert';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
 import { workspaceText } from '@/lib/tool/page-text';
 import { signatureDefaults } from '@/lib/tool/signature';
+import { ConvertWorkspace } from './tool/convert-workspace';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
 import { SignatureWorkspace } from './tool/signature-workspace';
 import { WorkspaceTextProvider } from './tool/workspace-text';
@@ -36,6 +38,14 @@ const WORKSPACES: WorkspaceTable = {
       batch={tool.batch}
       goal={defaults.goal}
       defaults={imageTargetDefaults(defaults, preset)}
+      maxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  'image-convert': ({ tool, defaults, settings }) => (
+    <ConvertWorkspace
+      tool={tool.slug}
+      batch={tool.batch}
+      defaults={convertDefaults(defaults)}
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),

@@ -130,6 +130,10 @@ describe('image results', () => {
     const plain = imageView({ ...output, dpi: null, notices: ['upscaled'] }, text);
     expect(plain.facts).not.toContain('300 DPI');
     expect(plain.notices).toEqual([text.messages.notices.image.upscaled]);
+    const reduced = imageView({ ...output, width: 4096, height: 2731, notices: ['reduced'] }, text);
+    expect(reduced.notices).toEqual([
+      'This picture is larger than 4,096 px on its longest side, so it was made 4,096 × 2,731 px, a size phones can process safely.',
+    ]);
   });
 });
 

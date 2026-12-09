@@ -74,7 +74,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] All v1 image tools
   - [x] Photo resizer, image compressor, increase image size in KB (the size workspace)
   - [x] Signature resizer
-  - [ ] Image converter
+  - [x] Image converter
   - [ ] Change image DPI
   - [ ] Image size checker
   - [ ] Add name and date on photo

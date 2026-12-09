@@ -77,19 +77,24 @@ export function FileSizeFields({
   );
 }
 
-/** The DPI field; sizes in cm, mm or inches need it, so it is required then. */
+/**
+ * The DPI field; sizes in cm, mm or inches need it, so it is required then. Tools without
+ * dimensions give it a hint of their own.
+ */
 export function DpiField({
   id,
   value,
   onChange,
   problem,
   optional,
+  hint,
 }: {
   readonly id: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly problem: FieldProblem | undefined;
   readonly optional: boolean;
+  readonly hint?: string;
 }) {
   const copy = useWorkspaceText().messages.settings;
   return (
@@ -99,7 +104,7 @@ export function DpiField({
       value={value}
       onChange={onChange}
       problem={problem}
-      hint={copy.dpiHint}
+      hint={hint ?? copy.dpiHint}
       optional={optional}
     />
   );

@@ -1,5 +1,6 @@
 import type { ToolContentTable } from '../types';
 import { imageCompressor } from './image-compressor';
+import { imageConverter } from './image-converter';
 import { increaseImageSizeKb } from './increase-image-size-kb';
 import { photoResizer } from './photo-resizer';
 import { resizeImageToKb } from './resize-image-to-kb';
@@ -12,4 +13,5 @@ export const EN_TOOL_CONTENT: ToolContentTable = new Map([
   ['image-compressor', imageCompressor],
   ['increase-image-size-kb', increaseImageSizeKb],
   ['signature-resizer', signatureResizer],
+  ['image-converter', imageConverter],
 ]);
