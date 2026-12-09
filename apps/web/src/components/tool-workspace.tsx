@@ -13,10 +13,12 @@ import type {
   ToolEngine,
 } from '@formtools/shared/tools';
 import { convertDefaults } from '@/lib/tool/convert';
+import { dpiDefaults } from '@/lib/tool/dpi';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
 import { workspaceText } from '@/lib/tool/page-text';
 import { signatureDefaults } from '@/lib/tool/signature';
 import { ConvertWorkspace } from './tool/convert-workspace';
+import { DpiWorkspace } from './tool/dpi-workspace';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
 import { SignatureWorkspace } from './tool/signature-workspace';
 import { WorkspaceTextProvider } from './tool/workspace-text';
@@ -46,6 +48,15 @@ const WORKSPACES: WorkspaceTable = {
       tool={tool.slug}
       batch={tool.batch}
       defaults={convertDefaults(defaults)}
+      maxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  'image-dpi': ({ tool, defaults, settings }) => (
+    <DpiWorkspace
+      tool={tool.slug}
+      batch={tool.batch}
+      defaults={dpiDefaults(defaults)}
+      quality={defaults.quality}
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),

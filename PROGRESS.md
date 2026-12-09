@@ -75,7 +75,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
   - [x] Photo resizer, image compressor, increase image size in KB (the size workspace)
   - [x] Signature resizer
   - [x] Image converter
-  - [ ] Change image DPI
+  - [x] Change image DPI
   - [ ] Image size checker
   - [ ] Add name and date on photo
   - [ ] Crop image (rotate, flip, aspect presets)

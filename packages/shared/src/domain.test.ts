@@ -11,7 +11,7 @@ import {
   validateAdsTxt,
   type AdsSettings,
 } from './ads';
-import { NAME_DATE_STRIP, SIGNATURE_LIMITS } from './constants';
+import { IMAGE_OUTPUT_LIMITS, NAME_DATE_STRIP, SIGNATURE_LIMITS } from './constants';
 import { PAGE_TYPE_ATTRIBUTE, PAGE_TYPES, pageTypeAttribute } from './page-types';
 import {
   analyticsEventSchema,
@@ -67,6 +67,12 @@ describe('tool registry', () => {
         expect(STRIP_DATE_FORMATS).toContain(tool.defaults.dateFormat);
         expect(tool.defaults.stripRatio).toBeGreaterThanOrEqual(NAME_DATE_STRIP.minRatio);
         expect(tool.defaults.stripRatio).toBeLessThanOrEqual(NAME_DATE_STRIP.maxRatio);
+      }
+      if (tool.defaults.engine === 'image-dpi') {
+        expect(tool.defaults.dpi).toBeGreaterThanOrEqual(IMAGE_OUTPUT_LIMITS.minDpi);
+        expect(tool.defaults.dpi).toBeLessThanOrEqual(IMAGE_OUTPUT_LIMITS.maxDpi);
+        expect(tool.defaults.quality).toBeGreaterThan(0);
+        expect(tool.defaults.quality).toBeLessThanOrEqual(1);
       }
       if (tool.defaults.engine === 'signature') {
         expect(tool.defaults.paddingPx).toBeLessThanOrEqual(SIGNATURE_LIMITS.maxPaddingPx);

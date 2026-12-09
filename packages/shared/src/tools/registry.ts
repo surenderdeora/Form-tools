@@ -231,7 +231,7 @@ const TOOLS: readonly ToolDefinition[] = [
     icon: 'printer',
     input: 'images',
     batch: true,
-    defaults: { engine: 'image-dpi', dpi: 300 },
+    defaults: { engine: 'image-dpi', dpi: 300, quality: 0.9 },
     examPresets: false,
     related: ['image-size-checker', 'photo-resizer', 'resize-image-to-kb', 'image-converter'],
     adEligible: true,

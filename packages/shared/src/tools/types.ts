@@ -72,7 +72,12 @@ export type ToolDefaults =
       readonly engine: 'image-crop';
       readonly aspect: 'free' | '1:1' | '3:4' | '4:3' | '35:45' | '2:2' | '16:9';
     }
-  | { readonly engine: 'image-dpi'; readonly dpi: number }
+  | {
+      readonly engine: 'image-dpi';
+      readonly dpi: number;
+      /** JPG quality (0–1) of files whose format cannot store a DPI, which are saved as JPG. */
+      readonly quality: number;
+    }
   | {
       readonly engine: 'image-name-date';
       readonly dateFormat: StripDateFormat;

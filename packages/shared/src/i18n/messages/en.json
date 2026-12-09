@@ -340,6 +340,11 @@
       },
       "signature": {
         "autoInkLevel": "The ink level was set automatically to {level}. If lines look faint or broken, enter a higher level under “{advanced}”; if specks or shadows show, enter a lower one."
+      },
+      "dpi": {
+        "previous": "The original file stated {dpi} DPI.",
+        "previousNone": "The original file stated no DPI.",
+        "converted": "This file's format can't store a DPI in this tool, so it was saved as JPG with the DPI."
       }
     },
     "actions": {

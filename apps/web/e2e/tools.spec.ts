@@ -269,3 +269,38 @@ test.describe('the image converter', () => {
     expect(browserErrors).toEqual([]);
   });
 });
+
+test.describe('change image DPI', () => {
+  test('writes the DPI into a JPG without touching its pixels', async ({ page, browserErrors }) => {
+    const original = inspectImage(new Uint8Array(await readFile(fixture('density-300.jpg'))));
+    if (!original.ok) throw original.error;
+    await page.goto('/change-image-dpi?dpi=200');
+    await waitForHydration(page);
+    await page.getByLabel('Choose photos').setInputFiles(fixture('density-300.jpg'));
+    const result = await download(page, /^Download change-image-dpi-/u);
+    expect(result.info).toMatchObject({
+      kind: 'jpeg',
+      width: original.value.width,
+      height: original.value.height,
+      density: { x: 200, y: 200 },
+    });
+    await expect(shown(page, 'Meets JPG · 200 DPI')).toBeVisible();
+    await expect(shown(page, 'The original file stated 300 DPI.')).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  });
+
+  test('saves a WebP as a JPG with the DPI', async ({ page, browserErrors }) => {
+    await page.goto('/change-image-dpi');
+    await waitForHydration(page);
+    await page.getByLabel('Choose photos').setInputFiles(fixture('pattern.webp'));
+    const result = await download(page, /^Download change-image-dpi-/u);
+    expect(result.info).toMatchObject({ kind: 'jpeg', density: { x: 300, y: 300 } });
+    await expect(
+      shown(
+        page,
+        "This file's format can't store a DPI in this tool, so it was saved as JPG with the DPI.",
+      ),
+    ).toBeVisible();
+    expect(browserErrors).toEqual([]);
+  });
+});

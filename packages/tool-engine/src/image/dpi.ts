@@ -19,6 +19,7 @@ import {
 } from './jpeg';
 import type { Orientation } from './orientation';
 import { setPngDensity, stripPngMetadata } from './png';
+import { checkImage, NO_REQUIREMENTS, type ImageVerdict } from './verdict';
 
 /** Formats whose density field this engine writes. */
 export const DENSITY_KINDS = ['jpeg', 'png'] as const satisfies readonly ImageKind[];
@@ -29,6 +30,8 @@ export interface DensityChange {
   readonly kind: DensityKind;
   /** What the original file stated. */
   readonly previous: Density | null;
+  /** The new file read back: its format, size and the DPI it states. */
+  readonly verdict: ImageVerdict;
 }
 
 /** Whole numbers from 1 up to the largest density a JFIF header can hold. */
@@ -52,16 +55,12 @@ export function changeDensity(
       ? jpegWithDensity(bytes, dpi, original.value.orientation)
       : pngWithDensity(bytes, dpi);
   // Read back: the file must state exactly the number asked for (AGENTS.md §7).
-  const check = written === null ? null : inspectImage(written);
-  if (
-    written === null ||
-    !check?.ok ||
-    check.value.density?.x !== dpi ||
-    check.value.density.y !== dpi
-  ) {
+  const verdict =
+    written === null ? null : checkImage(written, { ...NO_REQUIREMENTS, formats: [kind], dpi });
+  if (written === null || verdict === null || !verdict.ok || !verdict.value.ok) {
     return err(new AppError('FILE_CORRUPT'));
   }
-  return ok({ bytes: written, kind, previous: original.value.density });
+  return ok({ bytes: written, kind, previous: original.value.density, verdict: verdict.value });
 }
 
 function jpegWithDensity(

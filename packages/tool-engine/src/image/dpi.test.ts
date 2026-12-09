@@ -27,7 +27,18 @@ describe('changing the DPI of a JPEG', () => {
     const result = changeDensity(photo, 300);
     if (!result.ok) throw new Error(result.error.code);
     // libvips wrote its default of 1 pixel per millimetre (25.4 dpi) into the Exif header.
-    expect(result.value).toMatchObject({ kind: 'jpeg', previous: { x: 25, y: 25 } });
+    expect(result.value).toMatchObject({
+      kind: 'jpeg',
+      previous: { x: 25, y: 25 },
+      verdict: {
+        ok: true,
+        info: { kind: 'jpeg', density: { x: 300, y: 300 } },
+        checks: [
+          { kind: 'format', ok: true, expected: ['jpeg'], actual: 'jpeg' },
+          { kind: 'dpi', ok: true, expected: 300, actual: { x: 300, y: 300 } },
+        ],
+      },
+    });
     const { bytes } = result.value;
     expect(readJpegInfo(bytes)).toMatchObject({ density: { x: 300, y: 300 }, hasMetadata: false });
     expect(scanData(bytes)).toEqual(scanData(photo));
