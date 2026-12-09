@@ -116,3 +116,76 @@ test.describe('resize image to KB', () => {
     expect(browserErrors).toEqual([]);
   });
 });
+
+test('the photo resizer makes the exact pixels inside the KB range', async ({
+  page,
+  browserErrors,
+}) => {
+  await page.goto('/photo-resizer');
+  await waitForHydration(page);
+  await page.getByLabel('Choose a photo').setInputFiles(fixture('photo.jpg'));
+  const result = await download(page, /^Download photo-resizer-200x230-/u);
+  expect(result.info).toMatchObject({ kind: 'jpeg', width: 200, height: 230 });
+  expect(result.info.bytes).toBeGreaterThanOrEqual(20 * 1024);
+  expect(result.info.bytes).toBeLessThanOrEqual(50_000);
+  await expect(shown(page, 'Meets JPG · 20–50 KB · 200 × 230 px')).toBeVisible();
+  expect(browserErrors).toEqual([]);
+});
+
+test('increase image size raises a tiny picture to the minimum', async ({
+  page,
+  browserErrors,
+}) => {
+  await page.goto('/increase-image-size-kb');
+  await waitForHydration(page);
+  await page.getByLabel('Choose a photo').setInputFiles(fixture('tiny.jpg'));
+  const result = await download(page, /^Download increase-image-size-kb-/u);
+  expect(result.info.kind).toBe('jpeg');
+  expect(result.info.bytes).toBeGreaterThanOrEqual(20 * 1024);
+  expect(result.info.bytes).toBeLessThanOrEqual(50_000);
+  await expect(shown(page, 'Meets JPG · 20–50 KB')).toBeVisible();
+  expect(browserErrors).toEqual([]);
+});
+
+/** Names of the files in a ZIP archive, read from its central directory. */
+function zipEntryNames(bytes: Uint8Array): string[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
+  if (end < 0) throw new Error('Not a ZIP archive');
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  const names: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    if (view.getUint32(at, true) !== 0x02014b50) throw new Error('Damaged central directory');
+    const nameLength = view.getUint16(at + 28, true);
+    const extraLength = view.getUint16(at + 30, true);
+    const commentLength = view.getUint16(at + 32, true);
+    names.push(new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength)));
+    at += 46 + nameLength + extraLength + commentLength;
+  }
+  return names;
+}
+
+test('the image compressor processes a batch and downloads it as one ZIP', async ({
+  page,
+  browserErrors,
+}) => {
+  await page.goto('/image-compressor');
+  await waitForHydration(page);
+  await page
+    .getByLabel('Choose photos')
+    .setInputFiles([fixture('photo.jpg'), fixture('signature.jpg')]);
+  await expect(page.getByRole('status').filter({ hasText: '2 files are ready.' })).toHaveCount(1, {
+    timeout: RESULT_TIMEOUT,
+  });
+  const [archive] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download all (ZIP)' }).click(),
+  ]);
+  expect(archive.suggestedFilename()).toBe('image-compressor-2-files.zip');
+  const names = zipEntryNames(await bytesOf(archive));
+  expect(names).toHaveLength(2);
+  for (const name of names) expect(name).toMatch(/^image-compressor-\d+x\d+-\d+kb\.jpg$/u);
+  expect(browserErrors).toEqual([]);
+});

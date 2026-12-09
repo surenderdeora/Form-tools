@@ -72,6 +72,14 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 - [x] Shared tool workspace UI (dropzone, settings, result card, actions, batch queue + ZIP); the result card explains every engine notice (`ImageNotice`, `PdfNotice` such as `rasterized`, `PageImageNotice`) with EN + HI messages; the web app adds `@formtools/tool-engine` to its dependencies and `transpilePackages`, runs engine work through `createEngineClient` (ADR-0063) and passes absolute font and pdf.js data URLs — ADR-0064: one `[slug]` route generating every registry slug (a page without copy or workspace renders the 404 view; Next.js 16.5 loops on prefetches of slugs left out), a workspace per engine chosen on the server, settings mirrored in the address, an ICU-subset formatter instead of next-intl in the browser, engine files under `/engine/<package>@<version>/` made absolute by `absoluteEngineAssets`; first page: Resize Image to KB (EN + HI); browser tests in six projects (process → download → assert bytes, name and metadata; settings link; invalid settings; unsupported file) and axe on a result with a setting error; ADR-0043 amendment (local runs use four workers; Firefox 159 crashes when `ariaLabelledByElements` is read after a worker task, so axe falls back to the attribute there)
 - [ ] All v1 image tools
+  - [x] Photo resizer, image compressor, increase image size in KB (the size workspace)
+  - [ ] Signature resizer
+  - [ ] Image converter
+  - [ ] Change image DPI
+  - [ ] Image size checker
+  - [ ] Add name and date on photo
+  - [ ] Crop image (rotate, flip, aspect presets)
+  - [ ] Passport photo maker (built with the preset system; hidden until a passport or visa preset is published)
 - [ ] All v1 PDF tools (the web app serves pdf.js's `cmaps/`, `wasm/` without QuickJS, and `iccs/` folders, never `standard_fonts/`, and the license inventory lists their components; ADR-0059)
 - [ ] Calculators
 - [ ] Preset pages (≤ 25)

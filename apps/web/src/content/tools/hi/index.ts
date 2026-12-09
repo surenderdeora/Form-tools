@@ -1,5 +1,13 @@
 import type { ToolContentTable } from '../types';
+import { imageCompressor } from './image-compressor';
+import { increaseImageSizeKb } from './increase-image-size-kb';
+import { photoResizer } from './photo-resizer';
 import { resizeImageToKb } from './resize-image-to-kb';
 
 /** Hindi copy of the tool and size preset pages, by page slug. */
-export const HI_TOOL_CONTENT: ToolContentTable = new Map([['resize-image-to-kb', resizeImageToKb]]);
+export const HI_TOOL_CONTENT: ToolContentTable = new Map([
+  ['resize-image-to-kb', resizeImageToKb],
+  ['photo-resizer', photoResizer],
+  ['image-compressor', imageCompressor],
+  ['increase-image-size-kb', increaseImageSizeKb],
+]);
