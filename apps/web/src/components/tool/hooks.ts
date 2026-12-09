@@ -42,12 +42,16 @@ export function useToolSettings<F extends FieldSpecs>(
   const values = useMemo((): FieldValues<F> => ({ ...base, ...edits }), [base, edits]);
 
   useEffect(() => {
-    if (!hydrated) return;
     const { pathname, search: current, hash } = window.location;
+    // In a client-side navigation Next.js renders the new page before it writes the new address
+    // (an insertion effect at commit), so `search` may still hold the previous page's query.
+    // useSyncExternalStore renders again with the new address; only that render may write it,
+    // or the previous page's settings would replace those of the link that was followed.
+    if (!hydrated || search !== current) return;
     const query = writeFieldQuery(specs, values, defaults, new URLSearchParams(current)).toString();
     const next = query === '' ? '' : `?${query}`;
     if (next !== current) window.history.replaceState(null, '', `${pathname}${next}${hash}`);
-  }, [hydrated, specs, values, defaults]);
+  }, [hydrated, search, specs, values, defaults]);
 
   const set = useCallback(<K extends keyof F>(name: K, value: FieldValues<F>[K]): void => {
     setEdits((previous) => ({ ...previous, [name]: value }));
