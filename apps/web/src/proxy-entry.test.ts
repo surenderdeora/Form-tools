@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ENGINE_ASSET_PATHS } from './lib/engine-assets';
 import type { ProxySettings } from './lib/proxy-settings';
 
 const settings = vi.hoisted(() => ({ current: null as ProxySettings | null }));
@@ -7,7 +8,7 @@ vi.mock('./lib/proxy-settings', () => ({
   proxySettings: { get: () => Promise.resolve(settings.current) },
 }));
 
-const { proxy } = await import('./proxy');
+const { config, proxy } = await import('./proxy');
 
 async function run(path: string): Promise<Response> {
   return proxy(new NextRequest(new URL(path, 'http://localhost:3000')));
@@ -62,6 +63,21 @@ describe('proxy (next-intl locale routing, ADR-0008)', () => {
       const response = await run(path);
       expect(response.headers.get('x-middleware-next')).toBe('1');
       expect(rewrittenPath(response)).toBeNull();
+    }
+  });
+
+  it('never runs for build assets, uploaded media or the engine’s files', () => {
+    const matchers = config.matcher.map((pattern) => new RegExp(`^${pattern}$`, 'u'));
+    const proxied = (path: string): boolean => matchers.some((matcher) => matcher.test(path));
+    expect(proxied('/image-tools')).toBe(true);
+    expect(proxied('/robots.txt')).toBe(true);
+    for (const path of [
+      '/_next/static/chunks/a.js',
+      '/media/0123456789abcdef.png',
+      `${ENGINE_ASSET_PATHS.pdfjs.wasmUrl}openjpeg.wasm`,
+      ...ENGINE_ASSET_PATHS.fonts.map((font) => font.url),
+    ]) {
+      expect(proxied(path), path).toBe(false);
     }
   });
 

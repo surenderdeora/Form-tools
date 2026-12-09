@@ -240,6 +240,157 @@
       "image-pixels": "A photo of exactly {width} × {height} pixels."
     }
   },
+  "toolPage": {
+    "howTo": "How to use it",
+    "specTitle": "What this page sets",
+    "specSetting": "Setting",
+    "specValue": "Value",
+    "specMaxKb": "Largest file size",
+    "specMinKb": "Smallest file size",
+    "specPixels": "Size in pixels",
+    "specFormat": "Format",
+    "specKbValue": "{kb} KB ({bytes} bytes)",
+    "specPixelsValue": "{width} × {height} pixels",
+    "whyFail": "Why uploads fail, and how to fix them",
+    "problem": "Problem",
+    "fix": "Fix",
+    "faq": "Questions people ask",
+    "related": "Related tools",
+    "sizes": "Ready-made sizes",
+    "sources": "Sources",
+    "sourceVerified": "checked on {date}",
+    "noscript": "This tool works in your browser and needs JavaScript. Turn on JavaScript and reload the page to use it."
+  },
+  "workspace": {
+    "dropzone": {
+      "chooseImage": "Choose a photo",
+      "chooseImages": "Choose photos",
+      "choosePdf": "Choose a PDF",
+      "choosePdfs": "Choose PDFs",
+      "dropOne": "or drop it here",
+      "dropMany": "or drop them here",
+      "paste": "You can also paste an image with Ctrl+V.",
+      "imageFormats": "JPG, PNG, WebP or HEIC · up to {maxMb} MB",
+      "pdfFormats": "PDF · up to {maxMb} MB",
+      "release": "Drop to add",
+      "private": "Your files are processed on this device and never uploaded."
+    },
+    "queue": {
+      "title": "Your files",
+      "count": "{count, plural, one {# file} other {# files}}",
+      "addMore": "Add more",
+      "replace": "Choose another file",
+      "remove": "Remove {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "clear": "Remove all",
+      "limit": "You can add up to {max} files at a time, so {count, plural, one {# file was} other {# files were}} left out.",
+      "waiting": "Waiting",
+      "processing": "Processing…",
+      "progress": "Processing… {percent}%",
+      "done": "Ready",
+      "failed": "Couldn't process",
+      "cancel": "Cancel",
+      "retry": "Try again",
+      "fileError": "File {number}: {message}",
+      "readyCount": "{count, plural, one {# file is ready.} other {# files are ready.}}",
+      "failedCount": "{count, plural, one {# file couldn't be processed.} other {# files couldn't be processed.}}"
+    },
+    "result": {
+      "title": "Result",
+      "original": "Original",
+      "output": "Result",
+      "originalAlt": "Preview of the original",
+      "outputAlt": "Preview of the result",
+      "noPreview": "This browser can't show a preview of this file.",
+      "kb": "{kb} KB",
+      "bytes": "{bytes} bytes",
+      "pixels": "{width} × {height} px",
+      "dpi": "{dpi} DPI",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "meets": "Meets {requirements}",
+      "fails": "Doesn't meet {requirements}",
+      "ready": "{name} is ready. {verdict}"
+    },
+    "verdict": {
+      "bytesRange": "{min}–{max} KB",
+      "bytesMax": "≤ {max} KB",
+      "pixels": "{width} × {height} px",
+      "width": "{width} px wide",
+      "height": "{height} px tall",
+      "dpi": "{dpi} DPI",
+      "pages": "{count, plural, one {# page} other {# pages}}"
+    },
+    "notices": {
+      "image": {
+        "webp-fallback": "Your browser can't save WebP images, so the file was saved as JPG, which portals accept.",
+        "resized": "To fit the size limit, the picture was made smaller: {width} × {height} px.",
+        "upscaled": "The photo was smaller than the size you asked for, so it was enlarged. Enlarged photos can look less sharp.",
+        "padded": "The file was below the minimum size, so filler data that does not change the picture was added."
+      },
+      "pdf": {
+        "not-smaller": "Saving it again didn't make this PDF smaller, so it is already well compressed. Set a size limit to make it smaller.",
+        "signature-invalidated": "This PDF had a digital signature, which won't be valid in the new file. If the portal checks signatures, upload the original.",
+        "rasterized": "To reach the size, the pages were saved as pictures: their text can't be selected or searched, and links no longer work.",
+        "padded": "The PDF was below the minimum size, so unused data was added. The pages are unchanged."
+      },
+      "page": {
+        "resolution-reduced": "Page {page} is too large to draw at {requested} DPI on this device, so it was drawn at {dpi} DPI."
+      }
+    },
+    "actions": {
+      "download": "Download",
+      "downloadFile": "Download {name}",
+      "downloadAll": "Download all (ZIP)",
+      "zipping": "Creating the ZIP…",
+      "zipReady": "The ZIP is ready. If the download didn't start, use this link.",
+      "processAnother": "Process another file",
+      "copyLink": "Copy settings link",
+      "linkCopied": "Link copied. Anyone who opens it gets these settings."
+    },
+    "settings": {
+      "title": "Settings",
+      "fileSize": "File size",
+      "maxKb": "Maximum (KB)",
+      "minKb": "Minimum (KB)",
+      "optional": "optional",
+      "bytesRange": "The file will be {min}–{max} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
+      "bytesMax": "The file will be at most {max} bytes, so it fits portals that count 1 KB as 1000 or as 1024 bytes.",
+      "dimensions": "Dimensions",
+      "width": "Width",
+      "height": "Height",
+      "unit": "Unit",
+      "units": {
+        "px": "Pixels",
+        "cm": "Centimetres",
+        "mm": "Millimetres",
+        "in": "Inches"
+      },
+      "dimensionsHint": "Leave both empty to keep the size, or one empty to keep the proportions.",
+      "format": "Format",
+      "advanced": "More settings",
+      "dpi": "DPI",
+      "dpiHint": "Written into the file for forms that ask for a DPI. Sizes in cm, mm or inches are worked out from it.",
+      "lockDimensions": "Keep these exact pixels",
+      "lockDimensionsHint": "When this is off, the picture may be made smaller to reach the size limit.",
+      "allowUpscale": "Allow enlarging small photos",
+      "fit": "If the shape is different",
+      "fits": {
+        "cover": "Crop to fill",
+        "contain": "Fit inside a white border",
+        "fill": "Stretch"
+      }
+    },
+    "problems": {
+      "required": "Enter a number.",
+      "range": "Enter a number from {min} to {max}.",
+      "wholeRange": "Enter a whole number from {min} to {max}.",
+      "minAboveMax": "A portal may count this minimum as {minBytes} bytes, more than the maximum of {maxBytes} bytes. Lower the minimum or raise the maximum.",
+      "dpiForUnit": "Enter a DPI to set the size in centimetres, millimetres or inches.",
+      "pixels": "At this DPI that is {pixels} pixels. Use a size from 1 to {max} pixels.",
+      "summary": "Fix the settings marked below to continue."
+    }
+  },
   "units": {
     "kb": "{value} KB",
     "mb": "{value} MB"

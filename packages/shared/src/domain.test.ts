@@ -45,6 +45,7 @@ import {
   SIZE_PRESET_PAGES,
   staticToolPaths,
   STRIP_DATE_FORMATS,
+  TOOL_PAGE_SLUGS,
   TOOL_SLUGS,
   toolsForHub,
 } from './tools/index';
@@ -88,6 +89,14 @@ describe('tool registry', () => {
     }
     expect(SIZE_PRESET_PAGES.map((page) => page.slug)).toContain('resize-image-to-1mb');
     expect(SIZE_PRESET_PAGES.map((page) => page.slug)).toContain('compress-pdf-to-1mb');
+  });
+
+  it('names every tool and preset page once among the generated pages (ADR-0064)', () => {
+    expect([...TOOL_PAGE_SLUGS].sort()).toEqual(
+      [...TOOL_SLUGS, ...SIZE_PRESET_PAGES.map((page) => page.slug)].sort(),
+    );
+    expect(new Set(TOOL_PAGE_SLUGS).size).toBe(TOOL_PAGE_SLUGS.length);
+    for (const slug of TOOL_PAGE_SLUGS) expect(resolveToolPage(slug), slug).not.toBeNull();
   });
 
   it('hides the passport photo maker until a passport preset is published', () => {

@@ -10,3 +10,7 @@ import { loadMessages } from '@formtools/shared/i18n/load';
 export async function getTranslations({ locale }: { readonly locale: Locale }) {
   return createTranslator({ locale, messages: await loadMessages(locale) });
 }
+
+export async function getMessages({ locale }: { readonly locale: Locale }) {
+  return loadMessages(locale);
+}

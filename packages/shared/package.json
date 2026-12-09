@@ -15,6 +15,7 @@
     "./i18n": "./src/i18n/index.ts",
     "./i18n/load": "./src/i18n/load.ts",
     "./i18n/catalog": "./src/i18n/catalog.ts",
+    "./i18n/format": "./src/i18n/format.ts",
     "./i18n/fallback": "./src/i18n/generated/fallback-messages.ts",
     "./i18n/messages/en.json": "./src/i18n/messages/en.json",
     "./i18n/messages/hi.json": "./src/i18n/messages/hi.json",

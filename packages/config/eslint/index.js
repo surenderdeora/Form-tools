@@ -23,6 +23,8 @@ export const IGNORED_PATHS = [
   '**/next-env.d.ts',
   '**/*.d.json.ts',
   '**/drizzle/meta/**',
+  // Files copied from packages before dev and build (ADR-0064).
+  '**/public/engine/**',
 ];
 
 /** Rules shared by every TypeScript package (AGENTS.md §0.5 quality bar). */

@@ -74,6 +74,16 @@ export function buildSearchIndex(context: VisibilityContext): SearchIndexEntry[]
   return [...tools, ...presets];
 }
 
+/**
+ * The slug of every tool and size preset page, visible or not. The web app generates all of them,
+ * so a link from the registry always reaches a generated page (a 404 page while the tool is
+ * hidden or not built yet; ADR-0064).
+ */
+export const TOOL_PAGE_SLUGS: readonly string[] = [
+  ...TOOL_SLUGS,
+  ...SIZE_PRESET_PAGES.map((page) => page.slug),
+];
+
 /** Every static tool and preset path for a locale (used by generateStaticParams and the sitemap). */
 export function staticToolPaths(locale: Locale, context: VisibilityContext): AppPath[] {
   const toolPaths = ALL_TOOLS.filter((tool) => isToolVisible(tool, context)).map((tool) =>

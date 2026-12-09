@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { API_ROUTES } from '@formtools/shared/routes';
 import { BASELINE_SECURITY_HEADERS, serializeCsp } from '@formtools/shared/security';
+import { ENGINE_ASSETS_CACHE_CONTROL, ENGINE_ASSETS_PATH } from './src/lib/engine-assets';
 import { buildTimeEnv } from './src/lib/env';
 import { notFoundRewrites } from './src/lib/not-found-rewrites';
 
@@ -28,7 +29,12 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   // Workspace packages ship TypeScript source (ADR-0006).
-  transpilePackages: ['@formtools/config', '@formtools/shared', '@formtools/ui'],
+  transpilePackages: [
+    '@formtools/config',
+    '@formtools/shared',
+    '@formtools/tool-engine',
+    '@formtools/ui',
+  ],
   headers() {
     return Promise.resolve([
       {
@@ -37,6 +43,11 @@ const config: NextConfig = {
           ...Object.entries(BASELINE_SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
           { key: 'Content-Security-Policy', value: PUBLIC_CSP },
         ],
+      },
+      {
+        // Folder names carry the package versions (ADR-0064).
+        source: `${ENGINE_ASSETS_PATH}/:path*`,
+        headers: [{ key: 'Cache-Control', value: ENGINE_ASSETS_CACHE_CONTROL }],
       },
     ]);
   },

@@ -2,6 +2,7 @@
  * Planning an image job (AGENTS.md §6–7): which part of the photo, at what size, on what
  * background. Pure arithmetic, so every rule is tested without a browser.
  */
+import { IMAGE_OUTPUT_LIMITS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ImageOutputFormat } from '@formtools/shared/tools';
@@ -12,7 +13,7 @@ import type { Size } from './orientation';
 import type { RenderPlan } from './render';
 
 /** Largest output side a job may ask for (the largest a preset may state). */
-export const MAX_OUTPUT_SIDE = 10_000;
+export const MAX_OUTPUT_SIDE = IMAGE_OUTPUT_LIMITS.maxSide;
 
 export interface ImageJob {
   /** Part of the displayed original to keep, in original pixels; null keeps everything. */

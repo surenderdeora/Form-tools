@@ -110,7 +110,17 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 160ms var(--ease-out);
   --animate-slide-up: slide-up 220ms var(--ease-out);
+  /* A third-wide bar crossing its track: work whose length is unknown. */
+  --animate-progress: progress-slide 1.4s ease-in-out infinite;
 
+  @keyframes progress-slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
   @keyframes fade-in {
     from {
       opacity: 0;

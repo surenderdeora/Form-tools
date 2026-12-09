@@ -1,0 +1,133 @@
+/**
+ * Settings fields of the tool workspaces (ADR-0064). Each tool describes its fields once: the
+ * values are kept as typed (numbers as text, so people can type freely), mirrored in the query
+ * string with short names where they differ from the page's defaults, and checked before a job
+ * reaches the engine.
+ */
+
+/** How long typing pauses before the files are processed again with the new settings. */
+export const SETTINGS_DEBOUNCE_MS = 400;
+
+export type FieldSpec =
+  | {
+      readonly kind: 'number';
+      /** Query-string name. */
+      readonly param: string;
+      readonly min: number;
+      readonly max: number;
+      readonly whole: boolean;
+    }
+  | { readonly kind: 'choice'; readonly param: string; readonly options: readonly string[] }
+  | { readonly kind: 'flag'; readonly param: string };
+
+export type FieldSpecs = Readonly<Record<string, FieldSpec>>;
+
+type ValueOf<S extends FieldSpec> = S extends { readonly kind: 'flag' }
+  ? boolean
+  : S extends { readonly kind: 'choice'; readonly options: readonly (infer T)[] }
+    ? T
+    : string;
+
+export type FieldValues<F extends FieldSpecs> = { readonly [K in keyof F]: ValueOf<F[K]> };
+
+export type FieldProblem =
+  | { readonly kind: 'required' }
+  | { readonly kind: 'range'; readonly min: number; readonly max: number; readonly whole: boolean }
+  /** The minimum, read as 1024-byte KB, is above the maximum read as 1000-byte KB. */
+  | { readonly kind: 'minAboveMax'; readonly minBytes: number; readonly maxBytes: number }
+  /** Sizes in cm, mm or inches need a DPI. */
+  | { readonly kind: 'dpiForUnit' }
+  /** A size in cm, mm or inches comes to fewer than 1 or more than `max` pixels at this DPI. */
+  | { readonly kind: 'pixels'; readonly pixels: number; readonly max: number };
+
+export type FieldProblems<F extends FieldSpecs> = Partial<Record<keyof F, FieldProblem>>;
+
+/** A number as people type it: digits with an optional decimal point (group commas ignored). */
+export function parseDecimal(text: string): number | null {
+  const plain = text.trim().replaceAll(/[\s,]/gu, '');
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/u.test(plain)) return null;
+  const value = Number(plain);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** The number in a field, null when it is empty, or why it cannot be used. */
+export function readNumberField(
+  spec: Extract<FieldSpec, { kind: 'number' }>,
+  text: string,
+):
+  | { readonly ok: true; readonly value: number | null }
+  | { readonly ok: false; readonly problem: FieldProblem } {
+  if (text.trim() === '') return { ok: true, value: null };
+  const value = parseDecimal(text);
+  const fits =
+    value !== null &&
+    value >= spec.min &&
+    value <= spec.max &&
+    (!spec.whole || Number.isInteger(value));
+  return fits
+    ? { ok: true, value }
+    : { ok: false, problem: { kind: 'range', min: spec.min, max: spec.max, whole: spec.whole } };
+}
+
+function readParam(spec: FieldSpec, raw: string): string | boolean | null {
+  switch (spec.kind) {
+    case 'number': {
+      const read = readNumberField(spec, raw);
+      return read.ok && read.value !== null ? raw.trim() : null;
+    }
+    case 'choice':
+      return spec.options.includes(raw) ? raw : null;
+    case 'flag':
+      return raw === '1' ? true : raw === '0' ? false : null;
+  }
+}
+
+/**
+ * Settings from a query string: each known parameter with a usable value replaces the default;
+ * anything else is ignored, so a mistyped link still opens the tool.
+ */
+export function readFieldQuery<F extends FieldSpecs>(
+  specs: F,
+  query: URLSearchParams,
+  defaults: FieldValues<F>,
+): FieldValues<F> {
+  const values: Record<string, unknown> = { ...defaults };
+  for (const [name, spec] of Object.entries(specs)) {
+    const raw = query.get(spec.param);
+    const value = raw === null ? null : readParam(spec, raw);
+    if (value !== null) values[name] = value;
+  }
+  // Every field was copied from `defaults` and replaced only by a value of its own kind.
+  return values as FieldValues<F>;
+}
+
+/**
+ * The query string for `values`: other parameters are kept, the fields' parameters are written
+ * only where they differ from the defaults, and values that cannot be used are left out.
+ */
+export function writeFieldQuery<F extends FieldSpecs>(
+  specs: F,
+  values: FieldValues<F>,
+  defaults: FieldValues<F>,
+  current: URLSearchParams,
+): URLSearchParams {
+  const query = new URLSearchParams(current);
+  for (const [name, spec] of Object.entries(specs)) {
+    query.delete(spec.param);
+    const value: unknown = values[name];
+    if (value === defaults[name]) continue;
+    if (typeof value === 'boolean') {
+      query.set(spec.param, value ? '1' : '0');
+    } else if (typeof value === 'string' && readParam(spec, value) !== null) {
+      query.set(spec.param, value.trim());
+    }
+  }
+  return query;
+}
+
+/** The settings as one string, which changes whenever a setting does. */
+export function settingsKey<F extends FieldSpecs>(specs: F, values: FieldValues<F>): string {
+  return Object.keys(specs)
+    .map((name) => `${name}=${String(values[name])}`)
+    .join('&');
+}

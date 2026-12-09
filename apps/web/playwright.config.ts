@@ -13,7 +13,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: ci,
   retries: ci ? 2 : 0,
-  ...(ci ? { workers: 2 } : {}),
+  // Tool tests process real photos in every browser. Eight at once ran a 16 GB workstation out
+  // of memory (ADR-0043 amendment), so local runs use at most four workers.
+  workers: ci ? 2 : 4,
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: E2E_BASE_URL,

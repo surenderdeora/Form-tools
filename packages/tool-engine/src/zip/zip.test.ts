@@ -66,6 +66,17 @@ describe('ZIP of a batch', () => {
     });
   });
 
+  it('stores a file whose name is a special key of JavaScript objects', () => {
+    const result = zipFiles([
+      { name: '__proto__', bytes: bytes(7, 8) },
+      { name: 'constructor', bytes: bytes(9) },
+    ]);
+    if (!result.ok) throw result.error;
+    const files = new Map(Object.entries(unzipSync(result.value)));
+    expect([...files.keys()]).toEqual(['__proto__-2', 'constructor']);
+    expect([...(files.get('__proto__-2') ?? [])]).toEqual([7, 8]);
+  });
+
   it('property: names stay unique without folders, and the files are unchanged', () => {
     fc.assert(
       fc.property(

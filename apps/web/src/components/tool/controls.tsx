@@ -1,0 +1,230 @@
+'use client';
+
+/**
+ * Settings controls of the tool workspaces (AGENTS.md §6): visible labels, hints and errors
+ * linked with `aria-describedby`, 44 px touch targets, native inputs throughout.
+ */
+import { ChevronRight } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import {
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  fieldControlClassName,
+} from '@formtools/ui/components/field';
+import type { FieldProblem } from '@/lib/tool/fields';
+import { problemText } from '@/lib/tool/text';
+import { useWorkspaceText } from './workspace-text';
+
+function describedBy(...ids: (string | null)[]): string | undefined {
+  const present = ids.filter((id): id is string => id !== null);
+  return present.length === 0 ? undefined : present.join(' ');
+}
+
+export function NumberField({
+  id,
+  label,
+  value,
+  onChange,
+  problem,
+  hint,
+  optional = false,
+  className,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly problem: FieldProblem | undefined;
+  readonly hint?: string;
+  readonly optional?: boolean;
+  readonly className?: string;
+}) {
+  const text = useWorkspaceText();
+  const hintId = hint === undefined ? null : `${id}-hint`;
+  const errorId = problem === undefined ? null : `${id}-error`;
+  return (
+    <div className={className}>
+      <FieldLabel htmlFor={id} className="text-sm">
+        {label}
+        {optional ? (
+          <span className="font-normal text-fg-subtle"> ({text.messages.settings.optional})</span>
+        ) : null}
+      </FieldLabel>
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        aria-invalid={problem === undefined ? undefined : true}
+        aria-describedby={describedBy(errorId, hintId)}
+        className={fieldControlClassName({
+          invalid: problem !== undefined,
+          className: 'mt-1.5 h-12',
+        })}
+      />
+      {hint === undefined ? null : <FieldHint id={hintId ?? undefined}>{hint}</FieldHint>}
+      {problem === undefined ? null : (
+        <FieldError id={errorId ?? undefined}>{problemText(text, problem)}</FieldError>
+      )}
+    </div>
+  );
+}
+
+export function SelectField<T extends string>({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly value: T;
+  readonly options: readonly { readonly value: T; readonly label: string }[];
+  readonly onChange: (value: T) => void;
+  readonly className?: string;
+}) {
+  return (
+    <div className={className}>
+      <FieldLabel htmlFor={id} className="text-sm">
+        {label}
+      </FieldLabel>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          const chosen = options.find((option) => option.value === event.target.value);
+          if (chosen !== undefined) onChange(chosen.value);
+        }}
+        className={fieldControlClassName({ className: 'mt-1.5 h-12 pr-8' })}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Radio buttons drawn as a segmented control. */
+export function ChoiceField<T extends string>({
+  name,
+  legend,
+  value,
+  options,
+  onChange,
+}: {
+  readonly name: string;
+  readonly legend: string;
+  readonly value: T;
+  readonly options: readonly { readonly value: T; readonly label: string }[];
+  readonly onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium text-fg">{legend}</legend>
+      <div className="mt-1.5 flex flex-wrap gap-1 rounded-md border border-border-strong bg-surface-sunken p-1">
+        {options.map((option) => (
+          <label key={option.value} className="relative min-w-0 flex-1">
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => {
+                onChange(option.value);
+              }}
+              className="peer sr-only"
+            />
+            <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-sm px-3 text-center text-sm font-medium text-fg-muted transition-colors peer-checked:bg-surface-raised peer-checked:text-fg peer-checked:shadow-xs peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring hover:text-fg">
+              {option.label}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function CheckField({
+  id,
+  label,
+  checked,
+  onChange,
+  hint,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+  readonly hint?: string;
+}) {
+  const hintId = hint === undefined ? undefined : `${id}-hint`;
+  return (
+    <div>
+      <div className="flex min-h-11 items-center gap-3">
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => {
+            onChange(event.target.checked);
+          }}
+          aria-describedby={hintId}
+          className="size-5 shrink-0 accent-accent"
+        />
+        <label htmlFor={id} className="text-sm font-medium text-fg">
+          {label}
+        </label>
+      </div>
+      {hint === undefined ? null : (
+        <FieldHint id={hintId} className="mt-0 pl-8">
+          {hint}
+        </FieldHint>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Settings most people never need, behind a native disclosure. It opens by itself when a setting
+ * inside has a problem (`reveal`), and then stays open until closed.
+ */
+export function MoreSettings({
+  summary,
+  reveal,
+  children,
+}: {
+  readonly summary: string;
+  readonly reveal: boolean;
+  readonly children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      open={open || reveal}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+      }}
+      className="group rounded-md border border-border"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 text-fg-subtle transition-transform group-open:rotate-90"
+        />
+        {summary}
+      </summary>
+      <div className="space-y-4 border-t border-border px-3 pt-3 pb-4">{children}</div>
+    </details>
+  );
+}

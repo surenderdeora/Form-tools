@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { STORAGE_KEYS } from '../src/lib/storage-keys';
@@ -8,10 +9,16 @@ import { waitForHydration } from './support/hydration';
 /** WCAG 2.2 AA (AGENTS.md §6): every rule axe has for levels A and AA up to 2.2. */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** One page per template (P3); P5 and P8 add tool, preset, guide and admin templates. */
+const PHOTO_FIXTURE = fileURLToPath(
+  new URL('../../../packages/tool-engine/fixtures/photo.jpg', import.meta.url),
+);
+
+/** One page per template (P3, P5); P8 adds the admin templates. */
 const PAGES = [
   '/',
   '/hi',
+  '/resize-image-to-kb',
+  '/hi/resize-image-to-kb',
   '/image-tools',
   '/hi/exams',
   '/privacy',
@@ -27,11 +34,28 @@ const PAGES = [
 const THEMES = ['light', 'dark'] as const;
 
 /**
+ * Playwright's Firefox 159 crashes the whole tab when a page reads `ariaLabelledByElements` after a
+ * Web Worker has finished a tool task in it (ADR-0043 amendment). The site never reads it, but axe
+ * does, and falls back to the `aria-labelledby` attribute when the property is null, exactly as in
+ * a browser without ARIA element reflection. Hiding the getter keeps every rule running.
+ */
+async function avoidFirefoxReflectionCrash(page: Page) {
+  if (page.context().browser()?.browserType().name() !== 'firefox') return;
+  await page.evaluate(() => {
+    Object.defineProperty(Element.prototype, 'ariaLabelledByElements', {
+      configurable: true,
+      get: () => null,
+    });
+  });
+}
+
+/**
  * Legacy mode runs `axe.run()` inside the page. The default mode finishes each run in an extra
  * blank page, and opening it crashed Playwright's WebKit on Windows now and then (ADR-0043). The
  * rules are the same; only cross-origin frames go unchecked, and these pages have none.
  */
 async function violationsOf(page: Page) {
+  await avoidFirefoxReflectionCrash(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).setLegacyMode().analyze();
   return results.violations.map((violation) => ({
     id: violation.id,
@@ -78,6 +102,21 @@ for (const theme of THEMES) {
         expect(await violationsOf(page)).toEqual([]);
       });
     }
+
+    test('a tool showing a result and a setting error has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/resize-image-to-kb');
+      await waitForHydration(page);
+      await page.getByLabel('Choose photos').setInputFiles(PHOTO_FIXTURE);
+      await expect(page.getByRole('link', { name: /^Download resize-image-to-kb-/u })).toBeVisible({
+        timeout: 45_000,
+      });
+      await page.getByLabel('Width').fill('12.5');
+      await expect(page.getByLabel('Width')).toHaveAttribute('aria-invalid', 'true');
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
 
     test('the contact form showing field errors has no WCAG 2.2 AA violations', async ({
       page,

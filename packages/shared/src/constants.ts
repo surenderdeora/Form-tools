@@ -13,6 +13,19 @@ export const FILE_LIMIT_DEFAULTS = {
   pdfMaxBytesMobile: 50 * MIB,
 } as const;
 
+/**
+ * What image tools may ask for (AGENTS.md §7): the largest output side (also the largest a
+ * preset may state) and the DPI range offered in settings and preset specs.
+ */
+export const IMAGE_OUTPUT_LIMITS = {
+  maxSide: 10_000,
+  minDpi: 50,
+  maxDpi: 1200,
+} as const;
+
+/** Most files one tool page queues at a time (batch tools, merge and JPG to PDF). */
+export const TOOL_QUEUE_MAX_FILES = 50;
+
 /** Canvas safety limits: iOS Safari refuses canvases above ~16.7 megapixels. */
 export const CANVAS_LIMITS = {
   maxPixels: 16_777_216,
@@ -33,7 +46,7 @@ export const TARGET_SEARCH = {
 /** PDF tools (AGENTS.md §5, §7). */
 export const PDF_LIMITS = {
   /** Most files one merge or one JPG to PDF combines; together they must also fit the PDF size limit. */
-  maxFiles: 50,
+  maxFiles: TOOL_QUEUE_MAX_FILES,
   /** Longest page-range text accepted ("1-3, 5, 8-10"). */
   maxRangeText: 200,
   /** Resolutions pages are drawn at (PDF to JPG, and compressing by turning pages into images). */

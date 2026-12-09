@@ -86,6 +86,44 @@ export const ERROR_CODES = {
 
 export type ErrorCode = keyof typeof ERROR_CODES;
 
+/**
+ * The codes tool pages explain in the browser: the engine's and the workspace's own. Their
+ * messages are passed to the page (ADR-0064); any other code shows as PROCESSING_FAILED.
+ */
+export const TOOL_ERROR_CODES = [
+  'FILE_EMPTY',
+  'FILE_TOO_LARGE',
+  'FILE_TYPE_UNSUPPORTED',
+  'FILE_CORRUPT',
+  'HEIC_UNSUPPORTED',
+  'IMAGE_TOO_SMALL',
+  'SIGNATURE_NOT_FOUND',
+  'TEXT_TOO_LONG',
+  'CANVAS_LIMIT',
+  'TARGET_SIZE_UNREACHABLE',
+  'PNG_TARGET_UNREACHABLE',
+  'WEBP_UNSUPPORTED',
+  'PDF_ENCRYPTED',
+  'PDF_CORRUPT',
+  'PDF_TARGET_UNREACHABLE',
+  'PDF_PAGE_RANGE_INVALID',
+  'PDF_RENDERER_UNSUPPORTED',
+  'FONT_LOAD_FAILED',
+  'DATE_INVALID',
+  'DATE_ORDER_INVALID',
+  'CGPA_OUT_OF_RANGE',
+  'INPUT_INVALID',
+  'PROCESSING_CANCELLED',
+  'PROCESSING_FAILED',
+  'ZIP_FAILED',
+  'CLIPBOARD_UNAVAILABLE',
+] as const satisfies readonly ErrorCode[];
+export type ToolErrorCode = (typeof TOOL_ERROR_CODES)[number];
+
+export function isToolErrorCode(value: unknown): value is ToolErrorCode {
+  return (TOOL_ERROR_CODES as readonly unknown[]).includes(value);
+}
+
 export const ERROR_CODE_LIST = Object.keys(ERROR_CODES) as [ErrorCode, ...ErrorCode[]];
 
 /** Values interpolated into the translated message (never personal data or file contents). */

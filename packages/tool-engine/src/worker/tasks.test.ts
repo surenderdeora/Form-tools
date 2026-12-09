@@ -1,5 +1,5 @@
 import { FILE_LIMIT_DEFAULTS } from '@formtools/shared/constants';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { inspectImage } from '../image/inspect';
 import { FIXTURES } from '../test-support/fixtures';
 import { readFixture } from '../test-support/node';
@@ -13,6 +13,12 @@ function ignoreProgress(): void {
 }
 
 describe('the task table', () => {
+  // The first import of the PDF engine (pdf-lib) took 10 s once while every package's tests and
+  // the browser tests ran at once. These tests check what tasks do, not how fast their code loads.
+  beforeAll(async () => {
+    await prepareTask('pdfMerge');
+  }, 60_000);
+
   it('runs a task and hands back its value', async () => {
     const file = readFixture(FIXTURES.photo);
     const outcome = await runTask('dpi', { file, dpi: 240, maxBytes: IMAGE_LIMIT }, ignoreProgress);

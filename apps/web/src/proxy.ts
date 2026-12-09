@@ -41,6 +41,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
 }
 
 export const config = {
-  // Everything except build assets and uploaded media (served by Caddy in production).
-  matcher: ['/((?!_next/static/|_next/image|media/).*)'],
+  // Everything except build assets, uploaded media (served by Caddy in production) and the
+  // engine's files (ENGINE_ASSETS_PATH; Next.js reads the matcher only as a literal).
+  matcher: ['/((?!_next/static/|_next/image|media/|engine/).*)'],
 };

@@ -36,3 +36,6 @@ infra/data/
 Thumbs.db
 .vscode/
 .idea/
+
+# engine files copied from packages before dev and build (ADR-0064)
+apps/web/public/engine/

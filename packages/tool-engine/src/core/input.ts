@@ -2,17 +2,16 @@
  * First check on every file a tool receives (AGENTS.md §7): empty files, size limits and the real
  * type from the magic bytes. File names are never looked at.
  */
-import { MIB } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
+import { megabytesDown, megabytesUp } from '@formtools/shared/units';
 import { detectFileKind, KIND_LABELS, type FileKind, type ImageKind } from './detect';
 
 /** FILE_TOO_LARGE for `size` bytes against a limit of `maxBytes`. */
 export function tooLarge(size: number, maxBytes: number): AppError {
   return new AppError('FILE_TOO_LARGE', {
-    // Rounded up so that a file just over the limit never reads as equal to it.
-    sizeMb: Math.ceil((size / MIB) * 10) / 10,
-    maxMb: Math.floor((maxBytes / MIB) * 10) / 10,
+    sizeMb: megabytesUp(size),
+    maxMb: megabytesDown(maxBytes),
   });
 }
 

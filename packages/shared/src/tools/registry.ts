@@ -1,7 +1,7 @@
 /**
  * The tool registry (AGENTS.md §4): one typed entry per tool. Pages, navigation, sitemap, the
- * search index and analytics are generated from this list. Page copy lives in the content files
- * (apps/web/src/content/<locale>/tools/<slug>.json); see docs/ADDING_A_TOOL.md.
+ * search index and analytics are generated from this list. Page copy lives in typed modules
+ * (apps/web/src/content/tools/<locale>/<slug>.ts); see docs/ADDING_A_TOOL.md.
  */
 import { AppError } from '../errors';
 import type { ToolDefinition, ToolSlug } from './types';

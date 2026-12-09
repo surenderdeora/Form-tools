@@ -49,6 +49,18 @@ export function bytesToKb(bytes: number): number {
   return Math.round((bytes / KB_MIN_FACTOR) * 10) / 10;
 }
 
+const MEGABYTE = KB_MIN_FACTOR * KB_MIN_FACTOR;
+
+/** Megabytes to one decimal, rounded up: a size just over a limit never reads as equal to it. */
+export function megabytesUp(bytes: number): number {
+  return Math.ceil((bytes / MEGABYTE) * 10) / 10;
+}
+
+/** Megabytes to one decimal, rounded down: a limit never reads as more than it allows. */
+export function megabytesDown(bytes: number): number {
+  return Math.floor((bytes / MEGABYTE) * 10) / 10;
+}
+
 /** Bucket used in analytics instead of exact sizes (never exact file sizes). */
 export function sizeBucket(bytes: number): string {
   const kb = bytes / KB_MIN_FACTOR;

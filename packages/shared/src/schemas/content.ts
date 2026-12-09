@@ -30,9 +30,11 @@ export const faqSchema = z.object({
 });
 export type Faq = z.infer<typeof faqSchema>;
 
+/** An official page a statement relies on, with the day someone last checked it (AGENTS.md §0.5). */
 export const sourceLinkSchema = z.object({
   label: z.string().trim().min(2).max(160),
   url: httpsUrlSchema,
+  verifiedOn: dayKeySchema,
 });
 
 const titleSchema = measuredText(SEO_LIMITS.titleMin, SEO_LIMITS.titleMax);

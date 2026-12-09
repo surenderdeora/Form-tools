@@ -31,12 +31,18 @@ function numbered(name: string, count: number): string {
 }
 
 /**
+ * Names fflate cannot store: it keys entries by name in plain objects, where `__proto__` sets the
+ * object's prototype instead of adding an entry. They are numbered like a repeated name.
+ */
+const RESERVED_NAMES: readonly string[] = ['__proto__'];
+
+/**
  * The entries with safe names, each used once. A batch made with the same settings produces
  * equal names, and an archive holding two entries of one name loses one of them when extracted
  * (Windows and macOS also treat names that differ only in case as the same file).
  */
 export function withUniqueNames(entries: readonly ZipEntry[]): ZipEntry[] {
-  const taken = new Set<string>();
+  const taken = new Set<string>(RESERVED_NAMES);
   return entries.map((entry) => {
     const safe = safeEntryName(entry.name);
     let name = safe;

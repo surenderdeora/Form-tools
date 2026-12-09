@@ -1,0 +1,149 @@
+'use client';
+
+/**
+ * State of a tool workspace (ADR-0064): settings mirrored in the address, a debounced copy for
+ * processing, the queue store and the engine client, which is imported on first use.
+ */
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { EngineClient } from '@formtools/tool-engine/worker/client';
+import type { TaskName } from '@formtools/tool-engine/worker/protocol';
+import {
+  readFieldQuery,
+  writeFieldQuery,
+  type FieldSpecs,
+  type FieldValues,
+} from '@/lib/tool/fields';
+import type { QueueItem } from '@/lib/tool/queue';
+import { QueueStore, type BlobsOf, type Runner } from '@/lib/tool/queue-store';
+import { useHydrated } from '../use-hydrated';
+
+const subscribeNever = () => () => undefined;
+const browserSearch = () => window.location.search;
+const serverSearch = () => '';
+
+/**
+ * Settings that start from the page's defaults, take what the address says once the page has
+ * hydrated, keep what people type, and write the usable values back to the address.
+ */
+export function useToolSettings<F extends FieldSpecs>(
+  specs: F,
+  defaults: FieldValues<F>,
+): {
+  readonly values: FieldValues<F>;
+  readonly set: <K extends keyof F>(name: K, value: FieldValues<F>[K]) => void;
+} {
+  const hydrated = useHydrated();
+  const search = useSyncExternalStore(subscribeNever, browserSearch, serverSearch);
+  const [edits, setEdits] = useState<Partial<FieldValues<F>>>({});
+  const base = useMemo(
+    () => readFieldQuery(specs, new URLSearchParams(search), defaults),
+    [specs, search, defaults],
+  );
+  const values = useMemo((): FieldValues<F> => ({ ...base, ...edits }), [base, edits]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const { pathname, search: current, hash } = window.location;
+    const query = writeFieldQuery(specs, values, defaults, new URLSearchParams(current)).toString();
+    const next = query === '' ? '' : `?${query}`;
+    if (next !== current) window.history.replaceState(null, '', `${pathname}${next}${hash}`);
+  }, [hydrated, specs, values, defaults]);
+
+  const set = useCallback(<K extends keyof F>(name: K, value: FieldValues<F>[K]): void => {
+    setEdits((previous) => ({ ...previous, [name]: value }));
+  }, []);
+  return { values, set };
+}
+
+/** `value` once it has stopped changing for `delayMs`. */
+export function useDebounced<T>(value: T, delayMs: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSettled(value);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [value, delayMs]);
+  return settled;
+}
+
+const NO_ITEMS: readonly never[] = [];
+const serverItems = () => NO_ITEMS;
+
+/** The queue of a tool page, processing with `run` whenever the settings `key` is set. */
+export function useToolQueue<O>(
+  blobsOf: BlobsOf<O>,
+  key: string | null,
+  run: Runner<O> | null,
+): { readonly store: QueueStore<O>; readonly items: readonly QueueItem<O>[] } {
+  const [store] = useState(() => new QueueStore<O>(blobsOf));
+  const items = useSyncExternalStore(store.subscribe, store.getSnapshot, serverItems);
+  useEffect(() => {
+    store.configure(key, run);
+  }, [store, key, run]);
+  useEffect(
+    () => () => {
+      store.stop();
+    },
+    [store],
+  );
+  return { store, items };
+}
+
+/**
+ * The engine client, imported and started on first use and disposed with the page. A failed
+ * import is not kept, so the next attempt loads the code again.
+ */
+export class EngineHandle {
+  #client: Promise<EngineClient> | null = null;
+  readonly #prepared = new Set<TaskName>();
+
+  get(): Promise<EngineClient> {
+    this.#client ??= import('@formtools/tool-engine/worker/client').then(
+      ({ createEngineClient }) => createEngineClient(),
+      (error: unknown) => {
+        this.#client = null;
+        throw error;
+      },
+    );
+    return this.#client;
+  }
+
+  /** Loads a task's code once, ahead of the first file (a pointer or focus reached the tool). */
+  prepare(name: TaskName): void {
+    if (this.#prepared.has(name)) return;
+    this.#prepared.add(name);
+    void this.get().then(
+      (client) => client.prepare(name),
+      () => {
+        // Loading failed (offline): the first task loads the code again and reports a failure.
+        this.#prepared.delete(name);
+      },
+    );
+  }
+
+  dispose(): void {
+    const pending = this.#client;
+    this.#client = null;
+    this.#prepared.clear();
+    void pending?.then(
+      (client) => {
+        client.dispose();
+      },
+      () => undefined,
+    );
+  }
+}
+
+export function useEngine(): EngineHandle {
+  const [handle] = useState(() => new EngineHandle());
+  useEffect(
+    () => () => {
+      handle.dispose();
+    },
+    [handle],
+  );
+  return handle;
+}

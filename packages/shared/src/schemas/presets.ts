@@ -5,6 +5,7 @@
  * published preset cites the official notification or government page it came from.
  */
 import { z } from 'zod';
+import { IMAGE_OUTPUT_LIMITS } from '../constants';
 import { dayKeySchema, httpsUrlSchema, localizedTextSchema, slugSchema } from './common';
 
 export const PRESET_STATUSES = ['DRAFT', 'VERIFIED', 'PUBLISHED', 'ARCHIVED'] as const;
@@ -40,11 +41,16 @@ export const presetSpecSchema = z
     formats: z.array(z.enum(['jpeg', 'png', 'pdf'])).min(1),
     minKb: z.number().positive().max(100_000).nullable(),
     maxKb: z.number().positive().max(100_000).nullable(),
-    widthPx: z.number().int().positive().max(10_000).nullable(),
-    heightPx: z.number().int().positive().max(10_000).nullable(),
+    widthPx: z.number().int().positive().max(IMAGE_OUTPUT_LIMITS.maxSide).nullable(),
+    heightPx: z.number().int().positive().max(IMAGE_OUTPUT_LIMITS.maxSide).nullable(),
     widthMm: z.number().positive().max(500).nullable(),
     heightMm: z.number().positive().max(500).nullable(),
-    dpi: z.number().int().min(50).max(1200).nullable(),
+    dpi: z
+      .number()
+      .int()
+      .min(IMAGE_OUTPUT_LIMITS.minDpi)
+      .max(IMAGE_OUTPUT_LIMITS.maxDpi)
+      .nullable(),
     background: z.enum(['white', 'light', 'plain', 'any']).nullable(),
     notes: localizedTextSchema.nullable(),
   })
