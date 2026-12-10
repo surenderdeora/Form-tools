@@ -10,6 +10,7 @@ import { ok } from '@formtools/shared/result';
 import { PDF_COMPRESS_MODES } from '@formtools/shared/tools';
 import {
   COMPRESS_PDF_FIELDS,
+  compressPdfFromPreset,
   planCompressPdf,
   type CompressPdfProblems,
   type CompressPdfSettings,
@@ -17,6 +18,7 @@ import {
 import { absolutePdfjs, type PdfjsPaths } from '@/lib/tool/engine-urls';
 import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { pdfBlobs, pdfView, toPdfOutput, type PdfOutput } from '@/lib/tool/pdf-output';
+import type { PresetChoice } from '@/lib/tool/preset-choices';
 import type { Runner } from '@/lib/tool/queue-store';
 import { ChoiceField } from './controls';
 import {
@@ -26,7 +28,9 @@ import {
   useToolQueue,
   useToolSettings,
   type PdfLimits,
+  type PresetPicking,
 } from './hooks';
+import { PresetPicker } from './preset-picker';
 import { FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -36,6 +40,8 @@ export function CompressPdfWorkspace({
   defaults,
   pdfjs,
   limits,
+  choices,
+  mirror = true,
 }: {
   readonly tool: string;
   readonly defaults: CompressPdfSettings;
@@ -43,9 +49,16 @@ export function CompressPdfWorkspace({
   readonly pdfjs: PdfjsPaths;
   /** Largest PDF accepted on computers and on phones (Settings → limits). */
   readonly limits: PdfLimits;
+  /** Published exam, passport and visa specs the tool can make (ADR-0071). */
+  readonly choices: readonly PresetChoice[];
+  /** Whether the settings are mirrored in the address; off where a page holds several tools. */
+  readonly mirror?: boolean;
 }) {
   const maxBytes = usePdfMaxBytes(limits);
-  const { values, set } = useToolSettings(COMPRESS_PDF_FIELDS, defaults);
+  const { values, set, presets } = useToolSettings(COMPRESS_PDF_FIELDS, defaults, {
+    mirror,
+    presets: { choices, settingsOf: compressPdfFromPreset },
+  });
   const { settled, plan, live, ready } = usePlan(values, planCompressPdf);
   const engine = useEngine();
   const run = useMemo((): Runner<PdfOutput> | null => {
@@ -96,6 +109,7 @@ export function CompressPdfWorkspace({
           values={values}
           set={set}
           problems={visibleProblems(plan, live)}
+          presets={presets}
         />
       }
     />
@@ -106,6 +120,7 @@ function CompressPdfSettingsPanel({
   values,
   set,
   problems,
+  presets,
 }: {
   readonly values: CompressPdfSettings;
   readonly set: <K extends keyof CompressPdfSettings>(
@@ -113,11 +128,13 @@ function CompressPdfSettingsPanel({
     value: CompressPdfSettings[K],
   ) => void;
   readonly problems: CompressPdfProblems;
+  readonly presets: PresetPicking;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
   return (
     <>
+      {presets.choices.length === 0 ? null : <PresetPicker id={`${id}-preset`} picking={presets} />}
       <ChoiceField
         name={`${id}-mode`}
         legend={copy.compressMode}

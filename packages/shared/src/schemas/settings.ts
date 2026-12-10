@@ -10,12 +10,14 @@ import {
   FILE_LIMIT_DEFAULTS,
   MIB,
   PLACEHOLDER_SITE_NAME,
+  PRESET_CHOICES,
 } from '../constants';
 import { isValidTimeZone } from '../dates';
 import { featureFlagOverridesSchema } from '../feature-flags';
 import { ALL_CRAWLER_AGENTS, type CrawlerAgent } from '../seo';
 import { DEFAULT_SOURCE_RULES, sourceRulesSchema } from '../sources';
-import { hexColorSchema, httpsUrlSchema } from './common';
+import { hexColorSchema, httpsUrlSchema, slugSchema } from './common';
+import { PRESET_KINDS } from './presets';
 
 /** Default accent until the owner picks one (validated for contrast in the UI). */
 export const DEFAULT_BRAND_COLOR = '#0f766e';
@@ -202,7 +204,10 @@ export const publicSettingsSchema = z.object({
   features: featureFlagOverridesSchema,
   limits: limitsSettingsSchema,
   turnstileSiteKey: z.string().nullable(),
-  hasPublishedPassportPresets: z.boolean(),
+  /** Every PUBLISHED preset: the proxy routes only these slugs to their pages (ADR-0071). */
+  publishedPresets: z
+    .array(z.object({ kind: z.enum(PRESET_KINDS), slug: slugSchema }))
+    .max(PRESET_CHOICES.maxPublished),
   updatedAt: z.string(),
 });
 export type PublicSettings = z.infer<typeof publicSettingsSchema>;
@@ -220,7 +225,7 @@ export function defaultPublicSettings(): PublicSettings {
     features: {},
     limits: limitsSettingsSchema.parse({}),
     turnstileSiteKey: null,
-    hasPublishedPassportPresets: false,
+    publishedPresets: [],
     updatedAt: new Date(0).toISOString(),
   };
 }

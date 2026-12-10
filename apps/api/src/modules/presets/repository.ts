@@ -1,7 +1,8 @@
 /** Exam / passport / visa presets. Public reads only ever see PUBLISHED rows. */
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@formtools/db';
 import { presets, type PresetData } from '@formtools/db/schema';
+import { PRESET_CHOICES } from '@formtools/shared/constants';
 import type { PresetKind } from '@formtools/shared/schemas/presets';
 
 export interface PublishedPresetRow {
@@ -17,7 +18,8 @@ export interface PublishedPresetRow {
 
 export interface PresetsRepository {
   listPublished(): Promise<PublishedPresetRow[]>;
-  hasPublished(kind: PresetKind): Promise<boolean>;
+  /** Kind and slug of every PUBLISHED preset, for the public settings (ADR-0071). */
+  listPublishedSlugs(): Promise<{ kind: PresetKind; slug: string }[]>;
 }
 
 export function createPresetsRepository(db: Database): PresetsRepository {
@@ -39,13 +41,13 @@ export function createPresetsRepository(db: Database): PresetsRepository {
         .orderBy(asc(presets.slug));
     },
 
-    async hasPublished(kind) {
-      const rows = await db
-        .select({ slug: presets.slug })
+    async listPublishedSlugs() {
+      return db
+        .select({ kind: presets.kind, slug: presets.slug })
         .from(presets)
-        .where(and(eq(presets.status, 'PUBLISHED'), eq(presets.kind, kind)))
-        .limit(1);
-      return rows.length > 0;
+        .where(eq(presets.status, 'PUBLISHED'))
+        .orderBy(asc(presets.slug))
+        .limit(PRESET_CHOICES.maxPublished);
     },
   };
 }

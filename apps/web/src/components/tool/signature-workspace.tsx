@@ -8,10 +8,12 @@ import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs } from '@/lib/tool/image-output';
+import type { PresetChoice } from '@/lib/tool/preset-choices';
 import type { Runner } from '@/lib/tool/queue-store';
 import {
   planSignature,
   SIGNATURE_FIELDS,
+  signatureFromPreset,
   signatureView,
   toSignatureOutput,
   type SignatureOutput,
@@ -19,9 +21,10 @@ import {
   type SignatureSettings,
 } from '@/lib/tool/signature';
 import { MoreSettings, NumberField } from './controls';
-import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings, type PresetPicking } from './hooks';
 import { FormatField } from './output-fields';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
+import { PresetPicker } from './preset-picker';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
 
@@ -29,13 +32,22 @@ export function SignatureWorkspace({
   tool,
   defaults,
   maxBytes,
+  choices,
+  mirror = true,
 }: {
   readonly tool: string;
   readonly defaults: SignatureSettings;
   /** Largest file accepted (Settings → limits). */
   readonly maxBytes: number;
+  /** Published exam, passport and visa specs the tool can make (ADR-0071). */
+  readonly choices: readonly PresetChoice[];
+  /** Whether the settings are mirrored in the address; off where a page holds several tools. */
+  readonly mirror?: boolean;
 }) {
-  const { values, set } = useToolSettings(SIGNATURE_FIELDS, defaults);
+  const { values, set, presets } = useToolSettings(SIGNATURE_FIELDS, defaults, {
+    mirror,
+    presets: { choices, settingsOf: signatureFromPreset },
+  });
   const { settled, plan, live, ready } = usePlan(values, planSignature);
   const engine = useEngine();
   const run = useMemo((): Runner<SignatureOutput> | null => {
@@ -70,7 +82,12 @@ export function SignatureWorkspace({
       ready={ready}
       liveKey={liveKey}
       settings={
-        <SignatureSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
+        <SignatureSettingsPanel
+          values={values}
+          set={set}
+          problems={visibleProblems(plan, live)}
+          presets={presets}
+        />
       }
     />
   );
@@ -80,10 +97,12 @@ function SignatureSettingsPanel({
   values,
   set,
   problems,
+  presets,
 }: {
   readonly values: SignatureSettings;
   readonly set: <K extends keyof SignatureSettings>(name: K, value: SignatureSettings[K]) => void;
   readonly problems: SignatureProblems;
+  readonly presets: PresetPicking;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
@@ -96,6 +115,7 @@ function SignatureSettingsPanel({
 
   return (
     <>
+      {presets.choices.length === 0 ? null : <PresetPicker id={`${id}-preset`} picking={presets} />}
       <FileSizeFields id={id} values={values} set={set} problems={problems} minOptional />
       <DimensionFields id={id} values={values} set={set} problems={problems} />
       <FormatField

@@ -9,6 +9,7 @@ import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
 import { settingsKey, visibleProblems } from '@/lib/tool/fields';
+import type { PresetChoice } from '@/lib/tool/preset-choices';
 import type { Runner } from '@/lib/tool/queue-store';
 import {
   CHECK_FORMAT_KINDS,
@@ -17,6 +18,7 @@ import {
   SIZE_CHECK_DEFAULTS,
   SIZE_CHECK_FIELDS,
   sizeCheckBlobs,
+  sizeCheckFromPreset,
   sizeCheckView,
   type CheckFormat,
   type FixTools,
@@ -25,7 +27,8 @@ import {
   type SizeCheckSettings,
 } from '@/lib/tool/size-check';
 import { ChoiceField } from './controls';
-import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings, type PresetPicking } from './hooks';
+import { PresetPicker } from './preset-picker';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -35,6 +38,7 @@ export function SizeCheckWorkspace({
   batch,
   fixTools,
   maxBytes,
+  choices,
 }: {
   readonly tool: string;
   readonly batch: boolean;
@@ -42,8 +46,12 @@ export function SizeCheckWorkspace({
   readonly fixTools: FixTools;
   /** Largest file accepted (Settings → limits). */
   readonly maxBytes: number;
+  /** Published exam, passport and visa specs to check against (ADR-0071). */
+  readonly choices: readonly PresetChoice[];
 }) {
-  const { values, set } = useToolSettings(SIZE_CHECK_FIELDS, SIZE_CHECK_DEFAULTS);
+  const { values, set, presets } = useToolSettings(SIZE_CHECK_FIELDS, SIZE_CHECK_DEFAULTS, {
+    presets: { choices, settingsOf: sizeCheckFromPreset },
+  });
   const { settled, plan, live, ready } = usePlan(values, planSizeCheck);
   const engine = useEngine();
   const run = useMemo((): Runner<SizeCheckOutput> | null => {
@@ -81,7 +89,12 @@ export function SizeCheckWorkspace({
       liveKey={liveKey}
       produces="report"
       settings={
-        <SizeCheckSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
+        <SizeCheckSettingsPanel
+          values={values}
+          set={set}
+          problems={visibleProblems(plan, live)}
+          presets={presets}
+        />
       }
     />
   );
@@ -97,16 +110,19 @@ function SizeCheckSettingsPanel({
   values,
   set,
   problems,
+  presets,
 }: {
   readonly values: SizeCheckSettings;
   readonly set: <K extends keyof SizeCheckSettings>(name: K, value: SizeCheckSettings[K]) => void;
   readonly problems: SizeCheckProblems;
+  readonly presets: PresetPicking;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
 
   return (
     <>
+      {presets.choices.length === 0 ? null : <PresetPicker id={`${id}-preset`} picking={presets} />}
       <FileSizeFields id={id} values={values} set={set} problems={problems} minOptional check />
       <DimensionFields id={id} values={values} set={set} problems={problems} check />
       {/* With cm, mm or inches the dimensions bring the DPI field; forms ask for it alone too. */}

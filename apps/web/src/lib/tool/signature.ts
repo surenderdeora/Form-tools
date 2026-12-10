@@ -13,6 +13,7 @@ import type { ByteRange } from '@formtools/shared/units';
 import type { SignatureJob, SignatureResult } from '@formtools/tool-engine/image/signature';
 import { readNumberField, type FieldProblems, type FieldSpecs, type FieldValues } from './fields';
 import { imageView, toImageOutput, type ImageOutput } from './image-output';
+import { presetDimensions, presetImageFormat, type PresetChoiceSpec } from './preset-choices';
 import {
   DIMENSION_FIELDS,
   fieldText,
@@ -63,6 +64,20 @@ export function signatureDefaults(
     format: defaults.format,
     threshold: fieldText(defaults.threshold),
     paddingPx: fieldText(defaults.paddingPx),
+  };
+}
+
+/** The fields a chosen signature, thumb impression or declaration spec sets (ADR-0071). */
+export function signatureFromPreset(spec: PresetChoiceSpec): Partial<SignatureSettings> {
+  const size = presetDimensions(spec, { dpiFallback: true });
+  return {
+    ...(spec.maxKb === null ? {} : { maxKb: fieldText(spec.maxKb) }),
+    minKb: fieldText(spec.minKb),
+    unit: size.unit,
+    width: size.width,
+    height: size.height,
+    dpi: size.dpi,
+    format: presetImageFormat(spec),
   };
 }
 

@@ -1,5 +1,6 @@
 import { localizePath, ROUTES, type AppPath, type Hub } from '../routes';
 import type { Locale } from '../i18n/index';
+import type { PresetKind } from '../schemas/presets';
 import { PRESET_PAGE_BY_SLUG, SIZE_PRESET_PAGES, type SizePresetPage } from './presets';
 import { ALL_TOOLS, getTool, TOOL_REGISTRY } from './registry';
 import { TOOL_SLUGS, type ToolDefinition, type ToolSlug } from './types';
@@ -13,8 +14,15 @@ export function isToolSlug(value: unknown): value is ToolSlug {
 }
 
 export interface VisibilityContext {
-  /** True when at least one passport/visa preset is PUBLISHED. */
+  /** True when at least one passport or visa preset is PUBLISHED (the passport photo maker makes both). */
   readonly hasPublishedPassportPresets: boolean;
+}
+
+/** What is visible, given the PUBLISHED presets the public settings list (ADR-0071). */
+export function visibilityOf(
+  publishedPresets: readonly { readonly kind: PresetKind }[],
+): VisibilityContext {
+  return { hasPublishedPassportPresets: publishedPresets.some((preset) => preset.kind !== 'exam') };
 }
 
 export function isToolVisible(tool: ToolDefinition, context: VisibilityContext): boolean {

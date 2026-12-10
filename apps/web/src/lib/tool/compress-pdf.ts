@@ -7,6 +7,7 @@ import type { SizePresetPage, ToolDefaults } from '@formtools/shared/tools';
 import { PDF_COMPRESS_MODES } from '@formtools/shared/tools';
 import type { ByteRange } from '@formtools/shared/units';
 import type { FieldProblems, FieldSpecs, FieldValues } from './fields';
+import type { PresetChoiceSpec } from './preset-choices';
 import { fieldText, KB_FIELDS, readKbRange } from './size-settings';
 
 export type CompressPdfDefaults = Extract<ToolDefaults, { readonly engine: 'pdf-compress' }>;
@@ -28,6 +29,11 @@ export function compressPdfDefaults(
     return { mode: 'target', maxKb: fieldText(preset.maxKb), minKb: fieldText(preset.minKb) };
   }
   return { mode: defaults.mode, maxKb: fieldText(defaults.maxKb), minKb: '' };
+}
+
+/** A chosen spec's size limits, under which the PDF is made (ADR-0071). */
+export function compressPdfFromPreset(spec: PresetChoiceSpec): Partial<CompressPdfSettings> {
+  return { mode: 'target', maxKb: fieldText(spec.maxKb), minKb: fieldText(spec.minKb) };
 }
 
 export type CompressPdfJob =

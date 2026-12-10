@@ -1,13 +1,9 @@
-import { AxeBuilder } from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { STORAGE_KEYS } from '../src/lib/storage-keys';
 import { waitForAnimations } from './support/animations';
+import { violationsOf } from './support/axe';
 import { expect, test } from './support/fixtures';
 import { waitForHydration } from './support/hydration';
 import { fixture, RESULT_TIMEOUT } from './support/tool-files';
-
-/** WCAG 2.2 AA (AGENTS.md §6): every rule axe has for levels A and AA up to 2.2. */
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const PHOTO_FIXTURE = fixture('photo.jpg');
 
@@ -30,40 +26,6 @@ const PAGES = [
 ] as const;
 
 const THEMES = ['light', 'dark'] as const;
-
-/**
- * Playwright's Firefox 159 crashes the whole tab when a page reads `ariaLabelledByElements` after a
- * Web Worker has finished a tool task in it (ADR-0043 amendment). The site never reads it, but axe
- * does, and falls back to the `aria-labelledby` attribute when the property is null, exactly as in
- * a browser without ARIA element reflection. Hiding the getter keeps every rule running.
- */
-async function avoidFirefoxReflectionCrash(page: Page) {
-  if (page.context().browser()?.browserType().name() !== 'firefox') return;
-  await page.evaluate(() => {
-    Object.defineProperty(Element.prototype, 'ariaLabelledByElements', {
-      configurable: true,
-      get: () => null,
-    });
-  });
-}
-
-/**
- * Legacy mode runs `axe.run()` inside the page. The default mode finishes each run in an extra
- * blank page, and opening it crashed Playwright's WebKit on Windows now and then (ADR-0043). The
- * rules are the same; only cross-origin frames go unchecked, and these pages have none.
- */
-async function violationsOf(page: Page) {
-  await avoidFirefoxReflectionCrash(page);
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).setLegacyMode().analyze();
-  return results.violations.map((violation) => ({
-    id: violation.id,
-    impact: violation.impact,
-    nodes: violation.nodes.map((node) => ({
-      target: node.target.join(' '),
-      summary: node.failureSummary,
-    })),
-  }));
-}
 
 test('axe reports a planted violation, so a clean result means a checked page', async ({
   page,

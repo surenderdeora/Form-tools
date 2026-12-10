@@ -1,5 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { E2E_ADMIN_PATH, E2E_BASE_URL, E2E_PORT } from './constants';
+import { API_ROUTES, WEB_INTERNAL_ROUTES } from '@formtools/shared/routes';
+import {
+  E2E_ADMIN_PATH,
+  E2E_BASE_URL,
+  E2E_DATA_BASE_URL,
+  E2E_DATA_PORT,
+  E2E_DATA_REVALIDATE_SECRET,
+  E2E_PORT,
+  E2E_STUB_API_URL,
+} from './constants';
 
 /**
  * Environment of the production server under test, shared by the browser suites and Lighthouse
@@ -21,5 +30,21 @@ export function testServerEnv(): Record<string, string> {
   };
 }
 
+/**
+ * Environment of the data server (ADR-0071): the same build against the stub API, with a
+ * revalidation secret the tests know.
+ */
+export function dataServerEnv(): Record<string, string> {
+  return {
+    ...testServerEnv(),
+    PORT: String(E2E_DATA_PORT),
+    SITE_URL: E2E_DATA_BASE_URL,
+    API_INTERNAL_URL: E2E_STUB_API_URL,
+    REVALIDATE_SECRET: E2E_DATA_REVALIDATE_SECRET,
+  };
+}
+
 /** The server's liveness route, polled until the build answers. */
-export const E2E_HEALTH_URL = `${E2E_BASE_URL}/api/internal/health`;
+export const E2E_HEALTH_URL = `${E2E_BASE_URL}${WEB_INTERNAL_ROUTES.health}`;
+export const E2E_DATA_HEALTH_URL = `${E2E_DATA_BASE_URL}${WEB_INTERNAL_ROUTES.health}`;
+export const E2E_STUB_API_HEALTH_URL = `${E2E_STUB_API_URL}${API_ROUTES.healthz}`;

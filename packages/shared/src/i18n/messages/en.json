@@ -241,6 +241,17 @@
       "image-pixels": "A photo of exactly {width} × {height} pixels."
     }
   },
+  "presets": {
+    "specKinds": {
+      "photo": "Photo",
+      "signature": "Signature",
+      "thumb-impression": "Thumb impression",
+      "handwritten-declaration": "Handwritten declaration",
+      "document": "Document"
+    },
+    "choiceLabel": "{name} · {kind}",
+    "numberedKind": "{kind} {number}"
+  },
   "toolPage": {
     "howTo": "How to use it",
     "specTitle": "What this page sets",
@@ -542,6 +553,15 @@
       },
       "margin": "Margin (mm)",
       "marginHint": "White space around each photo, from 0 to {max} mm."
+    },
+    "presets": {
+      "label": "Exam or form",
+      "placeholder": "Type the name of the exam or form",
+      "hint": "Sets the sizes from the official notice. Only requirements verified against it are listed.",
+      "noResults": "No exam or form matches “{query}”. Enter the sizes from your notice below.",
+      "chosen": "Set as the official notice asks, verified on {date}.",
+      "page": "All its requirements and the source",
+      "results": "{count, plural, =0 {No matches} one {# match} other {# matches}}"
     },
     "problems": {
       "required": "Enter a number.",

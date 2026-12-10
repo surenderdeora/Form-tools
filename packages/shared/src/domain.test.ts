@@ -48,6 +48,7 @@ import {
   TOOL_PAGE_SLUGS,
   TOOL_SLUGS,
   toolsForHub,
+  visibilityOf,
 } from './tools/index';
 
 const withPassport = { hasPublishedPassportPresets: true };
@@ -107,6 +108,13 @@ describe('tool registry', () => {
     );
     expect(new Set(TOOL_PAGE_SLUGS).size).toBe(TOOL_PAGE_SLUGS.length);
     for (const slug of TOOL_PAGE_SLUGS) expect(resolveToolPage(slug), slug).not.toBeNull();
+  });
+
+  it('counts a published passport or visa preset, never an exam, for the passport tools', () => {
+    expect(visibilityOf([])).toEqual(withoutPassport);
+    expect(visibilityOf([{ kind: 'exam' }])).toEqual(withoutPassport);
+    expect(visibilityOf([{ kind: 'exam' }, { kind: 'visa' }])).toEqual(withPassport);
+    expect(visibilityOf([{ kind: 'passport' }])).toEqual(withPassport);
   });
 
   it('hides the passport photo maker until a passport preset is published', () => {

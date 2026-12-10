@@ -16,6 +16,7 @@ import {
   type ToolEngine,
 } from '@formtools/shared/tools';
 import { ENGINE_ASSET_PATHS } from '@/lib/engine-assets';
+import { presetChoicesFor } from '@/lib/presets';
 import { AGE_DEFAULTS } from '@/lib/tool/age';
 import { cgpaDefaults } from '@/lib/tool/cgpa';
 import { compressPdfDefaults } from '@/lib/tool/compress-pdf';
@@ -27,6 +28,7 @@ import { jpgToPdfDefaults } from '@/lib/tool/jpg-to-pdf';
 import { nameDateDefaults } from '@/lib/tool/name-date';
 import { workspaceText } from '@/lib/tool/page-text';
 import { pdfToJpgDefaults } from '@/lib/tool/pdf-to-jpg';
+import type { PresetChoice } from '@/lib/tool/preset-choices';
 import { signatureDefaults } from '@/lib/tool/signature';
 import { fixToolTable } from '@/lib/tool/size-check';
 import { splitPdfDefaults } from '@/lib/tool/split-pdf';
@@ -52,6 +54,8 @@ interface WorkspaceInput<E extends ToolEngine> {
   readonly defaults: Extract<ToolDefaults, { readonly engine: E }>;
   readonly preset: SizePresetPage | null;
   readonly settings: PublicSettings;
+  /** Published exam, passport and visa specs the tool can make (ADR-0071). */
+  readonly choices: readonly PresetChoice[];
 }
 
 /** The image size checker, with the names, addresses and maximums of the tools it links to. */
@@ -59,10 +63,12 @@ async function SizeCheckSlot({
   locale,
   tool,
   maxBytes,
+  choices,
 }: {
   readonly locale: Locale;
   readonly tool: ToolDefinition;
   readonly maxBytes: number;
+  readonly choices: readonly PresetChoice[];
 }) {
   const t = await getTranslations({ locale });
   const fixTools = fixToolTable((slug) => {
@@ -79,6 +85,7 @@ async function SizeCheckSlot({
       batch={tool.batch}
       fixTools={fixTools}
       maxBytes={maxBytes}
+      choices={choices}
     />
   );
 }
@@ -95,13 +102,14 @@ type WorkspaceTable = { readonly [E in ToolEngine]?: (input: WorkspaceInput<E>) 
 
 /** The workspace of each engine; a page is generated only when its engine has one. */
 const WORKSPACES: WorkspaceTable = {
-  'image-target-size': ({ tool, defaults, preset, settings }) => (
+  'image-target-size': ({ tool, defaults, preset, settings, choices }) => (
     <ImageTargetWorkspace
       tool={tool.slug}
       batch={tool.batch}
       goal={defaults.goal}
       defaults={imageTargetDefaults(defaults, preset)}
       maxBytes={settings.limits.imageMaxBytes}
+      choices={choices}
     />
   ),
   'image-convert': ({ tool, defaults, settings }) => (
@@ -128,11 +136,12 @@ const WORKSPACES: WorkspaceTable = {
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),
-  signature: ({ tool, defaults, preset, settings }) => (
+  signature: ({ tool, defaults, preset, settings, choices }) => (
     <SignatureWorkspace
       tool={tool.slug}
       defaults={signatureDefaults(defaults, preset)}
       maxBytes={settings.limits.imageMaxBytes}
+      choices={choices}
     />
   ),
   'image-name-date': ({ tool, defaults, settings }) => (
@@ -143,15 +152,21 @@ const WORKSPACES: WorkspaceTable = {
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),
-  'image-inspect': ({ locale, tool, settings }) => (
-    <SizeCheckSlot locale={locale} tool={tool} maxBytes={settings.limits.imageMaxBytes} />
+  'image-inspect': ({ locale, tool, settings, choices }) => (
+    <SizeCheckSlot
+      locale={locale}
+      tool={tool}
+      maxBytes={settings.limits.imageMaxBytes}
+      choices={choices}
+    />
   ),
-  'pdf-compress': ({ tool, defaults, preset, settings }) => (
+  'pdf-compress': ({ tool, defaults, preset, settings, choices }) => (
     <CompressPdfWorkspace
       tool={tool.slug}
       defaults={compressPdfDefaults(defaults, preset)}
       pdfjs={ENGINE_ASSET_PATHS.pdfjs}
       limits={pdfLimits(settings)}
+      choices={choices}
     />
   ),
   'jpg-to-pdf': ({ tool, defaults, settings }) => (
@@ -207,9 +222,13 @@ export async function ToolWorkspaceSlot({
   readonly preset: SizePresetPage | null;
   readonly settings: PublicSettings;
 }) {
+  const [text, choices] = await Promise.all([
+    workspaceText(locale),
+    presetChoicesFor(locale, tool),
+  ]);
   return (
-    <WorkspaceTextProvider value={await workspaceText(locale)}>
-      {renderWorkspace({ locale, tool, defaults: tool.defaults, preset, settings })}
+    <WorkspaceTextProvider value={text}>
+      {renderWorkspace({ locale, tool, defaults: tool.defaults, preset, settings, choices })}
     </WorkspaceTextProvider>
   );
 }

@@ -1,12 +1,20 @@
 import { defineConfig, devices } from '@playwright/test';
-import { E2E_BASE_URL } from './e2e/support/constants';
-import { E2E_HEALTH_URL, testServerEnv } from './e2e/support/server';
+import { E2E_BASE_URL, E2E_DATA_COPY } from './e2e/support/constants';
+import {
+  dataServerEnv,
+  E2E_DATA_HEALTH_URL,
+  E2E_HEALTH_URL,
+  E2E_STUB_API_HEALTH_URL,
+  testServerEnv,
+} from './e2e/support/server';
 
 const ci = process.env.CI !== undefined;
 
 /**
  * Browser suites (AGENTS.md §2): Chromium, WebKit and Firefox on mobile and desktop, against the
  * production build served like the container, with the API down (see e2e/support/server.ts).
+ * Preset tests use a second server of the same build, with a stub API that publishes fixture
+ * presets (ADR-0071).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -33,13 +41,32 @@ export default defineConfig({
       use: { ...devices['Desktop Firefox'], viewport: { width: 360, height: 740 } },
     },
   ],
-  webServer: {
-    command: 'node e2e/serve-build.ts',
-    url: E2E_HEALTH_URL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    stdout: 'ignore',
-    stderr: 'pipe',
-    env: testServerEnv(),
-  },
+  webServer: [
+    {
+      command: 'node e2e/serve-build.ts',
+      url: E2E_HEALTH_URL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+      env: testServerEnv(),
+    },
+    {
+      command: 'node --import tsx e2e/stub-api.ts',
+      url: E2E_STUB_API_HEALTH_URL,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
+      command: `node e2e/serve-build.ts ${E2E_DATA_COPY}`,
+      url: E2E_DATA_HEALTH_URL,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+      env: dataServerEnv(),
+    },
+  ],
 });

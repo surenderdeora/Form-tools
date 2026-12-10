@@ -21,7 +21,14 @@ import { CONVERT_FIELDS } from './convert';
 import { DPI_FIELDS } from './dpi';
 import { readNumberField, type FieldProblems, type FieldSpecs, type FieldValues } from './fields';
 import { IMAGE_TARGET_FIELDS } from './image-target';
-import { DIMENSION_FIELDS, KB_FIELDS, readDimensions, readKbRange } from './size-settings';
+import { presetDimensions, type PresetChoiceSpec } from './preset-choices';
+import {
+  DIMENSION_FIELDS,
+  fieldText,
+  KB_FIELDS,
+  readDimensions,
+  readKbRange,
+} from './size-settings';
 import type { WorkspaceText } from './text';
 import { verdictParts } from './verdict';
 import { sizeFacts, type FixLink, type ItemView, type ViewOf } from './view';
@@ -57,6 +64,25 @@ export const SIZE_CHECK_DEFAULTS: SizeCheckSettings = {
   dpi: '',
   format: 'any',
 };
+
+/**
+ * What a chosen exam, passport or visa spec asks of a file (ADR-0071). A size in mm without a
+ * DPI is not checked: pixels follow from it only at a DPI the spec does not state.
+ */
+export function sizeCheckFromPreset(spec: PresetChoiceSpec): SizeCheckSettings {
+  const size = presetDimensions(spec, { dpiFallback: false });
+  const jpeg = spec.formats.includes('jpeg');
+  const png = spec.formats.includes('png');
+  return {
+    maxKb: fieldText(spec.maxKb),
+    minKb: fieldText(spec.minKb),
+    unit: size.unit,
+    width: size.width,
+    height: size.height,
+    dpi: size.dpi,
+    format: jpeg && png ? 'jpeg-png' : jpeg ? 'jpeg' : png ? 'png' : 'any',
+  };
+}
 
 export type SizeCheckPlan =
   | { readonly ok: true; readonly requirements: ImageRequirements }

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { isLocale, type Locale } from '@formtools/shared/i18n';
 import type { PublicSettings } from '@formtools/shared/schemas/settings';
-import type { VisibilityContext } from '@formtools/shared/tools';
+import { visibilityOf, type VisibilityContext } from '@formtools/shared/tools';
 import { renderEnv } from './env';
 import { getPublicSettings } from './settings';
 
@@ -26,6 +26,6 @@ export const getPageContext = cache(async (): Promise<PageContext> => {
   return {
     settings,
     siteUrl: renderEnv().SITE_URL,
-    visibility: { hasPublishedPassportPresets: settings.hasPublishedPassportPresets },
+    visibility: visibilityOf(settings.publishedPresets),
   };
 });

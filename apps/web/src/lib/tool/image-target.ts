@@ -11,6 +11,7 @@ import {
 import type { ByteRange } from '@formtools/shared/units';
 import type { ImageJob } from '@formtools/tool-engine/image/plan';
 import type { FieldProblems, FieldSpecs, FieldValues } from './fields';
+import { presetDimensions, presetImageFormat, type PresetChoiceSpec } from './preset-choices';
 import {
   DIMENSION_FIELDS,
   fieldText,
@@ -58,6 +59,25 @@ export function imageTargetDefaults(
     lockDimensions: pixelPreset || defaults.lockDimensions,
     allowUpscale: pixelPreset || defaults.allowUpscale,
     fit: 'cover',
+  };
+}
+
+/**
+ * The fields a chosen exam, passport or visa spec sets (ADR-0071): its sizes, its dimensions
+ * (kept exactly, enlarging allowed, when it gives both sides) and its format. A spec without a
+ * maximum keeps the tool's.
+ */
+export function imageTargetFromPreset(spec: PresetChoiceSpec): Partial<ImageTargetSettings> {
+  const size = presetDimensions(spec, { dpiFallback: true });
+  return {
+    ...(spec.maxKb === null ? {} : { maxKb: fieldText(spec.maxKb) }),
+    minKb: fieldText(spec.minKb),
+    unit: size.unit,
+    width: size.width,
+    height: size.height,
+    dpi: size.dpi,
+    ...(size.exact ? { lockDimensions: true, allowUpscale: true } : {}),
+    format: presetImageFormat(spec),
   };
 }
 

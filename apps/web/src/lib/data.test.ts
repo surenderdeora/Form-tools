@@ -192,13 +192,16 @@ describe('page context', () => {
     await expect(resolveLocale(Promise.resolve({ locale: 'fr' }))).rejects.toThrow();
   });
 
-  it('combines settings, the site URL and tool visibility', async () => {
+  it('combines settings, the site URL and tool visibility from the published presets', async () => {
     stubEnv(VALID_RUNTIME_ENV);
     vi.stubGlobal(
       'fetch',
       vi.fn(() =>
         Promise.resolve(
-          jsonResponse({ ...defaultPublicSettings(), hasPublishedPassportPresets: true }),
+          jsonResponse({
+            ...defaultPublicSettings(),
+            publishedPresets: [{ kind: 'visa', slug: 'example-visa' }],
+          }),
         ),
       ),
     );

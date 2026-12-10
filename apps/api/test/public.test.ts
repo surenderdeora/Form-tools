@@ -89,7 +89,7 @@ describe('GET /v1/public/settings', () => {
     const body = publicSettingsSchema.parse(response.body);
     expect(body.branding.siteName).toBe('Site Name');
     expect(body.turnstileSiteKey).toBeNull();
-    expect(body.hasPublishedPassportPresets).toBe(false);
+    expect(body.publishedPresets).toEqual([]);
   });
 
   it('never exposes integration secrets or private settings', async () => {
@@ -197,7 +197,7 @@ describe('GET /v1/public/presets', () => {
     await t.database.db.delete(presets).where(eq(presets.slug, 'broken-exam'));
   });
 
-  it('reports published passport presets in the public settings', async () => {
+  it('lists published presets in the public settings', async () => {
     await t.database.db.insert(presets).values({
       slug: 'in-passport',
       kind: 'passport',
@@ -208,7 +208,11 @@ describe('GET /v1/public/presets', () => {
       ...verified,
     });
     const response = await request(t.app).get(API_ROUTES.publicSettings);
-    expect(response.body).toMatchObject({ hasPublishedPassportPresets: true });
+    // Earlier tests leave published exam presets behind, so only this one is looked for.
+    expect(publicSettingsSchema.parse(response.body).publishedPresets).toContainEqual({
+      kind: 'passport',
+      slug: 'in-passport',
+    });
   });
 
   it('serves from the cache when present', async () => {

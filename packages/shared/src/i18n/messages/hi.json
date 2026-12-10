@@ -241,6 +241,17 @@
       "image-pixels": "ठीक {width} × {height} पिक्सेल की फ़ोटो।"
     }
   },
+  "presets": {
+    "specKinds": {
+      "photo": "फ़ोटो",
+      "signature": "सिग्नेचर",
+      "thumb-impression": "अंगूठे का निशान",
+      "handwritten-declaration": "हाथ से लिखा घोषणा-पत्र",
+      "document": "दस्तावेज़"
+    },
+    "choiceLabel": "{name} · {kind}",
+    "numberedKind": "{kind} {number}"
+  },
   "toolPage": {
     "howTo": "इस्तेमाल कैसे करें",
     "specTitle": "इस पेज की सेटिंग",
@@ -542,6 +553,15 @@
       },
       "margin": "मार्जिन (mm)",
       "marginHint": "हर फ़ोटो के चारों ओर खाली जगह, 0 से {max} mm तक।"
+    },
+    "presets": {
+      "label": "परीक्षा या फ़ॉर्म",
+      "placeholder": "परीक्षा या फ़ॉर्म का नाम लिखें",
+      "hint": "आधिकारिक नोटिस के साइज़ भर देता है। सिर्फ़ उससे जाँची गई ज़रूरतें दिखती हैं।",
+      "noResults": "“{query}” से कोई परीक्षा या फ़ॉर्म नहीं मिला। अपने नोटिस के साइज़ नीचे भरें।",
+      "chosen": "आधिकारिक नोटिस के हिसाब से सेट है, {date} को जाँचा गया।",
+      "page": "इसकी सभी ज़रूरतें और स्रोत",
+      "results": "{count, plural, =0 {कुछ नहीं मिला} one {# नतीजा} other {# नतीजे}}"
     },
     "problems": {
       "required": "एक संख्या लिखें।",

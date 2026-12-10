@@ -72,7 +72,7 @@ export function createSettingsService(deps: {
       features: general.features,
       limits: read('limits', limitsSettingsSchema),
       turnstileSiteKey: turnstileReady ? siteKey : null,
-      hasPublishedPassportPresets: await deps.presets.hasPublished('passport'),
+      publishedPresets: await deps.presets.listPublishedSlugs(),
       updatedAt: new Date(updatedAt).toISOString(),
     });
   }

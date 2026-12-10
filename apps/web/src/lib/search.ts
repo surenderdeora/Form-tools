@@ -72,10 +72,19 @@ export function tokenize(text: string): string[] {
 
 const isNumber = (token: string) => /^\p{N}+$/u.test(token);
 
-/** Numbers match exactly (20 is not 200); words also match by prefix while typing. */
-function wordMatches(word: string, token: string): boolean {
+/**
+ * Numbers match exactly (20 is not 200); words also match by prefix while typing, once the word
+ * typed has `minPrefix` letters.
+ */
+export function wordMatches(word: string, token: string, minPrefix = 2): boolean {
   if (word === token) return true;
-  return !isNumber(token) && token.length >= 2 && word.startsWith(token);
+  return !isNumber(token) && token.length >= minPrefix && word.startsWith(token);
+}
+
+/** The words of a query that say something ("photo ka size" → photo, size), or all of them. */
+export function meaningfulTokens(tokens: readonly string[]): readonly string[] {
+  const meaningful = tokens.filter((token) => !STOP_WORDS.has(token));
+  return meaningful.length > 0 ? meaningful : tokens;
 }
 
 interface Scored {
@@ -113,8 +122,7 @@ export function searchEntries(
 ): SearchEntry[] {
   const all = tokenize(query);
   if (all.length === 0) return [];
-  const meaningful = all.filter((token) => !STOP_WORDS.has(token));
-  const tokens = meaningful.length > 0 ? meaningful : all;
+  const tokens = meaningfulTokens(all);
   const phrase = all.join(' ');
   return entries
     .map((entry) => scoreEntry(entry, tokens, phrase))

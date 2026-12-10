@@ -11,15 +11,18 @@ import { settingsKey, visibleProblems, type FieldProblems } from '@/lib/tool/fie
 import {
   IMAGE_TARGET_FIELDS,
   IMAGE_TARGET_FITS,
+  imageTargetFromPreset,
   planImageTarget,
   type ImageTargetDefaults,
   type ImageTargetSettings,
 } from '@/lib/tool/image-target';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
+import type { PresetChoice } from '@/lib/tool/preset-choices';
 import type { Runner } from '@/lib/tool/queue-store';
 import { CheckField, MoreSettings, SelectField } from './controls';
-import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { useEngine, usePlan, useToolQueue, useToolSettings, type PresetPicking } from './hooks';
 import { FormatField } from './output-fields';
+import { PresetPicker } from './preset-picker';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -30,6 +33,8 @@ export function ImageTargetWorkspace({
   goal,
   defaults,
   maxBytes,
+  choices,
+  mirror = true,
 }: {
   readonly tool: string;
   readonly batch: boolean;
@@ -37,8 +42,15 @@ export function ImageTargetWorkspace({
   readonly defaults: ImageTargetSettings;
   /** Largest file accepted (Settings → limits). */
   readonly maxBytes: number;
+  /** Published exam, passport and visa specs the tool can make (ADR-0071). */
+  readonly choices: readonly PresetChoice[];
+  /** Whether the settings are mirrored in the address; off where a page holds several tools. */
+  readonly mirror?: boolean;
 }) {
-  const { values, set } = useToolSettings(IMAGE_TARGET_FIELDS, defaults);
+  const { values, set, presets } = useToolSettings(IMAGE_TARGET_FIELDS, defaults, {
+    mirror,
+    presets: { choices, settingsOf: imageTargetFromPreset },
+  });
   const makePlan = useCallback(
     (settings: ImageTargetSettings) => planImageTarget(settings, goal),
     [goal],
@@ -82,6 +94,7 @@ export function ImageTargetWorkspace({
           set={set}
           problems={visibleProblems(plan, live)}
           goal={goal}
+          presets={presets}
         />
       }
     />
@@ -93,6 +106,7 @@ function ImageTargetSettingsPanel({
   set,
   problems,
   goal,
+  presets,
 }: {
   readonly values: ImageTargetSettings;
   readonly set: <K extends keyof ImageTargetSettings>(
@@ -101,6 +115,7 @@ function ImageTargetSettingsPanel({
   ) => void;
   readonly problems: FieldProblems<typeof IMAGE_TARGET_FIELDS>;
   readonly goal: ImageTargetDefaults['goal'];
+  readonly presets: PresetPicking;
 }) {
   const copy = useWorkspaceText().messages.settings;
   const id = useId();
@@ -109,6 +124,7 @@ function ImageTargetSettingsPanel({
 
   return (
     <>
+      {presets.choices.length === 0 ? null : <PresetPicker id={`${id}-preset`} picking={presets} />}
       <FileSizeFields
         id={id}
         values={values}

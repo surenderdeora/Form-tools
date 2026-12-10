@@ -48,6 +48,17 @@ export const TARGET_SEARCH = {
   minSide: 16,
 } as const;
 
+/** Exam, passport and visa presets in the tools and on their pages (ADR-0071). */
+export const PRESET_CHOICES = {
+  /**
+   * DPI that turns a spec's size in mm into pixels when the spec states neither pixels nor a
+   * DPI: the usual print resolution, shown in the DPI field and recorded in the file.
+   */
+  dpiFallback: 300,
+  /** Most published presets the public settings list (the proxy turns other slugs into 404s). */
+  maxPublished: 2000,
+} as const;
+
 /** PDF tools (AGENTS.md §5, §7). */
 export const PDF_LIMITS = {
   /** Most files one merge or one JPG to PDF combines; together they must also fit the PDF size limit. */

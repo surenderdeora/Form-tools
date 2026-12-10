@@ -21,6 +21,12 @@ import {
   type CombineRunner,
   type CombineState,
 } from '@/lib/tool/combine-store';
+import {
+  followsPreset,
+  PRESET_PARAM,
+  type PresetChoice,
+  type PresetChoiceSpec,
+} from '@/lib/tool/preset-choices';
 import type { QueueItem } from '@/lib/tool/queue';
 import { QueueStore, type BlobsOf, type Runner } from '@/lib/tool/queue-store';
 import { useHydrated } from '../use-hydrated';
@@ -40,25 +46,73 @@ export function useToday(): DayKey {
   return useSyncExternalStore(subscribeNever, browserToday, serverToday);
 }
 
+/** The exam, passport and visa specs a tool's picker offers, and the fields each one sets. */
+export interface PresetSettings<V> {
+  readonly choices: readonly PresetChoice[];
+  /** Pass a stable function. */
+  readonly settingsOf: (spec: PresetChoiceSpec) => Partial<V>;
+}
+
+export interface PresetPicking {
+  readonly choices: readonly PresetChoice[];
+  /** The chosen preset while every field it set still has its value (ADR-0071). */
+  readonly selected: PresetChoice | null;
+  readonly choose: (choice: PresetChoice) => void;
+}
+
+const NO_CHOICES: readonly PresetChoice[] = [];
+
 /**
  * Settings that start from the page's defaults, take what the address says once the page has
- * hydrated, keep what people type, and write the usable values back to the address.
+ * hydrated, keep what people type, and write the usable values back to the address. A preset in
+ * the address (`preset=`) sets its fields first, so its link opens the tool set up; fields in the
+ * address come after it. With `mirror` off (a tool embedded in a page that holds several), the
+ * address is neither read nor written.
  */
 export function useToolSettings<F extends FieldSpecs>(
   specs: F,
   defaults: FieldValues<F>,
+  options: {
+    readonly mirror?: boolean;
+    readonly presets?: PresetSettings<FieldValues<F>>;
+  } = {},
 ): {
   readonly values: FieldValues<F>;
   readonly set: <K extends keyof F>(name: K, value: FieldValues<F>[K]) => void;
+  readonly presets: PresetPicking;
 } {
+  const { mirror = true } = options;
+  const choices = options.presets?.choices ?? NO_CHOICES;
+  const settingsOf = options.presets?.settingsOf;
   const hydrated = useHydrated();
-  const search = useSyncExternalStore(subscribeNever, browserSearch, serverSearch);
+  const address = useSyncExternalStore(subscribeNever, browserSearch, serverSearch);
+  const search = mirror ? address : '';
   const [edits, setEdits] = useState<Partial<FieldValues<F>>>({});
+  // The key chosen in the picker, which replaces the address's once people choose.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const query = useMemo(() => new URLSearchParams(search), [search]);
+  const linked = useMemo(
+    () => choices.find((choice) => choice.key === query.get(PRESET_PARAM)) ?? null,
+    [choices, query],
+  );
   const base = useMemo(
-    () => readFieldQuery(specs, new URLSearchParams(search), defaults),
-    [specs, search, defaults],
+    () =>
+      readFieldQuery(
+        specs,
+        query,
+        linked === null || settingsOf === undefined
+          ? defaults
+          : { ...defaults, ...settingsOf(linked.spec) },
+      ),
+    [specs, query, defaults, linked, settingsOf],
   );
   const values = useMemo((): FieldValues<F> => ({ ...base, ...edits }), [base, edits]);
+  const selected = useMemo(() => {
+    const key = chosen ?? linked?.key;
+    const choice = choices.find((candidate) => candidate.key === key);
+    if (choice === undefined || settingsOf === undefined) return null;
+    return followsPreset(values, settingsOf(choice.spec)) ? choice : null;
+  }, [chosen, linked, choices, settingsOf, values]);
 
   useEffect(() => {
     const { pathname, search: current, hash } = window.location;
@@ -66,16 +120,30 @@ export function useToolSettings<F extends FieldSpecs>(
     // (an insertion effect at commit), so `search` may still hold the previous page's query.
     // useSyncExternalStore renders again with the new address; only that render may write it,
     // or the previous page's settings would replace those of the link that was followed.
-    if (!hydrated || search !== current) return;
-    const query = writeFieldQuery(specs, values, defaults, new URLSearchParams(current)).toString();
-    const next = query === '' ? '' : `?${query}`;
-    if (next !== current) window.history.replaceState(null, '', `${pathname}${next}${hash}`);
-  }, [hydrated, search, specs, values, defaults]);
+    if (!mirror || !hydrated || search !== current) return;
+    const next = writeFieldQuery(specs, values, defaults, new URLSearchParams(current));
+    if (selected === null) next.delete(PRESET_PARAM);
+    else next.set(PRESET_PARAM, selected.key);
+    const written = next.toString() === '' ? '' : `?${next.toString()}`;
+    if (written !== current) window.history.replaceState(null, '', `${pathname}${written}${hash}`);
+  }, [mirror, hydrated, search, specs, values, defaults, selected]);
 
   const set = useCallback(<K extends keyof F>(name: K, value: FieldValues<F>[K]): void => {
     setEdits((previous) => ({ ...previous, [name]: value }));
   }, []);
-  return { values, set };
+  const choose = useCallback(
+    (choice: PresetChoice): void => {
+      if (settingsOf === undefined) return;
+      setEdits((previous) => ({ ...previous, ...settingsOf(choice.spec) }));
+      setChosen(choice.key);
+    },
+    [settingsOf],
+  );
+  const presets = useMemo(
+    (): PresetPicking => ({ choices, selected, choose }),
+    [choices, selected, choose],
+  );
+  return { values, set, presets };
 }
 
 /**
