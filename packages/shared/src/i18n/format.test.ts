@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { flattenCatalog } from './catalog';
 import { readCatalog } from './files';
-import { formatMessage, MessageSyntaxError, parseMessage } from './format';
+import { formatMessage, formatNumber, MessageSyntaxError, parseMessage } from './format';
 import { LOCALE_META, LOCALES } from './index';
 
 describe('formatMessage', () => {
@@ -92,5 +92,13 @@ describe('parseMessage', () => {
       }
       expect(LOCALE_META[locale].intlLocale).toMatch(/^[a-z]{2}-[A-Z]{2}$/u);
     }
+  });
+});
+
+describe('formatNumber', () => {
+  it('groups digits as each site locale writes them, lakhs included', () => {
+    expect(formatNumber(270_414, LOCALE_META.en.intlLocale)).toBe('2,70,414');
+    expect(formatNumber(1_000_000, LOCALE_META.hi.intlLocale)).toBe('10,00,000');
+    expect(formatNumber(20_000, 'en-IN')).toBe('20,000');
   });
 });

@@ -20,7 +20,7 @@ export interface SizePresetPage {
   readonly searchTerms: readonly string[];
 }
 
-const REVIEWED = '2026-12-06';
+const REVIEWED = '2026-12-10';
 
 function imageKb(kb: number, popularity: number, terms: readonly string[]): SizePresetPage {
   const label = kb >= 1000 ? `${kb / 1000}mb` : `${kb}kb`;

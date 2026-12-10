@@ -9,7 +9,8 @@ import { ExternalLink } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { formatDisplayDay } from '@formtools/shared/dates';
-import type { Locale } from '@formtools/shared/i18n';
+import { LOCALE_META, type Locale } from '@formtools/shared/i18n';
+import { formatNumber } from '@formtools/shared/i18n/format';
 import { pageTypeAttribute } from '@formtools/shared/page-types';
 import { localizePath, ROUTES } from '@formtools/shared/routes';
 import {
@@ -217,23 +218,34 @@ async function PresetSpecTable({
   readonly preset: SizePresetPage;
 }) {
   const t = await getTranslations({ locale });
+  // Digits grouped as the workspace groups them, so "2,00,000 bytes" reads the same in both.
+  const number = (value: number): string => formatNumber(value, LOCALE_META[locale].intlLocale);
   const rows: { readonly label: string; readonly value: string }[] = [];
   if (preset.maxKb !== null) {
     rows.push({
       label: t('toolPage.specMaxKb'),
-      value: t('toolPage.specKbValue', { kb: preset.maxKb, bytes: maxBytesForKb(preset.maxKb) }),
+      value: t('toolPage.specKbValue', {
+        kb: number(preset.maxKb),
+        bytes: number(maxBytesForKb(preset.maxKb)),
+      }),
     });
   }
   if (preset.minKb !== null) {
     rows.push({
       label: t('toolPage.specMinKb'),
-      value: t('toolPage.specKbValue', { kb: preset.minKb, bytes: minBytesForKb(preset.minKb) }),
+      value: t('toolPage.specKbValue', {
+        kb: number(preset.minKb),
+        bytes: number(minBytesForKb(preset.minKb)),
+      }),
     });
   }
   if (preset.width !== null && preset.height !== null) {
     rows.push({
       label: t('toolPage.specPixels'),
-      value: t('toolPage.specPixelsValue', { width: preset.width, height: preset.height }),
+      value: t('toolPage.specPixelsValue', {
+        width: number(preset.width),
+        height: number(preset.height),
+      }),
     });
   }
   rows.push({

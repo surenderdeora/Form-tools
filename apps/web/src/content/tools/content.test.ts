@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_LOCALE, LOCALES, type Locale } from '@formtools/shared/i18n';
+import { DEFAULT_LOCALE, LOCALE_META, LOCALES, type Locale } from '@formtools/shared/i18n';
+import { formatNumber } from '@formtools/shared/i18n/format';
 import { toolPageContentSchema } from '@formtools/shared/schemas/content';
-import { resolveToolPage } from '@formtools/shared/tools';
+import { resolveToolPage, SIZE_PRESET_PAGES } from '@formtools/shared/tools';
 import { workspaceText } from '@/lib/tool/page-text';
 import { contentSlugs, toolPageContent, type ToolPageContent } from './index';
 
@@ -43,6 +44,11 @@ describe('tool page copy (ADR-0064, CONTENT_GUIDE.md)', () => {
       expect(contentSlugs(locale).sort(), locale).toEqual(english);
     }
     for (const slug of english) expect(resolveToolPage(slug), slug).not.toBeNull();
+  });
+
+  it('exists for every size preset page, so no preset link leads to a 404', () => {
+    const slugs = new Set(contentSlugs(DEFAULT_LOCALE));
+    for (const page of SIZE_PRESET_PAGES) expect(slugs.has(page.slug), page.slug).toBe(true);
   });
 
   it('fits the content schema: search limits, 3–5 steps, 3–8 failures, 5–8 questions', async () => {
@@ -88,6 +94,20 @@ describe('tool page copy (ADR-0064, CONTENT_GUIDE.md)', () => {
           // Hindi copy is written in Devanagari, keeping only terms such as KB, PDF or JPG.
           for (const text of texts(content)) {
             expect(/[ऀ-ॿ]/u.test(text), `${slug}: ${text}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('groups the digits of long numbers as the tool and the spec table do', async () => {
+    for (const locale of LOCALES) {
+      const intlLocale = LOCALE_META[locale].intlLocale;
+      for (const [slug, content] of await allContent(locale)) {
+        for (const text of texts(content)) {
+          for (const [written] of text.matchAll(/\d+(?:,\d+)+/gu)) {
+            const value = Number(written.replaceAll(',', ''));
+            expect(formatNumber(value, intlLocale), `${locale} ${slug}: ${text}`).toBe(written);
           }
         }
       }

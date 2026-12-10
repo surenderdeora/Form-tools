@@ -180,7 +180,11 @@ function pluralCategory(value: number, locale: string): string {
   return rules.select(value);
 }
 
-function formatNumber(value: number, locale: string): string {
+/**
+ * A number as people in `locale` (a BCP 47 tag such as `en-IN`) write it, such as "2,00,000":
+ * the one way pages and tools group digits, so a page's copy and its tool always agree.
+ */
+export function formatNumber(value: number, locale: string): string {
   let format = numberFormats.get(locale);
   if (format === undefined) {
     format = new Intl.NumberFormat(locale);
