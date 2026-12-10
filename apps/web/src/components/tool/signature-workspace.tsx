@@ -6,8 +6,6 @@
  */
 import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
-import { IMAGE_OUTPUT_FORMATS } from '@formtools/shared/tools';
-import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
 import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
@@ -20,8 +18,9 @@ import {
   type SignatureProblems,
   type SignatureSettings,
 } from '@/lib/tool/signature';
-import { ChoiceField, MoreSettings, NumberField } from './controls';
+import { MoreSettings, NumberField } from './controls';
 import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { FormatField } from './output-fields';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -54,6 +53,7 @@ export function SignatureWorkspace({
     };
   }, [plan, engine, maxBytes, tool]);
   const key = plan.ok ? settingsKey(SIGNATURE_FIELDS, settled) : null;
+  const liveKey = live.ok ? settingsKey(SIGNATURE_FIELDS, values) : null;
   const { store, items } = useToolQueue(imageBlobs, key, run);
 
   return (
@@ -68,6 +68,7 @@ export function SignatureWorkspace({
       engine={engine}
       task="signature"
       ready={ready}
+      liveKey={liveKey}
       settings={
         <SignatureSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
       }
@@ -97,14 +98,9 @@ function SignatureSettingsPanel({
     <>
       <FileSizeFields id={id} values={values} set={set} problems={problems} minOptional />
       <DimensionFields id={id} values={values} set={set} problems={problems} />
-      <ChoiceField
+      <FormatField
         name={`${id}-format`}
-        legend={copy.format}
         value={values.format}
-        options={IMAGE_OUTPUT_FORMATS.map((format) => ({
-          value: format,
-          label: KIND_LABELS[format],
-        }))}
         onChange={(value) => {
           set('format', value);
         }}

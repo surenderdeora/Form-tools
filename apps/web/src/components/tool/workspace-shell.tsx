@@ -70,7 +70,16 @@ export interface ToolWorkspaceProps<O> {
   readonly task: TaskName;
   /** False while a setting has a problem: files wait until it is fixed. */
   readonly ready: boolean;
+  /**
+   * The settings on the page as typed, as the queue's key (null while they have a problem). A
+   * result made with other settings is out of date from the first keystroke: it stays, dimmed
+   * and without its downloads, until the new one replaces it, so what people download always
+   * matches what the page shows.
+   */
+  readonly liveKey: string | null;
   readonly settings: ReactNode;
+  /** Shown above the result once a file is added, such as the crop tool's box on the photo. */
+  readonly editor?: ReactNode;
   /** New files to download (the default), or a report on the files people added. */
   readonly produces?: WorkspaceOutput;
 }
@@ -86,7 +95,9 @@ export function ToolWorkspace<O>({
   engine,
   task,
   ready,
+  liveKey,
   settings,
+  editor = null,
   produces = 'files',
 }: ToolWorkspaceProps<O>) {
   const text = useWorkspaceText();
@@ -136,13 +147,22 @@ export function ToolWorkspace<O>({
             {text.messages.problems.summary}
           </p>
         ) : null}
+        {items.length > 0 ? editor : null}
         {first === undefined ? null : items.length > 1 ? (
-          <BatchList tool={tool} items={items} store={store} view={view} engine={engine} />
+          <BatchList
+            tool={tool}
+            items={items}
+            store={store}
+            view={view}
+            engine={engine}
+            liveKey={liveKey}
+          />
         ) : produces === 'report' ? (
           <ReportCard
             item={first}
             store={store}
             view={view}
+            liveKey={liveKey}
             replace={
               <ProcessAnother
                 input={input}
@@ -159,6 +179,7 @@ export function ToolWorkspace<O>({
             store={store}
             view={view}
             engine={engine}
+            liveKey={liveKey}
             replace={
               <ProcessAnother
                 input={input}
@@ -209,9 +230,9 @@ function DetailsPlaceholder() {
 /**
  * The card of a single file: before and after, the facts, the verdict and the downloads. Its
  * layout holds still while the file is processed (ADR-0066): until the first result, the facts,
- * the verdict and the download button keep their place; when new settings are applied, the last
- * result stays, dimmed and with its downloads off, until the new one replaces it. On phones the
- * settings sit below this card, so nothing there moves while people use them.
+ * the verdict and the download button keep their place; once the settings change, the last
+ * result stays, dimmed and with its downloads off, until the new one replaces it (ADR-0067). On
+ * phones the settings sit below this card, so nothing there moves while people use them.
  */
 function ResultCard<O>({
   tool,
@@ -219,6 +240,7 @@ function ResultCard<O>({
   store,
   view,
   engine,
+  liveKey,
   replace,
 }: {
   readonly tool: string;
@@ -226,6 +248,7 @@ function ResultCard<O>({
   readonly store: QueueStore<O>;
   readonly view: ViewOf<O>;
   readonly engine: EngineHandle;
+  readonly liveKey: string | null;
   readonly replace: ReactNode;
 }) {
   const text = useWorkspaceText();
@@ -234,8 +257,10 @@ function ResultCard<O>({
   const shown = item.output === null ? null : view(item.output, text);
   const preview = shown === null ? null : shown.preview;
   const busy = item.status === 'processing' || item.status === 'waiting';
-  // The last result, while new settings are applied to the file (a failure clears it).
-  const stale = busy && shown !== null;
+  // The last result, made with settings that have changed since (a failure clears it).
+  const stale = shown !== null && (busy || item.key !== liveKey);
+  // Settings with a problem are not processed: the problem shows, not progress.
+  const working = busy || liveKey !== null;
   const download = text.messages.actions.download;
 
   return (
@@ -255,10 +280,8 @@ function ResultCard<O>({
           <OutcomeBox item={item} store={store} />
         ) : (
           <div className="relative min-w-0">
-            <div className={cx(stale && 'opacity-40 transition-opacity')}>
-              <Preview blob={preview} alt={copy.outputAlt} label={copy.output} />
-            </div>
-            {stale ? (
+            <Preview blob={preview} alt={copy.outputAlt} label={copy.output} dimmed={stale} />
+            {stale && working ? (
               // Over the last result's picture, so the card keeps its height.
               <div className="absolute inset-x-0 top-0 flex aspect-4/3 flex-col justify-center p-2">
                 <div className="space-y-3 rounded-md border border-border bg-surface-raised p-3 shadow-xs">
@@ -275,9 +298,9 @@ function ResultCard<O>({
           <DetailsPlaceholder />
         ) : null
       ) : (
-        <div className={cx('mt-4 space-y-3', stale && 'opacity-50 transition-opacity')}>
-          <Facts items={shown.facts} />
-          <VerdictLine parts={shown.verdict} />
+        <div className="mt-4 space-y-3">
+          <Facts items={shown.facts} stale={stale} />
+          <VerdictLine parts={shown.verdict} stale={stale} />
           <Notices items={shown.notices} />
         </div>
       )}
@@ -316,26 +339,32 @@ function ResultCard<O>({
 
 /**
  * The card of a checked file: the file beside the facts read from it, then the verdict, notices
- * and the tool that fixes what failed. A new check (settings changed) keeps the last report
- * dimmed until it is done, so nothing jumps while people type.
+ * and the tool that fixes what failed. Once the settings change, the last report stays dimmed
+ * until the new check is done, so nothing jumps while people type.
  */
 function ReportCard<O>({
   item,
   store,
   view,
+  liveKey,
   replace,
 }: {
   readonly item: QueueItem<O>;
   readonly store: QueueStore<O>;
   readonly view: ViewOf<O>;
+  readonly liveKey: string | null;
   readonly replace: ReactNode;
 }) {
   const text = useWorkspaceText();
   const titleId = useId();
   const copy = text.messages.result;
   const failed = item.status === 'failed';
-  const busy = item.status === 'processing' || item.status === 'waiting';
   const shown = item.output === null || failed ? null : view(item.output, text);
+  // Checked again, or a report on settings that have changed since.
+  const outdated =
+    item.status === 'processing' ||
+    item.status === 'waiting' ||
+    (shown !== null && item.key !== liveKey);
 
   return (
     <section
@@ -359,20 +388,18 @@ function ReportCard<O>({
               {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
             </>
           ) : (
-            <div className={cx(busy && 'opacity-50 transition-opacity')}>
-              <Facts items={shown.facts} />
-            </div>
+            <Facts items={shown.facts} stale={outdated} />
           )}
         </div>
       </div>
       {shown === null ? null : (
-        <div className={cx('mt-4 space-y-3', busy && 'opacity-50 transition-opacity')}>
-          <VerdictLine parts={shown.verdict} />
+        <div className="mt-4 space-y-3">
+          <VerdictLine parts={shown.verdict} stale={outdated} />
           <Notices items={shown.notices} />
         </div>
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        {shown?.fix === undefined ? null : <FixButton fix={shown.fix} disabled={busy} />}
+        {shown?.fix === undefined ? null : <FixButton fix={shown.fix} disabled={outdated} />}
         {replace}
         <CopyLinkButton />
       </div>
@@ -382,7 +409,7 @@ function ReportCard<O>({
 
 /**
  * Opens the tool that fixes what a check found, with the same requirements set. It is
- * `disabled`, keeping its place, while the file is checked again, as the link may no longer
+ * `disabled`, keeping its place, while the report is out of date, as the link may no longer
  * match.
  */
 function FixButton({
@@ -668,25 +695,30 @@ function ZipDownload({
   );
 }
 
-/** The files of a batch, each with its state and actions, and a ZIP of all finished files. */
+/**
+ * The files of a batch, each with its state and actions, and a ZIP of the files finished with
+ * the settings on the page (ADR-0067).
+ */
 function BatchList<O>({
   tool,
   items,
   store,
   view,
   engine,
+  liveKey,
 }: {
   readonly tool: string;
   readonly items: readonly QueueItem<O>[];
   readonly store: QueueStore<O>;
   readonly view: ViewOf<O>;
   readonly engine: EngineHandle;
+  readonly liveKey: string | null;
 }) {
   const text = useWorkspaceText();
   const titleId = useId();
   const copy = text.messages.queue;
   const finished = items.flatMap((item) =>
-    item.status === 'done' && item.output !== null
+    item.status === 'done' && item.output !== null && item.key === liveKey
       ? [{ item, shown: view(item.output, text) }]
       : [],
   );
@@ -722,6 +754,7 @@ function BatchList<O>({
             item={item}
             store={store}
             view={view}
+            liveKey={liveKey}
             first={index === 0}
             last={index === items.length - 1}
           />
@@ -741,12 +774,14 @@ function BatchRow<O>({
   item,
   store,
   view,
+  liveKey,
   first,
   last,
 }: {
   readonly item: QueueItem<O>;
   readonly store: QueueStore<O>;
   readonly view: ViewOf<O>;
+  readonly liveKey: string | null;
   readonly first: boolean;
   readonly last: boolean;
 }) {
@@ -755,6 +790,8 @@ function BatchRow<O>({
   const name = item.file.name;
   const shown = item.output === null ? null : view(item.output, text);
   const done = item.status === 'done' && shown !== null;
+  // Finished with settings that have changed since: it waits for its turn to be processed again.
+  const outdated = done && item.key !== liveKey;
   return (
     <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 py-3">
       <Thumbnail blob={shown?.preview ?? item.file} />
@@ -766,11 +803,11 @@ function BatchRow<O>({
         ) : null}
         {item.status === 'failed' ? <FailureLine item={item} store={store} /> : null}
         {done ? (
-          <>
-            <Facts items={shown.facts} />
-            <VerdictLine parts={shown.verdict} />
+          <div className="space-y-1.5">
+            <Facts items={shown.facts} stale={outdated} />
+            <VerdictLine parts={shown.verdict} stale={outdated} />
             <Notices items={shown.notices} />
-          </>
+          </div>
         ) : null}
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-1">
@@ -782,10 +819,13 @@ function BatchRow<O>({
                 name={file.name}
                 label={text.messages.actions.download}
                 primary={index === 0}
+                disabled={outdated}
               />
             ))
           : null}
-        {done && shown.fix !== undefined ? <FixButton fix={shown.fix} compact /> : null}
+        {done && shown.fix !== undefined ? (
+          <FixButton fix={shown.fix} compact disabled={outdated} />
+        ) : null}
         {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
         <Button
           variant="ghost"

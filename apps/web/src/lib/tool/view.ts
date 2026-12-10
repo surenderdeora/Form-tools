@@ -59,9 +59,8 @@ export function statusText<O>(
       ? { one: result.checked, done: queue.checkedCount, failed: queue.checkFailedCount }
       : { one: result.ready, done: queue.readyCount, failed: queue.failedCount };
   if (items.some((item) => item.status === 'processing')) return queue.processing;
-  if (!ready && items.some((item) => item.status === 'waiting')) {
-    return text.messages.problems.summary;
-  }
+  // As the line above the files says: results stay out of date until the settings are fixed.
+  if (!ready && items.length > 0) return text.messages.problems.summary;
   const [only] = items;
   if (items.length === 1 && only !== undefined) {
     if (only.status === 'done' && only.output !== null) {

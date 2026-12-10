@@ -106,25 +106,41 @@ export function transformPoint(matrix: Matrix, x: number, y: number): readonly [
   return [a * x + c * y + e, b * x + d * y + f];
 }
 
-/** A user's quarter-turns and mirroring, applied after the photo is upright. */
-export interface UserTransform {
-  readonly quarterTurns: 0 | 1 | 2 | 3;
-  readonly flipHorizontal: boolean;
-  readonly flipVertical: boolean;
+/** A turn or a mirror of the picture as it is shown, as the crop tool offers them. */
+export const ORIENTATION_STEPS = ['turnLeft', 'turnRight', 'mirror', 'flip'] as const;
+export type OrientationStep = (typeof ORIENTATION_STEPS)[number];
+
+const STEP_ORIENTATIONS: Readonly<Record<OrientationStep, Orientation>> = {
+  turnLeft: 8,
+  turnRight: 6,
+  // Left and right swap places.
+  mirror: 2,
+  // Top and bottom swap places.
+  flip: 4,
+};
+
+/**
+ * The orientation that applies `first` and then `second`, such as a photo's Exif orientation and
+ * then the turns someone chose.
+ */
+export function combineOrientations(first: Orientation, second: Orientation): Orientation {
+  const map = compose(MAPS[first], MAPS[second]);
+  // Always found: turning and mirroring one of the eight orientations gives one of them again.
+  return ORIENTATIONS.find((candidate) => sameMap(MAPS[candidate], map)) ?? first;
+}
+
+/** The orientation after `step`, applied to the picture as `current` shows it. */
+export function stepOrientation(current: Orientation, step: OrientationStep): Orientation {
+  return combineOrientations(current, STEP_ORIENTATIONS[step]);
 }
 
 /**
- * The orientation that performs a user transform: first the clockwise quarter-turns, then the
- * horizontal and vertical mirroring, as the crop tool shows them.
+ * The turn and mirroring of `orientation` alone, about the picture's centre: the matrix for CSS
+ * `transform` that shows an upright picture in that orientation, at the same scale.
  */
-export function orientationForTransform(transform: UserTransform): Orientation {
-  // Work with the displayed corners: track where the stored top-left corner and the stored
-  // column direction end up, which identifies one of the eight orientations.
-  let map: OrientationMap = MAPS[1];
-  for (let turn = 0; turn < transform.quarterTurns; turn += 1) map = compose(map, MAPS[6]);
-  if (transform.flipHorizontal) map = compose(map, MAPS[2]);
-  if (transform.flipVertical) map = compose(map, MAPS[4]);
-  return ORIENTATIONS.find((candidate) => sameMap(MAPS[candidate], map)) ?? 1;
+export function turnMatrix(orientation: Orientation): Matrix {
+  const map = MAPS[orientation];
+  return [map.cx, map.cy, map.rx, map.ry, 0, 0];
 }
 
 /** `first` applied, then `second` applied to the result. */

@@ -208,7 +208,7 @@ const TOOLS: readonly ToolDefinition[] = [
     icon: 'crop',
     input: 'image',
     batch: false,
-    defaults: { engine: 'image-crop', aspect: 'free' },
+    defaults: { engine: 'image-crop', aspect: 'free', format: 'jpeg', quality: 0.9 },
     examPresets: false,
     related: ['photo-resizer', 'signature-resizer', 'resize-image-to-kb', 'passport-photo-maker'],
     adEligible: true,

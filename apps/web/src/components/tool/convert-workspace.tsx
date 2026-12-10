@@ -6,20 +6,18 @@
  */
 import { useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
-import { IMAGE_OUTPUT_FORMATS } from '@formtools/shared/tools';
-import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
 import {
   CONVERT_FIELDS,
   planConvert,
-  usesQuality,
   type ConvertProblems,
   type ConvertSettings,
 } from '@/lib/tool/convert';
 import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
-import { ChoiceField, MoreSettings, NumberField } from './controls';
+import { MoreSettings } from './controls';
 import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { FormatField, QualityField } from './output-fields';
 import { DpiField } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -54,6 +52,7 @@ export function ConvertWorkspace({
     };
   }, [plan, engine, maxBytes, tool]);
   const key = plan.ok ? settingsKey(CONVERT_FIELDS, settled) : null;
+  const liveKey = live.ok ? settingsKey(CONVERT_FIELDS, values) : null;
   const { store, items } = useToolQueue(imageBlobs, key, run);
 
   return (
@@ -68,6 +67,7 @@ export function ConvertWorkspace({
       engine={engine}
       task="image"
       ready={ready}
+      liveKey={liveKey}
       settings={
         <ConvertSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
       }
@@ -89,32 +89,22 @@ function ConvertSettingsPanel({
 
   return (
     <>
-      <ChoiceField
+      <FormatField
         name={`${id}-format`}
-        legend={copy.format}
         value={values.format}
-        options={IMAGE_OUTPUT_FORMATS.map((format) => ({
-          value: format,
-          label: KIND_LABELS[format],
-        }))}
         onChange={(value) => {
           set('format', value);
         }}
       />
-      {usesQuality(values.format) ? (
-        <NumberField
-          id={`${id}-quality`}
-          label={copy.quality}
-          value={values.quality}
-          onChange={(value) => {
-            set('quality', value);
-          }}
-          problem={problems.quality}
-          hint={copy.qualityHint}
-        />
-      ) : (
-        <p className="text-sm text-fg-muted">{copy.pngLossless}</p>
-      )}
+      <QualityField
+        id={`${id}-quality`}
+        format={values.format}
+        value={values.quality}
+        onChange={(value) => {
+          set('quality', value);
+        }}
+        problem={problems.quality}
+      />
       <MoreSettings summary={copy.advanced} reveal={problems.dpi !== undefined}>
         <DpiField
           id={`${id}-dpi`}

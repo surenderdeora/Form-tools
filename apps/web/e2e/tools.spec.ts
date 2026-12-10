@@ -75,6 +75,11 @@ test.describe('resize image to KB', () => {
     await page.getByLabel('Choose photos').setInputFiles(fixture('photo.jpg'));
     await expect(shown(page, 'Meets JPG · ≤ 50 KB')).toBeVisible({ timeout: RESULT_TIMEOUT });
     await page.getByLabel('Maximum (KB)').fill('20');
+    // The last result is out of date with the first keystroke, before the file is processed
+    // again, so nobody downloads a file made with the old settings (checked once, not retried).
+    expect(await page.getByRole('link', { name: /^Download resize-image-to-kb-/u }).count()).toBe(
+      0,
+    );
     await expect(page).toHaveURL(/\?max=20$/u);
     await expect(shown(page, 'Meets JPG · ≤ 20 KB')).toBeVisible({ timeout: RESULT_TIMEOUT });
     const result = await download(page, /^Download resize-image-to-kb-/u);
@@ -436,6 +441,87 @@ test.describe('add name and date on photo', () => {
       { timeout: RESULT_TIMEOUT },
     );
     await expect(page).toHaveURL(/\/hi\/add-name-date-on-photo\?df=DD\.MM\.YYYY$/u);
+    expect(browserErrors).toEqual([]);
+  });
+});
+
+test.describe('crop image', () => {
+  test('crops to a shape, turns the photo and cuts the exact pixels typed', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/crop-image?aspect=3x4');
+    await waitForHydration(page);
+    await page.getByLabel('Choose a photo').setInputFiles(fixture('photo.jpg'));
+    // The line under the photo that gives the size of the box.
+    const size = shown(page, /^The cropped photo will be .+ px\.$/u);
+    // The largest 3:4 box in the middle of the 1200 × 900 photo.
+    await expect(size).toHaveText('The cropped photo will be 675 × 900 px.');
+    await page.getByRole('button', { name: 'Turn right' }).click();
+    await expect(size).toHaveText('The cropped photo will be 900 × 1,200 px.');
+    await page.getByText('Type exact pixels', { exact: true }).click();
+    await page.getByLabel('Width (px)').fill('600');
+    // A 3:4 box keeps its shape: the height follows the width.
+    await expect(page.getByLabel('Height (px)')).toHaveValue('800');
+    await expect(size).toHaveText('The cropped photo will be 600 × 800 px.');
+    const result = await download(page, /^Download crop-image-600x800-/u);
+    expect(result.info).toMatchObject({ kind: 'jpeg', width: 600, height: 800 });
+    expect(result.info.hasMetadata).toBe(false);
+    await expect(shown(page, 'Meets JPG · 600 × 800 px')).toBeVisible();
+    await expect(page).toHaveURL(/\/crop-image\?aspect=3x4$/u);
+    expect(browserErrors).toEqual([]);
+  });
+
+  test('resizes and moves a free box by dragging, and takes it along when mirroring', async ({
+    page,
+    browserErrors,
+  }) => {
+    await page.goto('/hi/crop-image');
+    await waitForHydration(page);
+    await page.getByLabel('फ़ोटो चुनें').setInputFiles(fixture('photo.jpg'));
+    const size = shown(page, /^क्रॉप की गई फ़ोटो .+ px की होगी।$/u);
+    await expect(size).toHaveText('क्रॉप की गई फ़ोटो 1,200 × 900 px की होगी।');
+
+    // The bottom-right corner dragged to the middle of the photo leaves a quarter of it. The
+    // pointer goes to the handle first, which scrolls it into view, and then the photo is
+    // measured where it is.
+    const box = page.locator('[data-crop-box]');
+    await page.locator('[data-crop-handle="se"]').hover();
+    const photo = await box.boundingBox();
+    if (photo === null) throw new Error('The crop box is not shown');
+    await page.mouse.down();
+    await page.mouse.move(photo.x + photo.width / 2, photo.y + photo.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.getByText('सटीक पिक्सेल लिखें', { exact: true }).click();
+    const width = Number(await page.getByLabel('चौड़ाई (px)').inputValue());
+    const height = Number(await page.getByLabel('ऊँचाई (px)').inputValue());
+    // Within a few pixels: the photo is drawn smaller than its pixels on screen.
+    expect(Math.abs(width - 600)).toBeLessThanOrEqual(10);
+    expect(Math.abs(height - 450)).toBeLessThanOrEqual(10);
+    await expect(page.getByLabel('बाएँ से (px)')).toHaveValue('0');
+
+    // Dragged past the right edge, the box stops at it.
+    await box.hover();
+    const quarter = await box.boundingBox();
+    if (quarter === null) throw new Error('The crop box is not shown');
+    await page.mouse.down();
+    await page.mouse.move(
+      quarter.x + quarter.width / 2 + photo.width / 2 + 10,
+      quarter.y + quarter.height / 2,
+      { steps: 4 },
+    );
+    await page.mouse.up();
+    await expect(page.getByLabel('बाएँ से (px)')).toHaveValue(String(1200 - width));
+
+    // Mirrored, the photo's right side is on the left, and the box with it. The file cut from
+    // the box before is out of date at once (checked once, not retried).
+    const file = new RegExp(`^crop-image-${String(width)}x${String(height)}-.+ डाउनलोड करें$`, 'u');
+    await page.getByRole('button', { name: 'बाएँ-दाएँ पलटें' }).click();
+    expect(await page.getByRole('link', { name: file }).count()).toBe(0);
+    await expect(page.getByLabel('बाएँ से (px)')).toHaveValue('0');
+    const result = await download(page, file);
+    expect(result.info).toMatchObject({ kind: 'jpeg', width, height });
+    await expect(page).toHaveURL(/\/hi\/crop-image$/u);
     expect(browserErrors).toEqual([]);
   });
 });

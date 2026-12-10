@@ -8,6 +8,7 @@ import {
   quadrantsOf,
   sizeOf,
   UPRIGHT,
+  type Quadrant,
 } from '../test-support/browser';
 import { pngChunk } from '../test-support/bytes';
 import { FIXTURES, HUGE_SIZE, PATTERN_SIZE, PHOTO_SIZE } from '../test-support/fixtures';
@@ -15,7 +16,7 @@ import { plainBytes, releaseCanvas } from './canvas';
 import { browserAppliesOrientation, decodeImage, drawUpright } from './decode';
 import { workingSize } from './geometry';
 import { setJpegOrientation, stripJpegMetadata } from './jpeg';
-import { ORIENTATIONS, orientedSize } from './orientation';
+import { ORIENTATIONS, orientedSize, type Orientation } from './orientation';
 
 function isDark(rgba: readonly number[]): boolean {
   return (rgba[0] ?? 255) < 80 && (rgba[1] ?? 255) < 80 && (rgba[2] ?? 255) < 80;
@@ -52,6 +53,91 @@ describe('decoding photos the right way up', () => {
     // Stored 40 × 60; a browser that applies the tag returns the displayed 60 × 40.
     expect(await browserAppliesOrientation()).toBe(bitmap.width === PATTERN_SIZE.width);
     bitmap.close();
+  });
+});
+
+describe('turning photos as people ask', () => {
+  /** quadrantsOf() of the upright pattern after each turn, written out by hand. */
+  const TURNED: readonly (readonly [Orientation, Readonly<Record<Quadrant, Quadrant>>])[] = [
+    [
+      6,
+      {
+        topLeft: 'bottomLeft',
+        topRight: 'topLeft',
+        bottomLeft: 'bottomRight',
+        bottomRight: 'topRight',
+      },
+    ],
+    [
+      8,
+      {
+        topLeft: 'topRight',
+        topRight: 'bottomRight',
+        bottomLeft: 'topLeft',
+        bottomRight: 'bottomLeft',
+      },
+    ],
+    [
+      3,
+      {
+        topLeft: 'bottomRight',
+        topRight: 'bottomLeft',
+        bottomLeft: 'topRight',
+        bottomRight: 'topLeft',
+      },
+    ],
+    [
+      2,
+      {
+        topLeft: 'topRight',
+        topRight: 'topLeft',
+        bottomLeft: 'bottomRight',
+        bottomRight: 'bottomLeft',
+      },
+    ],
+    [
+      4,
+      {
+        topLeft: 'bottomLeft',
+        topRight: 'bottomRight',
+        bottomLeft: 'topLeft',
+        bottomRight: 'topRight',
+      },
+    ],
+    [
+      5,
+      {
+        topLeft: 'topLeft',
+        topRight: 'bottomLeft',
+        bottomLeft: 'topRight',
+        bottomRight: 'bottomRight',
+      },
+    ],
+  ];
+
+  it.each(ORIENTATIONS)('turns a photo tagged %i after making it upright', async (tag) => {
+    const bytes = await fetchFixture(FIXTURES.orientation(tag));
+    for (const [turn, quadrants] of TURNED) {
+      const decoded = await decodeOrThrow(bytes, { turn });
+      const size = orientedSize(PATTERN_SIZE, turn);
+      expect(sizeOf(decoded.image)).toEqual(size);
+      expect(decoded.original).toMatchObject(size);
+      expect(quadrantsOf(decoded.image)).toEqual(quadrants);
+      releaseCanvas(decoded.image.canvas);
+    }
+  });
+
+  it('turns huge photos while reducing them', async () => {
+    const tagged = setJpegOrientation(await fetchFixture(FIXTURES.huge), 6);
+    if (tagged === null) throw new Error('tagging failed');
+    // Upright the photo is turned a quarter clockwise; turned back, it is as stored.
+    const back = await decodeOrThrow(tagged, { turn: 8 });
+    const reduced = workingSize(HUGE_SIZE);
+    expect(sizeOf(back.image)).toEqual(reduced);
+    expect(back.original).toMatchObject(HUGE_SIZE);
+    expect(isDark(pixelAt(back.image, 100, 100))).toBe(true);
+    expect(isLight(pixelAt(back.image, reduced.width - 100, 100))).toBe(true);
+    releaseCanvas(back.image.canvas);
   });
 });
 

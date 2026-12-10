@@ -2,9 +2,11 @@
 
 /**
  * Pieces of a result card (AGENTS.md §6): previews, facts about the file, the machine-checked
- * verdict, notices, progress and the download link.
+ * verdict, notices, progress and the download link. A result made with settings that have
+ * changed since is `stale` (ADR-0067): its picture is dimmed, and its text turns grey in colours
+ * that still meet WCAG AA contrast, instead of being dimmed with it.
  */
-import { CircleAlert, CircleCheck, Download, FileImage, Info } from 'lucide-react';
+import { CircleAlert, CircleCheck, Download, FileImage, History, Info } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 import { Button, buttonClassName } from '@formtools/ui/components/button';
@@ -18,10 +20,13 @@ export function Preview({
   blob,
   alt,
   label,
+  dimmed = false,
 }: {
   readonly blob: Blob;
   readonly alt: string;
   readonly label: string;
+  /** The picture of a stale result; the caption keeps its contrast. */
+  readonly dimmed?: boolean;
 }) {
   const text = useWorkspaceText();
   const [broken, setBroken] = useState<Blob | null>(null);
@@ -43,7 +48,7 @@ export function Preview({
             onError={() => {
               setBroken(blob);
             }}
-            className="object-contain"
+            className={cx('object-contain transition-opacity', dimmed && 'opacity-40')}
           />
         )}
       </div>
@@ -52,13 +57,22 @@ export function Preview({
   );
 }
 
-export function Facts({ items }: { readonly items: readonly string[] }) {
+export function Facts({
+  items,
+  stale = false,
+}: {
+  readonly items: readonly string[];
+  readonly stale?: boolean;
+}) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {items.map((item) => (
         <li
           key={item}
-          className="rounded-sm bg-surface-sunken px-2 py-1 text-xs font-medium text-fg tabular-nums"
+          className={cx(
+            'rounded-sm bg-surface-sunken px-2 py-1 text-xs font-medium tabular-nums transition-colors',
+            stale ? 'text-fg-subtle' : 'text-fg',
+          )}
         >
           {item}
         </li>
@@ -67,16 +81,30 @@ export function Facts({ items }: { readonly items: readonly string[] }) {
   );
 }
 
-export function VerdictLine({ parts }: { readonly parts: readonly VerdictPart[] }) {
+/**
+ * "Meets …" in green or "Doesn't meet …" in amber; grey for a stale result, whose verdict belongs
+ * to settings that have changed since.
+ */
+export function VerdictLine({
+  parts,
+  stale = false,
+}: {
+  readonly parts: readonly VerdictPart[];
+  readonly stale?: boolean;
+}) {
   const text = useWorkspaceText();
   if (parts.length === 0) return null;
   const ok = parts.every((part) => part.ok);
-  const Icon = ok ? CircleCheck : CircleAlert;
+  const Icon = stale ? History : ok ? CircleCheck : CircleAlert;
   return (
     <p
       className={cx(
-        'flex items-start gap-2 rounded-md px-3 py-2 text-sm font-medium',
-        ok ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning',
+        'flex items-start gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+        stale
+          ? 'bg-surface-sunken text-fg-muted'
+          : ok
+            ? 'bg-success-subtle text-success'
+            : 'bg-warning-subtle text-warning',
       )}
     >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

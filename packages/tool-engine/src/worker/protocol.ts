@@ -8,6 +8,7 @@ import type { DensityChange } from '../image/dpi';
 import type { NameDateJob } from '../image/name-date';
 import type { ImageResult } from '../image/pipeline';
 import type { ImageJob } from '../image/plan';
+import type { Orientation } from '../image/orientation';
 import type { ImageRequirements, ImageVerdict } from '../image/verdict';
 import type { SignatureJob, SignatureResult } from '../image/signature';
 import type { CompressPdfJob } from '../pdf/compress';
@@ -29,7 +30,13 @@ export type ProgressListener = (done: number, total: number) => void;
  * data must be absolute, because a worker resolves relative URLs against its own script.
  */
 export interface TaskInputs {
-  readonly image: { readonly file: Uint8Array; readonly job: ImageJob; readonly maxBytes: number };
+  readonly image: {
+    readonly file: Uint8Array;
+    readonly job: ImageJob;
+    readonly maxBytes: number;
+    /** Turns and mirroring of the upright photo; the job's crop is measured in the result. */
+    readonly turn?: Orientation | undefined;
+  };
   readonly signature: {
     readonly file: Uint8Array;
     readonly job: SignatureJob;

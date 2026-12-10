@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   canvasMatrix,
+  combineOrientations,
   isOrientation,
   ORIENTATIONS,
-  orientationForTransform,
   orientedSize,
   pdfMatrix,
+  stepOrientation,
   swapsAxes,
   transformPoint,
+  turnMatrix,
   type Orientation,
-  type UserTransform,
+  type OrientationStep,
 } from './orientation';
 
 /**
@@ -98,22 +100,62 @@ describe('orientation', () => {
     },
   );
 
-  it('turns quarter-turns and mirroring into the matching orientation', () => {
-    const transform = (
-      quarterTurns: UserTransform['quarterTurns'],
-      flipHorizontal = false,
-      flipVertical = false,
-    ): Orientation => orientationForTransform({ quarterTurns, flipHorizontal, flipVertical });
-    expect(transform(0)).toBe(1);
-    expect(transform(1)).toBe(6);
-    expect(transform(2)).toBe(3);
-    expect(transform(3)).toBe(8);
-    expect(transform(0, true)).toBe(2);
-    expect(transform(0, false, true)).toBe(4);
-    expect(transform(0, true, true)).toBe(3);
-    // Turn right, then mirror left-right: the stored top row ends up as the left column.
-    expect(transform(1, true)).toBe(5);
-    expect(transform(1, false, true)).toBe(7);
-    expect(transform(3, true)).toBe(7);
+  it.each(ORIENTATIONS)('combines orientation %i with each other one', (first) => {
+    for (const second of ORIENTATIONS) {
+      const combined = combineOrientations(first, second);
+      const between = orientedSize(stored, first);
+      for (let sy = 0; sy < stored.height; sy += 1) {
+        for (let sx = 0; sx < stored.width; sx += 1) {
+          const [bx, by] = exifReference(first, sx, sy, stored);
+          expect(exifReference(combined, sx, sy, stored)).toEqual(
+            exifReference(second, bx, by, between),
+          );
+        }
+      }
+    }
+  });
+
+  it('turns and mirrors the picture as it is shown', () => {
+    const after = (...steps: readonly OrientationStep[]): Orientation =>
+      steps.reduce<Orientation>(stepOrientation, 1);
+    expect(after('turnRight')).toBe(6);
+    expect(after('turnRight', 'turnRight')).toBe(3);
+    expect(after('turnLeft')).toBe(8);
+    expect(after('turnRight', 'turnRight', 'turnRight', 'turnRight')).toBe(1);
+    expect(after('turnLeft', 'turnRight')).toBe(1);
+    expect(after('mirror')).toBe(2);
+    expect(after('flip')).toBe(4);
+    expect(after('mirror', 'mirror')).toBe(1);
+    expect(after('mirror', 'flip')).toBe(3);
+    // Turned right and then mirrored, the stored top row ends up as the left column.
+    expect(after('turnRight', 'mirror')).toBe(5);
+    // Mirrored and then turned right, it ends up as the right column.
+    expect(after('mirror', 'turnRight')).toBe(7);
+    expect(after('turnRight', 'flip')).toBe(7);
+    // A step undoes itself or its opposite from any orientation.
+    for (const orientation of ORIENTATIONS) {
+      expect(stepOrientation(stepOrientation(orientation, 'turnRight'), 'turnLeft')).toBe(
+        orientation,
+      );
+      expect(stepOrientation(stepOrientation(orientation, 'mirror'), 'mirror')).toBe(orientation);
+      expect(stepOrientation(stepOrientation(orientation, 'flip'), 'flip')).toBe(orientation);
+    }
+  });
+
+  it.each(ORIENTATIONS)('CSS matrix %i turns pixels about the centre', (orientation) => {
+    const matrix = turnMatrix(orientation);
+    const displayed = orientedSize(stored, orientation);
+    for (let sy = 0; sy < stored.height; sy += 1) {
+      for (let sx = 0; sx < stored.width; sx += 1) {
+        const [x, y] = transformPoint(
+          matrix,
+          sx + 0.5 - stored.width / 2,
+          sy + 0.5 - stored.height / 2,
+        );
+        expect([x + displayed.width / 2 - 0.5, y + displayed.height / 2 - 0.5]).toEqual(
+          exifReference(orientation, sx, sy, stored),
+        );
+      }
+    }
   });
 });

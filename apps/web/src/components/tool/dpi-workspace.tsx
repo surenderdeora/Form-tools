@@ -71,6 +71,7 @@ export function DpiWorkspace({
     };
   }, [plan, engine, maxBytes, tool]);
   const key = plan.ok ? settingsKey(DPI_FIELDS, settled) : null;
+  const liveKey = live.ok ? settingsKey(DPI_FIELDS, values) : null;
   const { store, items } = useToolQueue(imageBlobs, key, run);
 
   return (
@@ -85,6 +86,7 @@ export function DpiWorkspace({
       engine={engine}
       task="dpi"
       ready={ready}
+      liveKey={liveKey}
       settings={
         <DpiSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />
       }

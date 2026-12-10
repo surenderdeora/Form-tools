@@ -1,6 +1,7 @@
 import type { ToolContentTable } from '../types';
 import { addNameDateOnPhoto } from './add-name-date-on-photo';
 import { changeImageDpi } from './change-image-dpi';
+import { cropImage } from './crop-image';
 import { imageCompressor } from './image-compressor';
 import { imageConverter } from './image-converter';
 import { imageSizeChecker } from './image-size-checker';
@@ -20,4 +21,5 @@ export const EN_TOOL_CONTENT: ToolContentTable = new Map([
   ['change-image-dpi', changeImageDpi],
   ['image-size-checker', imageSizeChecker],
   ['add-name-date-on-photo', addNameDateOnPhoto],
+  ['crop-image', cropImage],
 ]);

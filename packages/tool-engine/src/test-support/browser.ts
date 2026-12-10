@@ -1,6 +1,6 @@
 /** Fixture access and pixel checks for the browser test suites. */
 import type { CanvasPair } from '../image/canvas';
-import { decodeImage, type DecodedImage } from '../image/decode';
+import { decodeImage, type DecodedImage, type DecodeOptions } from '../image/decode';
 import { fixtureUrl, QUADRANTS, type Rgb } from './fixtures';
 
 export async function fetchFixture(name: string): Promise<Uint8Array> {
@@ -10,8 +10,11 @@ export async function fetchFixture(name: string): Promise<Uint8Array> {
 }
 
 /** Decodes bytes that must decode; a failure is a test failure with its error code. */
-export async function decodeOrThrow(bytes: Uint8Array): Promise<DecodedImage> {
-  const result = await decodeImage(bytes);
+export async function decodeOrThrow(
+  bytes: Uint8Array,
+  options?: DecodeOptions,
+): Promise<DecodedImage> {
+  const result = await decodeImage(bytes, options);
   if (!result.ok) throw new Error(`decode failed: ${result.error.code}`);
   return result.value;
 }

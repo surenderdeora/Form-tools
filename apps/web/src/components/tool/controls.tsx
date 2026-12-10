@@ -197,26 +197,34 @@ export function SelectField<T extends string>({
   );
 }
 
-/** Radio buttons drawn as a segmented control. */
+/**
+ * Radio buttons drawn as a segmented control. Options share one row; with `wrap`, each keeps
+ * its label on one line and the options take as many rows as they need.
+ */
 export function ChoiceField<T extends string>({
   name,
   legend,
   value,
   options,
   onChange,
+  wrap = false,
 }: {
   readonly name: string;
   readonly legend: string;
   readonly value: T;
   readonly options: readonly { readonly value: T; readonly label: string }[];
   readonly onChange: (value: T) => void;
+  readonly wrap?: boolean;
 }) {
   return (
     <fieldset>
       <legend className="text-sm font-medium text-fg">{legend}</legend>
       <div className="mt-1.5 flex flex-wrap gap-1 rounded-md border border-border-strong bg-surface-sunken p-1">
         {options.map((option) => (
-          <label key={option.value} className="relative min-w-0 flex-1">
+          <label
+            key={option.value}
+            className={wrap ? 'relative flex-auto whitespace-nowrap' : 'relative min-w-0 flex-1'}
+          >
             <input
               type="radio"
               name={name}

@@ -1,7 +1,8 @@
 /**
  * Decoding in the browser (AGENTS.md §7). The bytes are checked and their header read first; the
- * browser decodes them with createImageBitmap; the result is turned upright (Exif orientation)
- * and reduced to the working size on a canvas the rest of the pipeline draws from.
+ * browser decodes them with createImageBitmap; the result is turned upright (Exif orientation),
+ * then as the person asked, and reduced to the working size on a canvas the rest of the pipeline
+ * draws from.
  */
 import { FILE_LIMIT_DEFAULTS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
@@ -20,20 +21,31 @@ import {
 import { downscaleSteps, workingSize } from './geometry';
 import { inspectImage, type ImageInfo } from './inspect';
 import { setJpegOrientation } from './jpeg';
-import { canvasMatrix, orientedSize, type Orientation, type Size } from './orientation';
+import {
+  canvasMatrix,
+  combineOrientations,
+  orientedSize,
+  type Orientation,
+  type Size,
+} from './orientation';
 
 export interface DecodedImage {
-  /** Upright, at most the working size; transparent where the image is. */
+  /** Upright and turned as asked, at most the working size; transparent where the image is. */
   readonly image: CanvasPair;
   readonly kind: ImageKind;
   /** Header facts; null for a HEIC/AVIF header this package cannot read but the browser can. */
   readonly info: ImageInfo | null;
-  /** Displayed size of the original file. */
+  /** Size of the original file as displayed, turned as asked: crops are measured in it. */
   readonly original: Size;
 }
 
 export interface DecodeOptions {
   readonly maxBytes?: number;
+  /**
+   * Turns and mirroring someone chose (the crop tool), applied to the upright photo: Exif
+   * orientation 6, for instance, turns it a quarter clockwise. None by default.
+   */
+  readonly turn?: Orientation | undefined;
 }
 
 /** Formats every supported browser opens, suggested when one cannot open the file it was given. */
@@ -61,10 +73,13 @@ export async function decodeImage(
   const bitmap = await decodeBitmap(blob, expected);
   if (bitmap === null) return err(decodeFailure(kind));
   try {
-    const upright = orientedSize(bitmap, manual);
-    const image = drawUpright(bitmap, manual, workingSize(upright));
+    const turn = options.turn ?? 1;
+    // One draw turns the photo upright and then as the person chose.
+    const drawn = combineOrientations(manual, turn);
+    const image = drawUpright(bitmap, drawn, workingSize(orientedSize(bitmap, drawn)));
     if (!image.ok) return image;
-    return ok({ image: image.value, kind, info, original: info ?? upright });
+    const upright = info ?? orientedSize(bitmap, manual);
+    return ok({ image: image.value, kind, info, original: orientedSize(upright, turn) });
   } finally {
     bitmap.close();
   }

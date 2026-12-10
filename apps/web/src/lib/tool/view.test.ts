@@ -143,6 +143,9 @@ describe('status line for screen readers', () => {
     const output = toImageOutput(imageResult(), 'resize-image-to-kb');
     expect(statusText(text, [item({ status: 'processing' })], imageView, true)).toBe('Processing…');
     expect(statusText(text, [item({})], imageView, false)).toBe(text.messages.problems.summary);
+    expect(statusText(text, [item({ status: 'done', output })], imageView, false)).toBe(
+      text.messages.problems.summary,
+    );
     expect(statusText(text, [item({ status: 'done', output })], imageView, true)).toBe(
       'photo.jpg is ready. Meets JPG · 20–50 KB · 200 × 230 px',
     );

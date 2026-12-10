@@ -7,8 +7,6 @@
  */
 import { useCallback, useId, useMemo } from 'react';
 import { ok } from '@formtools/shared/result';
-import { IMAGE_OUTPUT_FORMATS } from '@formtools/shared/tools';
-import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
 import { settingsKey, visibleProblems, type FieldProblems } from '@/lib/tool/fields';
 import {
   IMAGE_TARGET_FIELDS,
@@ -19,8 +17,9 @@ import {
 } from '@/lib/tool/image-target';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
 import type { Runner } from '@/lib/tool/queue-store';
-import { CheckField, ChoiceField, MoreSettings, SelectField } from './controls';
+import { CheckField, MoreSettings, SelectField } from './controls';
 import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { FormatField } from './output-fields';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -61,6 +60,7 @@ export function ImageTargetWorkspace({
     };
   }, [plan, engine, maxBytes, tool]);
   const key = plan.ok ? settingsKey(IMAGE_TARGET_FIELDS, settled) : null;
+  const liveKey = live.ok ? settingsKey(IMAGE_TARGET_FIELDS, values) : null;
   const { store, items } = useToolQueue(imageBlobs, key, run);
 
   return (
@@ -75,6 +75,7 @@ export function ImageTargetWorkspace({
       engine={engine}
       task="image"
       ready={ready}
+      liveKey={liveKey}
       settings={
         <ImageTargetSettingsPanel
           values={values}
@@ -116,14 +117,9 @@ function ImageTargetSettingsPanel({
         minOptional={goal === 'shrink'}
       />
       <DimensionFields id={id} values={values} set={set} problems={problems} />
-      <ChoiceField
+      <FormatField
         name={`${id}-format`}
-        legend={copy.format}
         value={values.format}
-        options={IMAGE_OUTPUT_FORMATS.map((format) => ({
-          value: format,
-          label: KIND_LABELS[format],
-        }))}
         onChange={(value) => {
           set('format', value);
         }}

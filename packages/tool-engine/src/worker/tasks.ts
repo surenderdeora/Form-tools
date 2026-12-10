@@ -5,7 +5,7 @@
  */
 import { AppError } from '@formtools/shared/errors';
 import type { Result } from '@formtools/shared/result';
-import type { DecodedImage } from '../image/decode';
+import type { DecodedImage, DecodeOptions } from '../image/decode';
 import { canLoadFonts } from '../text/fonts';
 import type {
   ProgressListener,
@@ -52,11 +52,11 @@ const loadFromImages = () => import('../pdf/from-images');
 /** Decodes the file, hands the picture to `work` and frees its canvas afterwards. */
 async function withDecoded<T>(
   file: Uint8Array,
-  maxBytes: number,
+  options: DecodeOptions,
   work: (decoded: DecodedImage) => Promise<Result<T, AppError>>,
 ): Promise<Result<T, AppError>> {
   const [{ decodeImage }, { releaseCanvas }] = await loadDecoding();
-  const decoded = await decodeImage(file, { maxBytes });
+  const decoded = await decodeImage(file, options);
   if (!decoded.ok) return decoded;
   try {
     return await work(decoded.value);
@@ -68,23 +68,23 @@ async function withDecoded<T>(
 const TASKS: TaskTable = {
   image: {
     load: loadImage,
-    run: async ({ file, job, maxBytes }) => {
+    run: async ({ file, job, maxBytes, turn }) => {
       const [, { processImage }] = await loadImage();
-      return withDecoded(file, maxBytes, (decoded) => processImage(decoded, job));
+      return withDecoded(file, { maxBytes, turn }, (decoded) => processImage(decoded, job));
     },
   },
   signature: {
     load: loadSignature,
     run: async ({ file, job, maxBytes }) => {
       const [, { processSignature }] = await loadSignature();
-      return withDecoded(file, maxBytes, (decoded) => processSignature(decoded, job));
+      return withDecoded(file, { maxBytes }, (decoded) => processSignature(decoded, job));
     },
   },
   nameDate: {
     load: loadNameDate,
     run: async ({ file, job, fonts, maxBytes }) => {
       const [, { processNameDate }] = await loadNameDate();
-      return withDecoded(file, maxBytes, (decoded) => processNameDate(decoded, job, fonts));
+      return withDecoded(file, { maxBytes }, (decoded) => processNameDate(decoded, job, fonts));
     },
   },
   dpi: {

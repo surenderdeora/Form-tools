@@ -8,8 +8,7 @@
 import { useId, useMemo, useState } from 'react';
 import { localDayKey } from '@formtools/shared/dates';
 import { ok } from '@formtools/shared/result';
-import { IMAGE_OUTPUT_FORMATS, STRIP_DATE_FORMATS } from '@formtools/shared/tools';
-import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
+import { STRIP_DATE_FORMATS } from '@formtools/shared/tools';
 import { absoluteFonts, type EngineFonts } from '@/lib/tool/engine-urls';
 import { settingsKey, visibleProblems } from '@/lib/tool/fields';
 import { imageBlobs, imageView, toImageOutput, type ImageOutput } from '@/lib/tool/image-output';
@@ -33,6 +32,7 @@ import {
   TextField,
 } from './controls';
 import { useEngine, usePlan, useToolQueue, useToolSettings } from './hooks';
+import { FormatField } from './output-fields';
 import { DimensionFields, DpiField, FileSizeFields } from './size-fields';
 import { ToolWorkspace } from './workspace-shell';
 import { useWorkspaceText } from './workspace-text';
@@ -70,6 +70,7 @@ export function NameDateWorkspace({
     };
   }, [plan, engine, fonts, maxBytes, tool]);
   const key = plan.ok ? nameDateKey(settingsKey(NAME_DATE_FIELDS, settled.values), plan.job) : null;
+  const liveKey = live.ok ? nameDateKey(settingsKey(NAME_DATE_FIELDS, values), live.job) : null;
   const { store, items } = useToolQueue(imageBlobs, key, run);
 
   return (
@@ -84,6 +85,7 @@ export function NameDateWorkspace({
       engine={engine}
       task="nameDate"
       ready={ready}
+      liveKey={liveKey}
       settings={
         <NameDateSettingsPanel
           values={values}
@@ -158,14 +160,9 @@ function NameDateSettingsPanel({
         problems={problems}
         hint={copy.stripDimensionsHint}
       />
-      <ChoiceField
+      <FormatField
         name={`${id}-format`}
-        legend={copy.format}
         value={values.format}
-        options={IMAGE_OUTPUT_FORMATS.map((format) => ({
-          value: format,
-          label: KIND_LABELS[format],
-        }))}
         onChange={(value) => {
           set('format', value);
         }}

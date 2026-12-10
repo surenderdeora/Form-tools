@@ -93,17 +93,29 @@ export function useDebounced<T>(value: T, delayMs: number): T {
 const NO_ITEMS: readonly never[] = [];
 const serverItems = () => NO_ITEMS;
 
+interface ToolQueue<O> {
+  readonly store: QueueStore<O>;
+  readonly items: readonly QueueItem<O>[];
+}
+
 /** The queue of a tool page, processing with `run` whenever the settings `key` is set. */
 export function useToolQueue<O>(
   blobsOf: BlobsOf<O>,
   key: string | null,
   run: Runner<O> | null,
-): { readonly store: QueueStore<O>; readonly items: readonly QueueItem<O>[] } {
+): ToolQueue<O> {
+  const queue = useQueueStore(blobsOf);
+  useQueueRunner(queue.store, key, run);
+  return queue;
+}
+
+/**
+ * The queue alone, for a tool whose settings depend on the files in it (the crop tool's box):
+ * it hands its runner to useQueueRunner once it has read the items.
+ */
+export function useQueueStore<O>(blobsOf: BlobsOf<O>): ToolQueue<O> {
   const [store] = useState(() => new QueueStore<O>(blobsOf));
   const items = useSyncExternalStore(store.subscribe, store.getSnapshot, serverItems);
-  useEffect(() => {
-    store.configure(key, run);
-  }, [store, key, run]);
   useEffect(
     () => () => {
       store.stop();
@@ -111,6 +123,17 @@ export function useToolQueue<O>(
     [store],
   );
   return { store, items };
+}
+
+/** Processes the queue with `run` whenever the settings `key` is set. */
+export function useQueueRunner<O>(
+  store: QueueStore<O>,
+  key: string | null,
+  run: Runner<O> | null,
+): void {
+  useEffect(() => {
+    store.configure(key, run);
+  }, [store, key, run]);
 }
 
 /**

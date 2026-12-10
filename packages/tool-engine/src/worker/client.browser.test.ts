@@ -7,7 +7,7 @@ import { inspectImage } from '../image/inspect';
 import type { NameDateJob } from '../image/name-date';
 import type { ImageJob } from '../image/plan';
 import { fetchFixture } from '../test-support/browser';
-import { FIXTURES } from '../test-support/fixtures';
+import { FIXTURES, PHOTO_SIZE } from '../test-support/fixtures';
 import { SITE_FONTS } from '../test-support/fonts';
 import { PDFJS_ASSETS } from '../test-support/pdfjs-assets';
 import { createEngineClient, type EngineWorker } from './client';
@@ -497,6 +497,18 @@ describe('the engine worker', () => {
     const image = await imageInput();
     expect(value(await client.run('image', image)).size).toEqual(PHOTO_OUTPUT);
     expect(moved(image.file)).toBe(canvas);
+    client.dispose();
+  });
+
+  it('turns a photo as asked before cropping it', async () => {
+    const client = createEngineClient();
+    const input = await imageInput();
+    // Turned a quarter, the 1200 × 900 photo is 900 × 1200; the job keeps its size.
+    const turned = { ...input, job: { ...IMAGE_JOB, width: null, height: null }, turn: 6 } as const;
+    expect(value(await client.run('image', turned)).size).toEqual({
+      width: PHOTO_SIZE.height,
+      height: PHOTO_SIZE.width,
+    });
     client.dispose();
   });
 

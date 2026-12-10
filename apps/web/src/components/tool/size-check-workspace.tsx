@@ -62,6 +62,7 @@ export function SizeCheckWorkspace({
     };
   }, [plan, engine, maxBytes, settled]);
   const key = plan.ok ? settingsKey(SIZE_CHECK_FIELDS, settled) : null;
+  const liveKey = live.ok ? settingsKey(SIZE_CHECK_FIELDS, values) : null;
   const { store, items } = useToolQueue(sizeCheckBlobs, key, run);
   const view = useMemo(() => sizeCheckView(fixTools), [fixTools]);
 
@@ -77,6 +78,7 @@ export function SizeCheckWorkspace({
       engine={engine}
       task="check"
       ready={ready}
+      liveKey={liveKey}
       produces="report"
       settings={
         <SizeCheckSettingsPanel values={values} set={set} problems={visibleProblems(plan, live)} />

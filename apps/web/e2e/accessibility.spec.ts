@@ -142,6 +142,21 @@ for (const theme of THEMES) {
       expect(await violationsOf(page)).toEqual([]);
     });
 
+    test('crop image with its box and exact pixels open has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/crop-image?aspect=3x4');
+      await waitForHydration(page);
+      await page.getByLabel('Choose a photo').setInputFiles(PHOTO_FIXTURE);
+      await page.getByText('Type exact pixels', { exact: true }).click();
+      await expect(page.getByLabel('Width (px)')).toHaveValue('675');
+      await expect(page.getByRole('link', { name: /^Download crop-image-675x900-/u })).toBeVisible({
+        timeout: 45_000,
+      });
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
     test('the contact form showing field errors has no WCAG 2.2 AA violations', async ({
       page,
     }) => {

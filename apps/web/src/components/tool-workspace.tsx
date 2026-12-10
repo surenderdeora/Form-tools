@@ -17,6 +17,7 @@ import {
 } from '@formtools/shared/tools';
 import { ENGINE_ASSET_PATHS } from '@/lib/engine-assets';
 import { convertDefaults } from '@/lib/tool/convert';
+import { cropDefaults } from '@/lib/tool/crop';
 import { dpiDefaults } from '@/lib/tool/dpi';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
 import { nameDateDefaults } from '@/lib/tool/name-date';
@@ -24,6 +25,7 @@ import { workspaceText } from '@/lib/tool/page-text';
 import { signatureDefaults } from '@/lib/tool/signature';
 import { fixToolTable } from '@/lib/tool/size-check';
 import { ConvertWorkspace } from './tool/convert-workspace';
+import { CropWorkspace } from './tool/crop-workspace';
 import { DpiWorkspace } from './tool/dpi-workspace';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
 import { NameDateWorkspace } from './tool/name-date-workspace';
@@ -86,6 +88,13 @@ const WORKSPACES: WorkspaceTable = {
       tool={tool.slug}
       batch={tool.batch}
       defaults={convertDefaults(defaults)}
+      maxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  'image-crop': ({ tool, defaults, settings }) => (
+    <CropWorkspace
+      tool={tool.slug}
+      defaults={cropDefaults(defaults)}
       maxBytes={settings.limits.imageMaxBytes}
     />
   ),

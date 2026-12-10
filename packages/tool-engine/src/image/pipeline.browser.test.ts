@@ -117,6 +117,20 @@ describe('the image pipeline', () => {
     ]).toEqual(['topLeft', 'topRight', 'bottomLeft', 'bottomRight']);
   });
 
+  it('crops a turned photo where the box was drawn on it', async () => {
+    // Turned a quarter clockwise, the 60 × 40 pattern is 40 × 60 and its bottom-left quadrant
+    // is at the top left.
+    const decoded = await decodeOrThrow(await fetchFixture(FIXTURES.orientation(1)), { turn: 6 });
+    const result = await processImage(decoded, {
+      ...JOB,
+      crop: { x: 0, y: 0, width: 20, height: 30 },
+    });
+    if (!result.ok) throw new Error(result.error.code);
+    expect(result.value.size).toEqual({ width: 20, height: 30 });
+    const back = await decodeOrThrow(result.value.bytes);
+    expect(new Set(Object.values(quadrantsOf(back.image)))).toEqual(new Set(['bottomLeft']));
+  });
+
   it('converts formats once at the chosen quality and keeps transparency in PNG', async () => {
     const png = await run(FIXTURES.transparent, { format: 'png', dpi: 72 });
     expect(png).toMatchObject({ format: 'png', size: PATTERN_SIZE, verdict: { ok: true } });

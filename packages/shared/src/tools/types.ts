@@ -32,6 +32,13 @@ export type ImageOutputFormat = (typeof IMAGE_OUTPUT_FORMATS)[number];
 export const STRIP_DATE_FORMATS = ['DD/MM/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY'] as const;
 export type StripDateFormat = (typeof STRIP_DATE_FORMATS)[number];
 
+/**
+ * Shapes of the crop box as width x height: free, square, portrait and landscape photo shapes,
+ * 3.5 × 4.5 cm and widescreen. Plain shapes, not anyone's photo rules.
+ */
+export const CROP_ASPECTS = ['free', '1x1', '3x4', '4x3', '35x45', '16x9'] as const;
+export type CropAspect = (typeof CROP_ASPECTS)[number];
+
 /** Page sizes of JPG to PDF: A4, US Letter, or each page the size of its image. */
 export const PDF_PAGE_SIZES = ['a4', 'letter', 'fit'] as const;
 export type PdfPageSize = (typeof PDF_PAGE_SIZES)[number];
@@ -70,7 +77,9 @@ export type ToolDefaults =
     }
   | {
       readonly engine: 'image-crop';
-      readonly aspect: 'free' | '1:1' | '3:4' | '4:3' | '35:45' | '2:2' | '16:9';
+      readonly aspect: CropAspect;
+      readonly format: ImageOutputFormat;
+      readonly quality: number;
     }
   | {
       readonly engine: 'image-dpi';

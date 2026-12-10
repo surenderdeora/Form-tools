@@ -431,7 +431,32 @@
       "dateFormat": "Date format",
       "stripHeight": "Strip height (% of the image)",
       "stripHeightHint": "A taller strip leaves room for larger text, and the photo above it gets shorter.",
-      "stripDimensionsHint": "The size of the whole image, strip included. Leave both empty to keep the photo's size and add the strip below it, or one empty to keep the proportions."
+      "stripDimensionsHint": "The size of the whole image, strip included. Leave both empty to keep the photo's size and add the strip below it, or one empty to keep the proportions.",
+      "cropTitle": "Choose the part to keep",
+      "cropHint": "Drag the box, or its corners and sides. The part outside the box is cut off.",
+      "turnTools": "Turn the photo",
+      "turnLeft": "Turn left",
+      "turnRight": "Turn right",
+      "mirror": "Mirror",
+      "flip": "Flip upside down",
+      "shape": "Shape",
+      "shapes": {
+        "free": "Any",
+        "1x1": "Square",
+        "3x4": "3:4",
+        "4x3": "4:3",
+        "35x45": "3.5 × 4.5 cm",
+        "16x9": "16:9"
+      },
+      "cropSize": "The cropped photo will be {width} × {height} px.",
+      "exactCrop": "Type exact pixels",
+      "cropWidth": "Width (px)",
+      "cropHeight": "Height (px)",
+      "cropLeft": "From the left (px)",
+      "cropTop": "From the top (px)",
+      "exactCropHint": "A box that would reach past the edge of the photo moves back inside it.",
+      "startOver": "Start over",
+      "cropAlt": "Your photo with the crop box"
     },
     "problems": {
       "required": "Enter a number.",
