@@ -218,3 +218,20 @@ Reproducible builds · all tests green · Lighthouse budgets green · axe 0 · Z
 Buy a domain → Cloudflare account + add the domain → VPS (≥ 2 vCPU, 4 GB RAM, Ubuntu LTS) → run bootstrap → create a Tunnel token (and optional scoped API token) → run setup → deploy → open `/{ADMIN_PATH}/setup` with SETUP_TOKEN → set name, logo and colors → submit the sitemap in Google Search Console and Bing Webmaster Tools → apply for AdSense when the readiness checklist is fully green → after approval add publisher ID + slot IDs and enable Privacy & messaging for EEA/UK/CH → optional: connect AdSense/Search Console APIs, Turnstile, alerts, backup bucket.
 
 Begin now with P0. Do not stop until P13 is complete, unless blocked by an owner-only step — in that case finish everything else first, then list exactly what you need.
+
+## 20. Speed and launch-first rules (owner request — these override earlier cadence and phase-order rules, never the quality bar)
+1. Verification cadence: after each task run only lint, typecheck, the tests related to the changed code, and Chromium e2e for touched pages. Run the full suite (all browsers × devices × themes, axe, Lighthouse) only at the end of each phase. Never delete or weaken a test.
+1a. If a task changes shared code (anything in packages/, the shared tool workspace, layout, i18n, registry or routing), run the e2e suite for ALL tool pages in Chromium, not only touched pages.
+1b. Before going live in L1, run the full suite (all browsers × devices, axe, Lighthouse on home + 5 key tools) and fix every failure; L1 is not done until it is green.
+2. Test proportionally: cover real risks and edge cases; avoid combinatorial suites unless the risk justifies it. Prefer one representative test per class of behaviour.
+3. ADRs only for real trade-offs or deviations from this spec; small choices go as one line in an existing ADR or a code comment.
+4. Launch-first order from now: finish P5 → P6 → L1 Early launch → P7 → P8 → P9 → P10 → P11 → P12 → P13.
+5. L1 Early launch = everything needed to put the public site live safely without the admin panel:
+   - web Dockerfile (standalone) and a minimal compose (web + caddy + cloudflared);
+   - the public-page security headers from §14 (the P10 items that apply to public pages);
+   - branding (name, tagline, logo, colors, contact email, AdSense publisher ID) from env until the admin exists;
+   - sitemap, robots, ads.txt and legal pages working from that config;
+   - public tools fully working with the API absent;
+   - docs/EARLY_LAUNCH.md with exact owner steps in simple English + Hindi (domain, Cloudflare, VPS, deploy, Search Console, Bing Webmaster Tools, AdSense apply).
+   Later phases must reuse and extend L1's files, not replace them.
+6. Restructure PROGRESS.md to this order now (add an L1 section with its tasks) and continue.

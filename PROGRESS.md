@@ -4,6 +4,8 @@ Source of truth for build status. Legend: `[x]` done and verified · `[ ]` not d
 
 If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then continue from the first unchecked item.
 
+Order (AGENTS.md §20, from 2026-12-10): P5 → P6 → L1 Early launch → P7 → P8 → P9 → P10 → P11 → P12 → P13. After each task: lint, typecheck, the tests of the changed code and Chromium e2e for the touched pages, or for every tool page when shared code changed (`packages/`, the shared tool workspace, layout, i18n, registry, routing). At the end of each phase: the full suite (three browsers × phone and desktop × themes, axe, Lighthouse). Commit after every task.
+
 ## P0 Recon
 
 - [x] Verify toolchain (Node 26, pnpm, git, Docker) and record findings (Docker missing → see Notes)
@@ -97,6 +99,21 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 - [ ] Readiness checklist
 - [ ] Playwright geometry tests (distances, density, ineligible pages, CLS)
 
+## L1 Early launch
+
+The public site live without the admin panel (AGENTS.md §20.5). Later phases reuse and extend these files.
+
+- [ ] Settings from the environment until the admin exists: branding (name, tagline, logo, colors, contact email), the facts the legal pages need, and the AdSense publisher ID; one module whose values the API's Settings replace once P8 exists; `.env.example` documents every variable
+- [ ] Sitemap, robots, ads.txt, the AdSense site-verification meta tag and the legal pages filled from that configuration (tests)
+- [ ] Public-page security headers from §14 (HSTS, nosniff, Referrer-Policy, `frame-ancestors 'none'` + X-Frame-Options, Permissions-Policy, COOP; the enforced public CSP and the report-only strict policy, which allows `https://challenges.cloudflare.com` scripts and frames for Turnstile, ADR-0045, and `worker-src 'self'` for the engine worker, ADR-0063); the P10 items that apply to public pages
+- [ ] Public tools and pages fully working with no API container (every page, the contact page, 404s and runtime revalidation)
+- [ ] Web Dockerfile (multi-stage, Next.js standalone, non-root, read-only root file system, healthcheck)
+- [ ] Minimal `infra/compose.prod.yml` (web + caddy + cloudflared) and `infra/Caddyfile`
+- [ ] `infra/scripts/bootstrap-server.sh` (unattended security upgrades, UFW default-deny inbound with SSH only, fail2ban, swap, time sync, Docker) and the deploy and update steps
+- [ ] docs/EARLY_LAUNCH.md in simple English + Hindi: domain, Cloudflare, VPS, deploy, Search Console, Bing Webmaster Tools, AdSense application
+- [ ] Lighthouse budgets (§15) on home + 5 key tools
+- [ ] Full suite green before going live: three browsers × phone and desktop, axe, Lighthouse on home + 5 key tools (§20.1b)
+
 ## P7 Analytics
 
 - [ ] Tracker (< 3 KB gz), events, pings, vitals, errors (including the errors caught by `app/[locale]/error.tsx` and `app/global-error.tsx`)
@@ -128,7 +145,7 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 
 ## P10 Security hardening
 
-- [ ] Headers + CSP split (static public / nonce admin); the report-only strict policy allows `https://challenges.cloudflare.com` scripts and frames (Turnstile, ADR-0045) and `worker-src 'self'` for the engine worker (ADR-0063)
+- [ ] CSP split: the strict nonce-based policy for admin and setup from `proxy.ts` (the public headers and policies are done in L1)
 - [ ] CSRF, rate limits review, secret encryption (AES-256-GCM, rotation)
 - [ ] Container hardening
 - [ ] ZAP baseline 0 high; `pnpm audit --prod` 0 high/critical; gitleaks clean
@@ -137,18 +154,18 @@ If a session resets: re-read `AGENTS.md`, this file and `DECISIONS.md`, then con
 ## P11 Performance + accessibility
 
 - [ ] Bundle analysis; initial JS ≤ 120 KB gz on tool pages
-- [ ] Lighthouse CI green (home + 5 key tools)
+- [ ] Lighthouse CI green (home + 5 key tools; first met in L1, checked again after the bundle pass)
 - [ ] axe 0 violations on every template
 - [ ] PWA (manifest, service worker for static assets/engine chunks only, offline page)
 
 ## P12 Production kit
 
-- [ ] Multi-stage Dockerfiles (web standalone, api, worker)
-- [ ] compose.prod.yml (web, api, worker, postgres, valkey, caddy, cloudflared, backup scheduler)
-- [ ] Caddyfile
-- [ ] Scripts: bootstrap-server.sh, setup.ts, cloudflare-setup.ts, deploy.sh, rollback.sh, warmup.ts, backup.sh, restore.sh
+- [ ] Multi-stage Dockerfiles for api and worker, alongside L1's web Dockerfile
+- [ ] Extend L1's compose.prod.yml with api, worker, postgres, valkey and the backup scheduler
+- [ ] Extend L1's Caddyfile: `/e*` and `/v1/*` → api, `/media/*` → volume
+- [ ] Scripts: setup.ts (every secret, ADMIN_PATH, SETUP_TOKEN), cloudflare-setup.ts, deploy.sh, rollback.sh, warmup.ts, backup.sh, restore.sh; extend L1's bootstrap-server.sh
 - [ ] Optional GitHub Actions deploy
-- [ ] docs/DEPLOY.md + docs/RUNBOOK.md (simple English + Hindi)
+- [ ] docs/DEPLOY.md + docs/RUNBOOK.md (simple English + Hindi), grown from docs/EARLY_LAUNCH.md
 - [ ] docs/BRANDING.md (unique, trademark-safe name and domain; generated images draw Latin-script names only, ADR-0047)
 
 ## P13 Final verification
