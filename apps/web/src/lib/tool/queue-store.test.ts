@@ -180,6 +180,11 @@ describe('the processing loop', () => {
     queue.add([file('a')], { replace: false, limit: 1 });
     queue.stop();
     await settle();
+    // Nothing starts while the page is away: its engine is closed.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.context.signal.aborted).toBe(true);
+    expect(statuses(queue)).toEqual(['a:waiting']);
+    configure('k1');
     expect(calls[1]?.file.name).toBe('a');
     unsubscribe();
     const count = seen.length;

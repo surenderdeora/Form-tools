@@ -105,9 +105,13 @@ export class QueueStore<O> {
     this.#dispatch({ type: 'retry', id });
   }
 
-  /** Stops the current run (the page is going away); queued work resumes if it comes back. */
+  /**
+   * Stops the current run and lets the runner go (the page is going away): a runner kept here
+   * would start the next file with the page's closed engine, in a new worker nothing closes.
+   * Queued work resumes when the page configures the store again, as React does on a remount.
+   */
   stop(): void {
-    this.#active?.controller.abort();
+    this.configure(null, null);
   }
 
   #dispatch(action: QueueAction<O>): void {
