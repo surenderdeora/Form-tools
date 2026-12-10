@@ -187,6 +187,32 @@ for (const theme of THEMES) {
       expect(await violationsOf(page)).toEqual([]);
     });
 
+    test('the age calculator marking the "as on" date has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/age-calculator');
+      await waitForHydration(page);
+      await page.getByLabel('Date of birth', { exact: true }).fill('2000-03-15');
+      // Changed last, the "as on" date is the one marked; its button now says "Clear".
+      const asOn = page.getByLabel('Age as on', { exact: true });
+      await asOn.fill('1999-01-01');
+      await expect(asOn).toHaveAttribute('aria-invalid', 'true');
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
+    test('CGPA to percentage with a formula of one’s own and a marked CGPA has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/cgpa-to-percentage?f=custom&m=10&o=-7.5');
+      await waitForHydration(page);
+      const cgpa = page.getByLabel('Your CGPA', { exact: true });
+      await cgpa.fill('0.5');
+      await expect(cgpa).toHaveAttribute('aria-invalid', 'true');
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
     test('the contact form showing field errors has no WCAG 2.2 AA violations', async ({
       page,
     }) => {

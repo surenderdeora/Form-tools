@@ -5,6 +5,7 @@
  * processing, the queue store and the engine client, which is imported on first use.
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { localDayKey, type DayKey } from '@formtools/shared/dates';
 import type { EngineClient } from '@formtools/tool-engine/worker/client';
 import type { TaskName } from '@formtools/tool-engine/worker/protocol';
 import {
@@ -27,6 +28,17 @@ import { useHydrated } from '../use-hydrated';
 const subscribeNever = () => () => undefined;
 const browserSearch = () => window.location.search;
 const serverSearch = () => '';
+const browserToday = () => localDayKey();
+const serverToday = () => '';
+
+/**
+ * The device's calendar day once the page runs, and empty in the static page, which is the
+ * same for every day it is served. A page left open past midnight reads the new day at its next
+ * render.
+ */
+export function useToday(): DayKey {
+  return useSyncExternalStore(subscribeNever, browserToday, serverToday);
+}
 
 /**
  * Settings that start from the page's defaults, take what the address says once the page has

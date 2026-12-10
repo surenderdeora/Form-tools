@@ -16,6 +16,7 @@ export type { ToolPageContent };
  */
 export interface ToolContentContext {
   readonly settings: WorkspaceMessages['settings'];
+  readonly calculator: WorkspaceMessages['calculator'];
 }
 
 export type ToolContent = (context: ToolContentContext) => ToolPageContent;

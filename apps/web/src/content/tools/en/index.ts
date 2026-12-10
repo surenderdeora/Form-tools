@@ -1,5 +1,7 @@
 import type { ToolContentTable } from '../types';
 import { addNameDateOnPhoto } from './add-name-date-on-photo';
+import { ageCalculator } from './age-calculator';
+import { cgpaToPercentage } from './cgpa-to-percentage';
 import { changeImageDpi } from './change-image-dpi';
 import { compressPdf } from './compress-pdf';
 import { cropImage } from './crop-image';
@@ -32,4 +34,6 @@ export const EN_TOOL_CONTENT: ToolContentTable = new Map([
   ['pdf-to-jpg', pdfToJpg],
   ['merge-pdf', mergePdf],
   ['split-pdf', splitPdf],
+  ['age-calculator', ageCalculator],
+  ['cgpa-to-percentage', cgpaToPercentage],
 ]);

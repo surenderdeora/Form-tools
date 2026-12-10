@@ -43,7 +43,10 @@ async function resolvePage(locale: Locale, slug: string): Promise<ResolvedPage |
   const page = resolveToolPage(slug);
   if (page === null || !hasWorkspace(page.tool)) return null;
   const messages = await getMessages({ locale });
-  const content = toolPageContent(locale, slug, { settings: messages.workspace.settings });
+  const content = toolPageContent(locale, slug, {
+    settings: messages.workspace.settings,
+    calculator: messages.workspace.calculator,
+  });
   if (content === null) return null;
   return { tool: page.tool, preset: page.kind === 'preset' ? page.preset : null, content };
 }
@@ -134,7 +137,10 @@ export async function ToolPage({
             <PresetSpecTable locale={locale} preset={preset} />
           </Section>
         )}
-        <Section id="why-fail" title={t('toolPage.whyFail')}>
+        <Section
+          id="why-fail"
+          title={t(tool.category === 'calculator' ? 'toolPage.mistakes' : 'toolPage.whyFail')}
+        >
           <dl className="divide-y divide-border rounded-lg border border-border bg-surface-raised">
             {content.whyFail.map((item) => (
               <div key={item.problem} className="px-4 py-4">

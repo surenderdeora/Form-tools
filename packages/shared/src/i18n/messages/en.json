@@ -253,6 +253,7 @@
     "specKbValue": "{kb} KB ({bytes} bytes)",
     "specPixelsValue": "{width} × {height} pixels",
     "whyFail": "Why uploads fail, and how to fix them",
+    "mistakes": "Common mistakes, and how to avoid them",
     "problem": "Problem",
     "fix": "Fix",
     "faq": "Questions people ask",
@@ -302,6 +303,50 @@
     "combine": {
       "order": "The PDF is made in this order. Use the arrows to change it.",
       "mergeNeedsMore": "Add at least one more PDF to merge."
+    },
+    "calculator": {
+      "inputTitle": "Your details",
+      "resultTitle": "Result",
+      "fix": "Fix what is marked in “{section}” to see the result.",
+      "age": {
+        "birth": "Date of birth",
+        "asOn": "Age as on",
+        "asOnHint": "Leave it empty to use today. Forms with an age limit give this date in their notification.",
+        "enterBirth": "Enter your date of birth to see your exact age.",
+        "age": "{years, plural, one {# year} other {# years}}, {months, plural, one {# month} other {# months}} and {days, plural, one {# day} other {# days}}",
+        "onDay": "Age on {date}",
+        "onToday": "Age today, {date}",
+        "inMonths": "In months",
+        "months": "{months, plural, one {# month} other {# months}} and {days, plural, one {# day} other {# days}}",
+        "inWeeks": "In weeks",
+        "weeks": "{weeks, plural, one {# week} other {# weeks}} and {days, plural, one {# day} other {# days}}",
+        "inDays": "In days",
+        "days": "{days, plural, one {# day} other {# days}}",
+        "nextBirthday": "Next birthday",
+        "nextBirthdayValue": "{date}, in {days, plural, one {# day} other {# days}}",
+        "note": "This is your age by the calendar. Category relaxations are not added: check them in the notification."
+      },
+      "cgpa": {
+        "cgpa": "Your CGPA",
+        "cgpaHint": "A CGPA from 0 to 10, such as 7.85.",
+        "formula": "Formula",
+        "formulaHint": "Use the formula your university or board gives, often printed on the marksheet. Universities convert in different ways, so this page doesn't choose one for you.",
+        "formulas": {
+          "multiply-9-5": "CGPA × 9.5",
+          "multiply-10": "CGPA × 10",
+          "subtract-0-75-multiply-10": "(CGPA − 0.75) × 10",
+          "custom": "Another formula"
+        },
+        "multiplier": "Multiply the CGPA by",
+        "offset": "Then add",
+        "offsetHint": "Type a minus sign to subtract, such as -7.5.",
+        "enterCgpa": "Enter your CGPA to see the percentage.",
+        "chooseFormula": "Choose the formula your university uses to see the percentage.",
+        "percentage": "{percentage} %",
+        "working": "{expression} = {percentage} %",
+        "rounded": "Rounded to two decimal places.",
+        "note": "Check the result against your university's rules before you fill it in a form."
+      }
     },
     "result": {
       "title": "Result",
@@ -509,6 +554,8 @@
       "tooLong": "Use at most {max} characters.",
       "date": "Enter a real date, or pick one from the calendar.",
       "pageRanges": "Type page numbers and ranges separated by commas, such as 1-3, 5.",
+      "decimals": "Use at most {max, plural, one {# decimal place} other {# decimal places}}.",
+      "cgpaFormula": "With these numbers, no CGPA from 0 to 10 gives a percentage from 0 to 100. Check the numbers of your formula.",
       "summary": "Fix the settings marked below to continue."
     }
   },

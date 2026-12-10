@@ -9,6 +9,9 @@ import type catalog from '@formtools/shared/i18n/messages/en.json';
 import type { FieldProblem } from './fields';
 
 export type WorkspaceMessages = (typeof catalog)['workspace'];
+
+/** The most decimal places of any limit or setting (the numbers of a CGPA formula). */
+const EXACT_DECIMALS = 4;
 export type ToolErrorMessages = Readonly<Record<ToolErrorCode, string>>;
 
 export interface WorkspaceTextValue {
@@ -21,27 +24,38 @@ export interface WorkspaceTextValue {
 export interface WorkspaceText extends WorkspaceTextValue {
   /** A message filled with values. */
   format(message: string, values?: MessageValues): string;
-  /** A number as people in the locale write it, with at most one decimal. */
+  /** A number as people in the locale write it, with at most one decimal: a size measured. */
   number(value: number): string;
+  /**
+   * A number exactly as given (up to four decimals), as people in the locale write it: a limit,
+   * which rounding would change, such as 0.75 or the 0.01 a field starts at.
+   */
+  exactNumber(value: number): string;
   /** What went wrong and how to fix it, for any error a tool reports. */
   error(error: AppError): string;
 }
 
 export function createWorkspaceText(value: WorkspaceTextValue): WorkspaceText {
   const numbers = new Intl.NumberFormat(value.locale, { maximumFractionDigits: 1 });
+  const exactNumbers = new Intl.NumberFormat(value.locale, {
+    maximumFractionDigits: EXACT_DECIMALS,
+  });
   const format = (message: string, values: MessageValues = {}): string =>
     formatMessage(message, values, value.locale);
   const number = (amount: number): string => numbers.format(amount);
+  const exactNumber = (amount: number): string => exactNumbers.format(amount);
   return {
     ...value,
     format,
     number,
+    exactNumber,
     error: (error) => {
       // Codes outside the tools' own (a bug, or a failed import) read as "couldn't process".
       const code = isToolErrorCode(error.code) ? error.code : 'PROCESSING_FAILED';
       const values: Record<string, string> = {};
+      // The engine rounds the sizes it measured, and limits must not be rounded at all.
       for (const [name, detail] of Object.entries(error.details ?? {})) {
-        values[name] = typeof detail === 'number' ? number(detail) : String(detail);
+        values[name] = typeof detail === 'number' ? exactNumber(detail) : String(detail);
       }
       const message = format(value.errors[code], values);
       const fileNumber = error.details?.fileNumber;
@@ -60,8 +74,8 @@ export function problemText(text: WorkspaceText, problem: FieldProblem): string 
       return problems.required;
     case 'range':
       return text.format(problem.whole ? problems.wholeRange : problems.range, {
-        min: text.number(problem.min),
-        max: text.number(problem.max),
+        min: text.exactNumber(problem.min),
+        max: text.exactNumber(problem.max),
       });
     case 'minAboveMax':
       return text.format(problems.minAboveMax, {
@@ -83,5 +97,11 @@ export function problemText(text: WorkspaceText, problem: FieldProblem): string 
       return problems.date;
     case 'pageRanges':
       return problems.pageRanges;
+    case 'decimals':
+      return text.format(problems.decimals, { max: problem.max });
+    case 'cgpaFormula':
+      return problems.cgpaFormula;
+    case 'error':
+      return text.error(problem.error);
   }
 }

@@ -5,6 +5,9 @@
  * an empty parameter, `min=`), and checked before a job reaches the engine.
  */
 
+import { parseDayKey, type DayKey } from '@formtools/shared/dates';
+import type { AppError } from '@formtools/shared/errors';
+
 /** How long typing pauses before the files are processed again with the new settings. */
 export const SETTINGS_DEBOUNCE_MS = 400;
 
@@ -13,11 +16,16 @@ export type FieldSpec =
       readonly kind: 'number';
       /** Query-string name. */
       readonly param: string;
+      /** A negative minimum lets people type a minus sign. */
       readonly min: number;
       readonly max: number;
       readonly whole: boolean;
+      /** Most decimal places accepted; any number of them when absent. */
+      readonly decimals?: number;
     }
   | { readonly kind: 'choice'; readonly param: string; readonly options: readonly string[] }
+  /** A calendar day (`YYYY-MM-DD`, as date inputs give it) from `min` to `max`. */
+  | { readonly kind: 'date'; readonly param: string; readonly min: DayKey; readonly max: DayKey }
   | { readonly kind: 'flag'; readonly param: string }
   /** Words or numbers as typed, such as page ranges; a link with longer text is ignored. */
   | { readonly kind: 'text'; readonly param: string; readonly maxLength: number };
@@ -48,7 +56,13 @@ export type FieldProblem =
   /** A date that does not exist. */
   | { readonly kind: 'date' }
   /** Page numbers that are not numbers and ranges separated by commas, such as 1-3, 5. */
-  | { readonly kind: 'pageRanges' };
+  | { readonly kind: 'pageRanges' }
+  /** More decimal places than the field takes. */
+  | { readonly kind: 'decimals'; readonly max: number }
+  /** A CGPA formula of one's own that turns no CGPA into 0–100 %. */
+  | { readonly kind: 'cgpaFormula' }
+  /** What the engine found wrong with this field's value, in its own words. */
+  | { readonly kind: 'error'; readonly error: AppError };
 
 export type FieldProblems<F extends FieldSpecs> = Partial<Record<keyof F, FieldProblem>>;
 
@@ -82,6 +96,22 @@ export function parseDecimal(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** A number that may start with a minus sign (a hyphen, or the "−" some keyboards type). */
+export function parseSignedDecimal(text: string): number | null {
+  const trimmed = text.trim();
+  const negative = /^[-\u2212]/u.test(trimmed);
+  const value = parseDecimal(negative ? trimmed.slice(1) : trimmed);
+  // `-0` is zero.
+  return value === null ? null : negative && value !== 0 ? -value : value;
+}
+
+/** Decimal places a number needs, as typed: "7.05" and "7.0500" have 2. */
+function decimalPlaces(text: string): number {
+  const plain = text.trim();
+  const point = plain.indexOf('.');
+  return point === -1 ? 0 : plain.slice(point + 1).replace(/0+$/u, '').length;
+}
+
 /** The number in a field, null when it is empty, or why it cannot be used. */
 export function readNumberField(
   spec: Extract<FieldSpec, { kind: 'number' }>,
@@ -90,15 +120,28 @@ export function readNumberField(
   | { readonly ok: true; readonly value: number | null }
   | { readonly ok: false; readonly problem: FieldProblem } {
   if (text.trim() === '') return { ok: true, value: null };
-  const value = parseDecimal(text);
+  const value = spec.min < 0 ? parseSignedDecimal(text) : parseDecimal(text);
   const fits =
     value !== null &&
     value >= spec.min &&
     value <= spec.max &&
     (!spec.whole || Number.isInteger(value));
-  return fits
-    ? { ok: true, value }
-    : { ok: false, problem: { kind: 'range', min: spec.min, max: spec.max, whole: spec.whole } };
+  if (!fits) {
+    return {
+      ok: false,
+      problem: { kind: 'range', min: spec.min, max: spec.max, whole: spec.whole },
+    };
+  }
+  if (spec.decimals !== undefined && decimalPlaces(text) > spec.decimals) {
+    return { ok: false, problem: { kind: 'decimals', max: spec.decimals } };
+  }
+  return { ok: true, value };
+}
+
+/** Whether `text` is a calendar day the field takes. */
+export function isDayInField(spec: Extract<FieldSpec, { kind: 'date' }>, text: string): boolean {
+  // Day keys compare as text in calendar order.
+  return parseDayKey(text) !== null && text >= spec.min && text <= spec.max;
 }
 
 /** The value a parameter gives its field, or null when it cannot be used there. */
@@ -115,6 +158,8 @@ function readParam(spec: FieldSpec, raw: string): string | boolean | null {
       return raw === '1' ? true : raw === '0' ? false : null;
     case 'text':
       return raw.length <= spec.maxLength ? raw : null;
+    case 'date':
+      return raw === '' || isDayInField(spec, raw) ? raw : null;
   }
 }
 

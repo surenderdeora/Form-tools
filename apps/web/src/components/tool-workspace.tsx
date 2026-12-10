@@ -16,6 +16,8 @@ import {
   type ToolEngine,
 } from '@formtools/shared/tools';
 import { ENGINE_ASSET_PATHS } from '@/lib/engine-assets';
+import { AGE_DEFAULTS } from '@/lib/tool/age';
+import { cgpaDefaults } from '@/lib/tool/cgpa';
 import { compressPdfDefaults } from '@/lib/tool/compress-pdf';
 import { convertDefaults } from '@/lib/tool/convert';
 import { cropDefaults } from '@/lib/tool/crop';
@@ -28,6 +30,8 @@ import { pdfToJpgDefaults } from '@/lib/tool/pdf-to-jpg';
 import { signatureDefaults } from '@/lib/tool/signature';
 import { fixToolTable } from '@/lib/tool/size-check';
 import { splitPdfDefaults } from '@/lib/tool/split-pdf';
+import { AgeWorkspace } from './tool/age-workspace';
+import { CgpaWorkspace } from './tool/cgpa-workspace';
 import { CompressPdfWorkspace } from './tool/compress-pdf-workspace';
 import { ConvertWorkspace } from './tool/convert-workspace';
 import { CropWorkspace } from './tool/crop-workspace';
@@ -176,6 +180,8 @@ const WORKSPACES: WorkspaceTable = {
       limits={pdfLimits(settings)}
     />
   ),
+  age: () => <AgeWorkspace defaults={AGE_DEFAULTS} />,
+  cgpa: ({ defaults }) => <CgpaWorkspace defaults={cgpaDefaults(defaults)} />,
 };
 
 export function hasWorkspace(tool: ToolDefinition): boolean {

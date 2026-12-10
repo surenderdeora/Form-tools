@@ -11,7 +11,10 @@ async function allContent(locale: Locale): Promise<Map<string, ToolPageContent>>
   const { messages } = await workspaceText(locale);
   const pages = new Map<string, ToolPageContent>();
   for (const slug of contentSlugs(locale)) {
-    const content = toolPageContent(locale, slug, { settings: messages.settings });
+    const content = toolPageContent(locale, slug, {
+      settings: messages.settings,
+      calculator: messages.calculator,
+    });
     if (content !== null) pages.set(slug, content);
   }
   return pages;

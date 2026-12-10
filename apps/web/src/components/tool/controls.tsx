@@ -48,7 +48,7 @@ function InputField({
 }: InputFieldProps & {
   readonly input: Pick<
     ComponentProps<'input'>,
-    'type' | 'inputMode' | 'autoCapitalize' | 'autoComplete' | 'spellCheck'
+    'type' | 'inputMode' | 'autoCapitalize' | 'autoComplete' | 'spellCheck' | 'min' | 'max'
   >;
   readonly addon?: ReactNode;
 }) {
@@ -107,6 +107,16 @@ export function NumberField(props: InputFieldProps) {
 }
 
 /**
+ * A number that may be negative. The full keyboard: the decimal keypad of iPhones has no minus
+ * sign.
+ */
+const SIGNED_NUMBER_INPUT = { type: 'text', autoComplete: 'off', spellCheck: false } as const;
+
+export function SignedNumberField(props: InputFieldProps) {
+  return <InputField {...props} input={SIGNED_NUMBER_INPUT} />;
+}
+
+/**
  * A name or other words. Browsers do not suggest or remember what was typed, because on a shared
  * computer (a cyber café) the suggestions would be other people's names.
  */
@@ -135,6 +145,20 @@ export function PagesField(props: InputFieldProps) {
 
 const DATE_INPUT = { type: 'date', autoComplete: 'off' } as const;
 
+/** The first and last days the date picker offers (`YYYY-MM-DD`). */
+interface DayRange {
+  readonly min?: string;
+  readonly max?: string;
+}
+
+/**
+ * A calendar day in the browser's own date picker, without a button, such as a date of birth.
+ * Browsers do not suggest one: on a shared computer it would be someone else's.
+ */
+export function DayField({ min, max, ...props }: InputFieldProps & DayRange) {
+  return <InputField {...props} input={{ ...DATE_INPUT, min, max }} />;
+}
+
 /**
  * A calendar day (`YYYY-MM-DD`) in the browser's own date picker, with one button beside it:
  * "Today" while the field is empty and "Clear" once it holds a date, because some pickers have
@@ -142,17 +166,20 @@ const DATE_INPUT = { type: 'date', autoComplete: 'off' } as const;
  */
 export function DateField({
   today,
+  min,
+  max,
   ...props
-}: InputFieldProps & {
-  /** Today's day key, read when the button is pressed. */
-  readonly today: () => string;
-}) {
+}: InputFieldProps &
+  DayRange & {
+    /** Today's day key, read when the button is pressed. */
+    readonly today: () => string;
+  }) {
   const copy = useWorkspaceText().messages.settings;
   const { value, onChange } = props;
   return (
     <InputField
       {...props}
-      input={DATE_INPUT}
+      input={{ ...DATE_INPUT, min, max }}
       addon={
         <Button
           type="button"
@@ -220,16 +247,20 @@ export function ChoiceField<T extends string>({
   options,
   onChange,
   wrap = false,
+  hint,
 }: {
   readonly name: string;
   readonly legend: string;
+  /** The chosen option; a value outside `options` leaves every option unchosen. */
   readonly value: T;
   readonly options: readonly { readonly value: T; readonly label: string }[];
   readonly onChange: (value: T) => void;
   readonly wrap?: boolean;
+  readonly hint?: string;
 }) {
+  const hintId = `${name}-hint`;
   return (
-    <fieldset>
+    <fieldset aria-describedby={hint === undefined ? undefined : hintId}>
       <legend className="text-sm font-medium text-fg">{legend}</legend>
       <div className="mt-1.5 flex flex-wrap gap-1 rounded-md border border-border-strong bg-surface-sunken p-1">
         {options.map((option) => (
@@ -253,6 +284,7 @@ export function ChoiceField<T extends string>({
           </label>
         ))}
       </div>
+      {hint === undefined ? null : <FieldHint id={hintId}>{hint}</FieldHint>}
     </fieldset>
   );
 }
