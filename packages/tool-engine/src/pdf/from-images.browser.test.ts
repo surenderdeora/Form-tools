@@ -241,7 +241,7 @@ describe('JPG to PDF input checks', () => {
     const tiny = await fetchFixture(FIXTURES.tinyJpeg);
     expect(await imagesToPdf([photo, tiny], JOB, { maxBytes: 100_000 })).toMatchObject({
       ok: false,
-      error: { code: 'FILE_TOO_LARGE' },
+      error: { code: 'FILES_TOO_LARGE' },
     });
     expect(await imagesToPdf([tiny, photo], JOB, { imageMaxBytes: 100_000 })).toMatchObject({
       ok: false,

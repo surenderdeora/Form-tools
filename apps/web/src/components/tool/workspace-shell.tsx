@@ -8,28 +8,12 @@
  * checks files (ADR-0065) gets a report card instead: the file beside its facts, the verdict and
  * a link to the tool that fixes what failed.
  */
-import {
-  ArrowDown,
-  ArrowUp,
-  CircleAlert,
-  FileArchive,
-  FileCheck,
-  FileText,
-  Link2,
-  RotateCcw,
-  Square,
-  Trash2,
-  Wrench,
-  X,
-} from 'lucide-react';
-import Image from 'next/image';
+import { FileArchive, FileCheck, RotateCcw, Trash2, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TOOL_QUEUE_MAX_FILES } from '@formtools/shared/constants';
 import type { TaskName } from '@formtools/tool-engine/worker/protocol';
 import { Button, buttonClassName } from '@formtools/ui/components/button';
-import { Skeleton } from '@formtools/ui/components/skeleton';
-import { cx } from '@formtools/ui/cx';
 import { showToast } from '@/lib/toast';
 import { blobOf, ZIP_MIME, zipFileName } from '@/lib/tool/files';
 import { BlobSlot, objectUrl } from '@/lib/tool/object-urls';
@@ -45,6 +29,7 @@ import {
 import { ACCEPT, Dropzone, type DropzoneInput } from './dropzone';
 import type { EngineHandle } from './hooks';
 import {
+  DocumentTile,
   DownloadLink,
   Facts,
   Notices,
@@ -53,7 +38,17 @@ import {
   Progress,
   VerdictLine,
 } from './result-parts';
-import type { WorkspaceText } from '@/lib/tool/text';
+import {
+  CancelButton,
+  CopyLinkButton,
+  DetailsPlaceholder,
+  FailureLine,
+  FileActions,
+  OutputList,
+  ProblemSummary,
+  progressLabel,
+  Thumbnail,
+} from './shell-parts';
 import { useWorkspaceText } from './workspace-text';
 
 export interface ToolWorkspaceProps<O> {
@@ -141,12 +136,7 @@ export function ToolWorkspace<O>({
           }}
           compact={items.length > 0}
         />
-        {items.length > 0 && !ready ? (
-          <p className="flex items-start gap-2 rounded-md bg-warning-subtle px-3 py-2 text-sm font-medium text-warning">
-            <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {text.messages.problems.summary}
-          </p>
-        ) : null}
+        {items.length > 0 && !ready ? <ProblemSummary /> : null}
         {items.length > 0 ? editor : null}
         {first === undefined ? null : items.length > 1 ? (
           <BatchList
@@ -175,6 +165,7 @@ export function ToolWorkspace<O>({
         ) : (
           <ResultCard
             tool={tool}
+            documents={input === 'pdf' || input === 'pdfs'}
             item={first}
             store={store}
             view={view}
@@ -207,26 +198,6 @@ export function ToolWorkspace<O>({
   );
 }
 
-function progressLabel(text: WorkspaceText, progress: number | null): string {
-  return progress === null
-    ? text.messages.queue.processing
-    : text.format(text.messages.queue.progress, { percent: Math.round(progress * 100) });
-}
-
-/** Keeps the place of the facts and the verdict until the first result arrives. */
-function DetailsPlaceholder() {
-  return (
-    <div aria-hidden="true" className="mt-4 space-y-3">
-      <div className="flex gap-1.5">
-        <Skeleton className="h-6 w-16 rounded-sm" />
-        <Skeleton className="h-6 w-24 rounded-sm" />
-        <Skeleton className="h-6 w-20 rounded-sm" />
-      </div>
-      <Skeleton className="h-9" />
-    </div>
-  );
-}
-
 /**
  * The card of a single file: before and after, the facts, the verdict and the downloads. Its
  * layout holds still while the file is processed (ADR-0066): until the first result, the facts,
@@ -236,6 +207,7 @@ function DetailsPlaceholder() {
  */
 function ResultCard<O>({
   tool,
+  documents,
   item,
   store,
   view,
@@ -244,6 +216,8 @@ function ResultCard<O>({
   replace,
 }: {
   readonly tool: string;
+  /** The files are documents, which get a tile with their size instead of a picture. */
+  readonly documents: boolean;
   readonly item: QueueItem<O>;
   readonly store: QueueStore<O>;
   readonly view: ViewOf<O>;
@@ -255,6 +229,8 @@ function ResultCard<O>({
   const titleId = useId();
   const copy = text.messages.result;
   const shown = item.output === null ? null : view(item.output, text);
+  // Files with labels (the pages or parts of a PDF) are listed, each with its download.
+  const listed = shown?.files.some((file) => file.label !== undefined) ?? false;
   const preview = shown === null ? null : shown.preview;
   const busy = item.status === 'processing' || item.status === 'waiting';
   // The last result, made with settings that have changed since (a failure clears it).
@@ -275,7 +251,11 @@ function ResultCard<O>({
         <p className="min-w-0 truncate text-sm text-fg-muted">{item.file.name}</p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <Preview blob={item.file} alt={copy.originalAlt} label={copy.original} />
+        {documents ? (
+          <DocumentTile file={item.file} label={copy.original} />
+        ) : (
+          <Preview blob={item.file} alt={copy.originalAlt} label={copy.original} />
+        )}
         {preview === null ? (
           <OutcomeBox item={item} store={store} />
         ) : (
@@ -286,7 +266,7 @@ function ResultCard<O>({
               <div className="absolute inset-x-0 top-0 flex aspect-4/3 flex-col justify-center p-2">
                 <div className="space-y-3 rounded-md border border-border bg-surface-raised p-3 shadow-xs">
                   <Progress value={item.progress} label={progressLabel(text, item.progress)} />
-                  {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
+                  {item.status === 'processing' ? <ItemCancel item={item} store={store} /> : null}
                 </div>
               </div>
             ) : null}
@@ -302,6 +282,7 @@ function ResultCard<O>({
           <Facts items={shown.facts} stale={stale} />
           <VerdictLine parts={shown.verdict} stale={stale} />
           <Notices items={shown.notices} />
+          {listed ? <OutputList files={shown.files} stale={stale} /> : null}
         </div>
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -309,7 +290,7 @@ function ResultCard<O>({
           busy ? (
             <PendingDownload label={download} />
           ) : null
-        ) : (
+        ) : listed ? null : (
           shown.files.map((file, index) => (
             <DownloadLink
               key={file.name}
@@ -381,11 +362,11 @@ function ReportCard<O>({
         <Preview blob={item.file} alt={copy.fileAlt} label={copy.file} />
         <div className="min-w-0 space-y-3">
           {failed ? (
-            <FailureLine item={item} store={store} />
+            <ItemFailure item={item} store={store} />
           ) : shown === null ? (
             <>
               <Progress value={item.progress} label={progressLabel(text, item.progress)} />
-              {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
+              {item.status === 'processing' ? <ItemCancel item={item} store={store} /> : null}
             </>
           ) : (
             <Facts items={shown.facts} stale={outdated} />
@@ -450,73 +431,19 @@ function OutcomeBox<O>({
   return (
     <div className="min-w-0">
       <div className="flex aspect-4/3 flex-col justify-center gap-3 rounded-md border border-border bg-surface-sunken p-3">
-        {item.status === 'failed' && item.error !== null ? (
-          <FailureLine item={item} store={store} />
+        {item.status === 'failed' ? (
+          <ItemFailure item={item} store={store} />
         ) : item.status === 'done' ? (
           <FileCheck aria-hidden="true" className="mx-auto size-8 text-success" />
         ) : (
           <>
             <Progress value={item.progress} label={progressLabel(text, item.progress)} />
-            {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
+            {item.status === 'processing' ? <ItemCancel item={item} store={store} /> : null}
           </>
         )}
       </div>
       <p className="mt-1.5 text-xs font-medium text-fg-muted">{text.messages.result.output}</p>
     </div>
-  );
-}
-
-function FailureLine<O>({
-  item,
-  store,
-  className,
-}: {
-  readonly item: QueueItem<O>;
-  readonly store: QueueStore<O>;
-  readonly className?: string;
-}) {
-  const text = useWorkspaceText();
-  if (item.error === null) return null;
-  const retryable = item.error.retryable;
-  return (
-    <div className={cx('space-y-2', className)}>
-      <p className="flex items-start gap-2 text-sm font-medium text-danger">
-        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        <span>{text.error(item.error)}</span>
-      </p>
-      {retryable ? (
-        <Button
-          variant="secondary"
-          onClick={() => {
-            store.retry(item.id);
-          }}
-        >
-          <RotateCcw aria-hidden="true" />
-          {text.messages.queue.retry}
-        </Button>
-      ) : null}
-    </div>
-  );
-}
-
-function CancelButton<O>({
-  item,
-  store,
-}: {
-  readonly item: QueueItem<O>;
-  readonly store: QueueStore<O>;
-}) {
-  const text = useWorkspaceText();
-  return (
-    <Button
-      variant="secondary"
-      onClick={() => {
-        store.cancel(item.id);
-      }}
-    >
-      <Square aria-hidden="true" />
-      {text.messages.queue.cancel}
-    </Button>
   );
 }
 
@@ -559,32 +486,6 @@ function ProcessAnother({
         }}
       />
     </>
-  );
-}
-
-/** Copies the address, which holds the settings, so the same settings open elsewhere. */
-async function copySettingsLink(text: WorkspaceText): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    showToast(text.messages.actions.linkCopied, 'success');
-  } catch {
-    // No clipboard outside secure pages, or the browser refused.
-    showToast(text.errors.CLIPBOARD_UNAVAILABLE, 'warning');
-  }
-}
-
-function CopyLinkButton() {
-  const text = useWorkspaceText();
-  return (
-    <Button
-      variant="ghost"
-      onClick={() => {
-        void copySettingsLink(text);
-      }}
-    >
-      <Link2 aria-hidden="true" />
-      {text.messages.actions.copyLink}
-    </Button>
   );
 }
 
@@ -794,14 +695,14 @@ function BatchRow<O>({
   const outdated = done && item.key !== liveKey;
   return (
     <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 py-3">
-      <Thumbnail blob={shown?.preview ?? item.file} />
+      <Thumbnail blob={shown?.preview ?? item.file} className="row-span-2" />
       <div className="min-w-0 space-y-1.5">
         <p className="truncate text-sm font-medium">{name}</p>
         {item.status === 'waiting' ? <p className="text-sm text-fg-muted">{copy.waiting}</p> : null}
         {item.status === 'processing' ? (
           <Progress value={item.progress} label={progressLabel(text, item.progress)} />
         ) : null}
-        {item.status === 'failed' ? <FailureLine item={item} store={store} /> : null}
+        {item.status === 'failed' ? <ItemFailure item={item} store={store} /> : null}
         {done ? (
           <div className="space-y-1.5">
             <Facts items={shown.facts} stale={outdated} />
@@ -826,64 +727,54 @@ function BatchRow<O>({
         {done && shown.fix !== undefined ? (
           <FixButton fix={shown.fix} compact disabled={outdated} />
         ) : null}
-        {item.status === 'processing' ? <CancelButton item={item} store={store} /> : null}
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={first}
-          aria-label={text.format(copy.moveUp, { name })}
-          onClick={() => {
-            store.move(item.id, -1);
+        {item.status === 'processing' ? <ItemCancel item={item} store={store} /> : null}
+        <FileActions
+          name={name}
+          first={first}
+          last={last}
+          onMove={(offset) => {
+            store.move(item.id, offset);
           }}
-        >
-          <ArrowUp aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={last}
-          aria-label={text.format(copy.moveDown, { name })}
-          onClick={() => {
-            store.move(item.id, 1);
-          }}
-        >
-          <ArrowDown aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={text.format(copy.remove, { name })}
-          onClick={() => {
+          onRemove={() => {
             store.remove(item.id);
           }}
-        >
-          <X aria-hidden="true" />
-        </Button>
+        />
       </div>
     </li>
   );
 }
 
-/** A small square picture of a file, or a file icon when the browser cannot show it. */
-function Thumbnail({ blob }: { readonly blob: Blob }) {
-  const [broken, setBroken] = useState<Blob | null>(null);
+/** What went wrong with an item, with "Try again" when trying again can help. */
+function ItemFailure<O>({
+  item,
+  store,
+}: {
+  readonly item: QueueItem<O>;
+  readonly store: QueueStore<O>;
+}) {
+  if (item.error === null) return null;
   return (
-    <div className="relative row-span-2 grid size-14 place-items-center overflow-hidden rounded-md border border-border bg-surface-sunken">
-      {broken === blob ? (
-        <FileText aria-hidden="true" className="size-6 text-fg-subtle" />
-      ) : (
-        <Image
-          src={objectUrl(blob)}
-          alt=""
-          fill
-          unoptimized
-          sizes="3.5rem"
-          onError={() => {
-            setBroken(blob);
-          }}
-          className="object-cover"
-        />
-      )}
-    </div>
+    <FailureLine
+      error={item.error}
+      onRetry={() => {
+        store.retry(item.id);
+      }}
+    />
+  );
+}
+
+function ItemCancel<O>({
+  item,
+  store,
+}: {
+  readonly item: QueueItem<O>;
+  readonly store: QueueStore<O>;
+}) {
+  return (
+    <CancelButton
+      onCancel={() => {
+        store.cancel(item.id);
+      }}
+    />
   );
 }

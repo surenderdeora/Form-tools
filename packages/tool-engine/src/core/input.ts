@@ -15,6 +15,14 @@ export function tooLarge(size: number, maxBytes: number): AppError {
   });
 }
 
+/** FILES_TOO_LARGE for files of `total` bytes together against a limit of `maxBytes`. */
+export function filesTooLarge(total: number, maxBytes: number): AppError {
+  return new AppError('FILES_TOO_LARGE', {
+    sizeMb: megabytesUp(total),
+    maxMb: megabytesDown(maxBytes),
+  });
+}
+
 /** The error for the file at `index` of several, numbered from 1 as the list on screen shows it. */
 export function forFile(error: AppError, index: number): AppError {
   return new AppError(error.code, { ...error.details, fileNumber: index + 1 });

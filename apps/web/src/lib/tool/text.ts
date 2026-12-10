@@ -81,5 +81,7 @@ export function problemText(text: WorkspaceText, problem: FieldProblem): string 
       return text.format(problems.tooLong, { max: text.number(problem.max) });
     case 'date':
       return problems.date;
+    case 'pageRanges':
+      return problems.pageRanges;
   }
 }

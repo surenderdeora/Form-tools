@@ -993,7 +993,7 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 
 ## Bundled in next/dist/compiled/@vercel/og (20)
 
-next/og: draws the share image and app icons on the server (ADR-0047). A single bundle whose manifest covers only the outer package; the check compares this list with the modules and files of the installed bundle and fails when they differ.
+next/og: draws the share image and app icons on the server (ADR-0047). The manifest of next covers only the package itself; the check compares this list with the modules and files installed in this folder and fails when they differ.
 
 | Component | Version | License | Files |
 | --- | --- | --- | --- |
@@ -1017,6 +1017,37 @@ next/og: draws the share image and app icons on the server (ADR-0047). A single 
 | tiny-inflate | 1.0.3 | MIT | — |
 | unicode-trie | 2.0.0 | MIT | — |
 | yoga-layout | not recorded | MIT | yoga.wasm |
+
+## Bundled in pdfjs-dist/wasm (8)
+
+Image decoders pdf.js loads while drawing PDF pages: JPEG 2000 (OpenJPEG), JBIG2 (PDFium) and ICC colour profiles (qcms), served under /engine/ (ADR-0059). QuickJS runs only PDF scripts, which stay off, so the site does not serve it. The manifest of pdfjs-dist covers only the package itself; the check compares this list with the modules and files installed in this folder and fails when they differ.
+
+| Component | Version | License | Files |
+| --- | --- | --- | --- |
+| OpenJPEG | not recorded | BSD-2-Clause | openjpeg.wasm |
+| pdf.js JBIG2 wrapper | not recorded | Apache-2.0 | jbig2.wasm |
+| pdf.js OpenJPEG wrapper | not recorded | BSD-2-Clause | openjpeg.wasm |
+| pdf.js qcms wrapper | not recorded | MIT | qcms_bg.wasm |
+| pdf.js QuickJS wrapper (not served) | not recorded | MIT | quickjs-eval.wasm |
+| PDFium JBIG2 decoder | not recorded | BSD-3-Clause | jbig2.wasm |
+| qcms | not recorded | MIT | qcms_bg.wasm |
+| QuickJS (not served) | not recorded | MIT | quickjs-eval.wasm |
+
+## Bundled in pdfjs-dist/cmaps (1)
+
+Character maps pdf.js uses to draw text in Chinese, Japanese and Korean fonts that a PDF does not embed, served under /engine/ (ADR-0059). The manifest of pdfjs-dist covers only the package itself; the check compares this list with the modules and files installed in this folder and fails when they differ.
+
+| Component | Version | License | Files |
+| --- | --- | --- | --- |
+| Adobe CMap resources | not recorded | BSD-3-Clause | *.bcmap |
+
+## Bundled in pdfjs-dist/iccs (1)
+
+The colour profile pdf.js uses for CMYK colours and images, served under /engine/ (ADR-0059). The manifest of pdfjs-dist covers only the package itself; the check compares this list with the modules and files installed in this folder and fails when they differ.
+
+| Component | Version | License | Files |
+| --- | --- | --- | --- |
+| CGATS001Compat-v2-micro | not recorded | CC0-1.0 | CGATS001Compat-v2-micro.icc |
 
 ## Platform-specific binaries
 

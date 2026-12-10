@@ -14,6 +14,12 @@ import {
   type FieldSpecs,
   type FieldValues,
 } from '@/lib/tool/fields';
+import {
+  CombineStore,
+  EMPTY_COMBINE_STATE,
+  type CombineRunner,
+  type CombineState,
+} from '@/lib/tool/combine-store';
 import type { QueueItem } from '@/lib/tool/queue';
 import { QueueStore, type BlobsOf, type Runner } from '@/lib/tool/queue-store';
 import { useHydrated } from '../use-hydrated';
@@ -134,6 +140,66 @@ export function useQueueRunner<O>(
   useEffect(() => {
     store.configure(key, run);
   }, [store, key, run]);
+}
+
+interface ToolCombine<O> {
+  readonly store: CombineStore<O>;
+  readonly state: CombineState<O>;
+}
+
+const serverCombineState = () => EMPTY_COMBINE_STATE;
+
+/**
+ * The files and the one result of a tool that makes one file from several (ADR-0068), made with
+ * `run` whenever the settings `settingsKey` are set.
+ */
+export function useToolCombine<O>(
+  blobsOf: BlobsOf<O>,
+  minFiles: number,
+  settingsKey: string | null,
+  run: CombineRunner<O> | null,
+): ToolCombine<O> {
+  const [store] = useState(() => new CombineStore<O>(blobsOf, minFiles));
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, serverCombineState);
+  useEffect(
+    () => () => {
+      store.stop();
+    },
+    [store],
+  );
+  useEffect(() => {
+    store.configure(settingsKey, run);
+  }, [store, settingsKey, run]);
+  return { store, state };
+}
+
+/** Phones and tablets: no hover, and a finger for a pointer. */
+const TOUCH_QUERY = '(hover: none) and (pointer: coarse)';
+
+function subscribeTouch(onChange: () => void): () => void {
+  const query = window.matchMedia(TOUCH_QUERY);
+  query.addEventListener('change', onChange);
+  return () => {
+    query.removeEventListener('change', onChange);
+  };
+}
+
+const browserTouch = () => window.matchMedia(TOUCH_QUERY).matches;
+const serverTouch = () => true;
+
+export interface PdfLimits {
+  readonly desktop: number;
+  readonly mobile: number;
+}
+
+/**
+ * The largest PDF this device takes (AGENTS.md §7: less on phones, which have less memory; both
+ * from Settings). The static page states the phone limit, which most people see, and a computer
+ * raises it once the page runs.
+ */
+export function usePdfMaxBytes(limits: PdfLimits): number {
+  const touch = useSyncExternalStore(subscribeTouch, browserTouch, serverTouch);
+  return touch ? limits.mobile : limits.desktop;
 }
 
 /**

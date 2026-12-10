@@ -1,14 +1,19 @@
 import type { ToolContentTable } from '../types';
 import { addNameDateOnPhoto } from './add-name-date-on-photo';
 import { changeImageDpi } from './change-image-dpi';
+import { compressPdf } from './compress-pdf';
 import { cropImage } from './crop-image';
 import { imageCompressor } from './image-compressor';
 import { imageConverter } from './image-converter';
 import { imageSizeChecker } from './image-size-checker';
 import { increaseImageSizeKb } from './increase-image-size-kb';
+import { jpgToPdf } from './jpg-to-pdf';
+import { mergePdf } from './merge-pdf';
+import { pdfToJpg } from './pdf-to-jpg';
 import { photoResizer } from './photo-resizer';
 import { resizeImageToKb } from './resize-image-to-kb';
 import { signatureResizer } from './signature-resizer';
+import { splitPdf } from './split-pdf';
 
 /** Hindi copy of the tool and size preset pages, by page slug. */
 export const HI_TOOL_CONTENT: ToolContentTable = new Map([
@@ -22,4 +27,9 @@ export const HI_TOOL_CONTENT: ToolContentTable = new Map([
   ['image-size-checker', imageSizeChecker],
   ['add-name-date-on-photo', addNameDateOnPhoto],
   ['crop-image', cropImage],
+  ['compress-pdf', compressPdf],
+  ['jpg-to-pdf', jpgToPdf],
+  ['pdf-to-jpg', pdfToJpg],
+  ['merge-pdf', mergePdf],
+  ['split-pdf', splitPdf],
 ]);

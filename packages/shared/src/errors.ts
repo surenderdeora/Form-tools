@@ -58,6 +58,8 @@ export const ERROR_CODES = {
   // Files and tools (browser-side; never logged with file names or contents)
   FILE_EMPTY: spec('FILE_EMPTY', 400, false, 'info'),
   FILE_TOO_LARGE: spec('FILE_TOO_LARGE', 413, false, 'info'),
+  /** Several files that one result is made from are too large together. */
+  FILES_TOO_LARGE: spec('FILES_TOO_LARGE', 413, false, 'info'),
   FILE_TYPE_UNSUPPORTED: spec('FILE_TYPE_UNSUPPORTED', 415, false, 'info'),
   FILE_CORRUPT: spec('FILE_CORRUPT', 400, false, 'info'),
   HEIC_UNSUPPORTED: spec('HEIC_UNSUPPORTED', 415, false, 'info'),
@@ -93,6 +95,7 @@ export type ErrorCode = keyof typeof ERROR_CODES;
 export const TOOL_ERROR_CODES = [
   'FILE_EMPTY',
   'FILE_TOO_LARGE',
+  'FILES_TOO_LARGE',
   'FILE_TYPE_UNSUPPORTED',
   'FILE_CORRUPT',
   'HEIC_UNSUPPORTED',

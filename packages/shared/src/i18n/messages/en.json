@@ -35,6 +35,7 @@
     "MAINTENANCE": "We're doing quick maintenance. Please come back in a few minutes.",
     "FILE_EMPTY": "This file is empty (0 bytes). Choose the original photo or document again.",
     "FILE_TOO_LARGE": "This file is {sizeMb} MB, which is over the {maxMb} MB limit. Choose a smaller file, or compress it first.",
+    "FILES_TOO_LARGE": "These files are {sizeMb} MB together, over the {maxMb} MB limit. Use fewer files at a time, or make them smaller first.",
     "FILE_TYPE_UNSUPPORTED": "This file type isn't supported here. Use {accepted}.",
     "FILE_CORRUPT": "This file looks damaged and can't be opened. Export or download it again, then retry.",
     "HEIC_UNSUPPORTED": "Your browser can't open HEIC photos. On iPhone, go to Settings › Camera › Formats and choose Most Compatible, or share the photo as JPG, then try again.",
@@ -48,7 +49,7 @@
     "PDF_ENCRYPTED": "This PDF is password-protected. Open it, remove the password (print or save it as a new PDF), then try again.",
     "PDF_CORRUPT": "This PDF is damaged and can't be read. Download or export it again, then retry.",
     "PDF_TARGET_UNREACHABLE": "We couldn't get this PDF under {targetKb} KB, even with its pages saved as low-resolution images. The smallest we reached was {smallestKb} KB. Choose a larger size limit, or split the PDF and upload the parts separately.",
-    "PDF_PAGE_RANGE_INVALID": "Those page numbers don't match this PDF, which has {pageCount} pages. Use ranges like 1-3, 5.",
+    "PDF_PAGE_RANGE_INVALID": "This PDF ends at page {pageCount}. Change the page numbers so that none is above {pageCount}.",
     "PDF_RENDERER_UNSUPPORTED": "This feature needs a newer browser. Update Chrome, Firefox, Safari or Edge, or use the lossless mode, which works everywhere.",
     "FONT_LOAD_FAILED": "The font for the text couldn't load. Check your connection and try again.",
     "DATE_INVALID": "This date isn't valid. Pick a real date from the calendar, then try again.",
@@ -298,6 +299,10 @@
       "checkedCount": "{count, plural, one {# file was checked.} other {# files were checked.}}",
       "checkFailedCount": "{count, plural, one {# file couldn't be checked.} other {# files couldn't be checked.}}"
     },
+    "combine": {
+      "order": "The PDF is made in this order. Use the arrows to change it.",
+      "mergeNeedsMore": "Add at least one more PDF to merge."
+    },
     "result": {
       "title": "Result",
       "original": "Original",
@@ -314,6 +319,11 @@
       "dpiPair": "{x} × {y} DPI",
       "noDpi": "No DPI",
       "pages": "{count, plural, one {# page} other {# pages}}",
+      "pageFile": "Page {page}",
+      "partFile": "Part {part}",
+      "partPages": "Pages {pages}",
+      "rasterDpi": "Pages as pictures at {dpi} DPI",
+      "showAll": "Show all {count} files",
       "meets": "Meets {requirements}",
       "fails": "Doesn't meet {requirements}",
       "ready": "{name} is ready. {verdict}",
@@ -456,7 +466,37 @@
       "cropTop": "From the top (px)",
       "exactCropHint": "A box that would reach past the edge of the photo moves back inside it.",
       "startOver": "Start over",
-      "cropAlt": "Your photo with the crop box"
+      "cropAlt": "Your photo with the crop box",
+      "compressMode": "How to compress",
+      "compressModes": {
+        "lossless": "Without losing quality",
+        "target": "Under a size limit"
+      },
+      "losslessHint": "The PDF is saved again without changing its pages, so text stays selectable. Scanned PDFs often get only a little smaller.",
+      "targetHint": "If the PDF can't get under the limit as it is, its pages are saved as pictures, and their text can no longer be selected.",
+      "pages": "Pages",
+      "pagesHint": "Page numbers and ranges, such as 1-3, 5. Leave it empty for every page.",
+      "renderDpi": "Resolution (DPI)",
+      "renderDpiHint": "150 suits screens and most forms, 300 suits printing. A higher DPI makes larger pictures.",
+      "splitMode": "How to split",
+      "splitModes": {
+        "ranges": "Each range as a PDF",
+        "each-page": "Each page as a PDF",
+        "extract": "Keep only some pages"
+      },
+      "ranges": "Page ranges",
+      "rangesHint": "Each range becomes a PDF of its own, such as 1-3, 4-6.",
+      "keepPages": "Pages to keep",
+      "keepPagesHint": "These pages make one PDF, in the order you type them, such as 1, 3-5.",
+      "eachPageHint": "Every page of the PDF becomes a PDF of its own.",
+      "pageSize": "Page size",
+      "pageSizes": {
+        "a4": "A4",
+        "letter": "Letter",
+        "fit": "Same as photo"
+      },
+      "margin": "Margin (mm)",
+      "marginHint": "White space around each photo, from 0 to {max} mm."
     },
     "problems": {
       "required": "Enter a number.",
@@ -468,6 +508,7 @@
       "nameOrDate": "Enter a name, a date or both.",
       "tooLong": "Use at most {max} characters.",
       "date": "Enter a real date, or pick one from the calendar.",
+      "pageRanges": "Type page numbers and ranges separated by commas, such as 1-3, 5.",
       "summary": "Fix the settings marked below to continue."
     }
   },

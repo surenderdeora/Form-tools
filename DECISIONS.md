@@ -646,3 +646,25 @@ Policy: exact pins, every version at least 24 hours old (pnpm `minimumReleaseAge
   - Engine tests turn every tagged fixture in Chromium, Firefox and WebKit, including huge photos, and the worker turns a photo before cropping it.
   - Browser tests cover a shape, a turn, typed pixels, resizing and moving by drag, mirroring, the Hindi page, and the first-keystroke rule. axe checks the page with the box and the exact fields open.
   - Photos larger than the working size are reduced first (ADR-0055), so the box's pixels are scaled down and the result says so.
+
+## ADR-0068 — The PDF tools, and tools that make one file from several
+
+- Date: 2026-12-10 · Status: accepted
+- Context: AGENTS.md §5 and §7 list five PDF tools: Compress PDF (lossless, or to a size), JPG to PDF, PDF to JPG, Merge PDF and Split PDF. The engine tasks exist (ADR-0058 to ADR-0061). The queue of ADR-0064 makes one result per file. Merge and JPG to PDF make one result from several files, in an order people choose. PDF to JPG and Split make several files from one. §7 limits PDFs to 100 MB on computers and 50 MB on phones.
+- Decision (one file from several):
+  - `CombineStore` holds the files in order and the one result, outside React like the queue. Its key is the settings key plus the files' ids in order (`combineKey`). A change of files, order or settings stops a run made for the old key, and the result is made again. When a change is undone before the new result is ready (a move and its opposite), the last result is current again and is not made twice. Cancel and failure clear the result, because it belonged to other files or settings; too few files clear it too. `stop()` lets the runner go when the page goes away, as the queue does (ADR-0064, amendment).
+  - The workspace (`CombineWorkspace`) lists the files numbered, with a thumbnail (a document icon for PDFs), their KB, buttons to move each up or down and to remove it, and "Remove all". The order is what the PDF gets. At either end of the list the move button stays focusable but unavailable (`aria-disabled`): a disabled button would drop the keyboard focus of someone who has just moved a file there. The result card keeps its layout while a result is made, and an out-of-date result stays, greyed and without its download, as in ADR-0067.
+  - Merge needs at least two PDFs and has no settings, so it has no "Copy settings link" and says when one more PDF is needed. JPG to PDF needs one photo; each photo must fit the image limit.
+  - All the files together must fit the PDF limit. Over it, the engine reports `FILES_TOO_LARGE`, which gives the total and the limit in MB and says to use fewer or smaller files. Before, the same case reported `FILE_TOO_LARGE`, whose message speaks of one file.
+- Decision (several files from one):
+  - The result card lists the files of a result with a label ("Page 3", "Part 2"), their facts and a download each, then "Download all (ZIP)". It shows the first 8 files and a "Show all" button for the rest, so a 100-page PDF does not push the page down by default.
+  - Download names say which page or part a file holds: `{tool}-page-3-{w}x{h}-{kb}kb.jpg`, `{tool}-part-2-{kb}kb.pdf`. A part of one page is named after its page. A result of one file keeps the usual name.
+- Decision (settings):
+  - Compress PDF: "Without losing quality" (the default, the lossless re-save) or "Under a size limit" (a maximum KB, with an optional minimum). The size preset pages (compress PDF to 100 KB, …) open with their limit. One PDF at a time.
+  - PDF to JPG: the pages (empty for every page), the resolution (36–600 dpi, default 150) and the JPEG quality (default 85). One PDF at a time.
+  - Split PDF: each range typed becomes a PDF (the default), every page becomes one, or the pages typed are kept together in one PDF.
+  - JPG to PDF: the page size (A4, Letter, or the size of each photo), the margin (0–50 mm, default 10) and an optional maximum KB.
+  - Page numbers are a new kind of field, `text`, mirrored in the address up to its length limit (200 characters). They are read as typed ("1-3, 5", with hyphens or dashes). Only the document knows its last page, so the engine checks the numbers against it, and `PDF_PAGE_RANGE_INVALID` now says which page the PDF ends at.
+- Decision (the PDF limit on each device): a phone is a device whose main pointer is coarse and which cannot hover (`(hover: none) and (pointer: coarse)`). The static page states the phone limit, which most visitors see, and a computer raises it once the page runs (`usePdfMaxBytes`). Both limits come from Settings.
+- Decision (originals): a PDF shows as a document tile with its KB, beside the result. Drawing a thumbnail of a PDF would load pdf.js on every PDF page even when it is not needed.
+- Consequences: unit tests cover the store (order, undo, cancel, failure, stop), the plans, names, labels and facts of every PDF tool, and the page-number field in the address. The browser suite runs each tool on real fixtures in three browsers and checks the downloads' size and page count.

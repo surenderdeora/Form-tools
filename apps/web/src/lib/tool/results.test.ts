@@ -12,7 +12,19 @@ describe('download names', () => {
       imageFileName('image-converter', { width: 1, height: 1, bytes: 12, format: 'webp' }),
     ).toBe('image-converter-1x1-1kb.webp');
     expect(pdfFileName('compress-pdf', 100_000)).toBe('compress-pdf-100kb.pdf');
-    expect(pdfFileName('split-pdf', 100_001, 3)).toBe('split-pdf-part-3-101kb.pdf');
+    expect(pdfFileName('split-pdf', 100_001, { kind: 'part', number: 3 })).toBe(
+      'split-pdf-part-3-101kb.pdf',
+    );
+    expect(pdfFileName('split-pdf', 20_000, { kind: 'page', number: 4 })).toBe(
+      'split-pdf-page-4-20kb.pdf',
+    );
+    expect(
+      imageFileName(
+        'pdf-to-jpg',
+        { width: 1240, height: 1754, bytes: 209_001, format: 'jpeg' },
+        { kind: 'page', number: 12 },
+      ),
+    ).toBe('pdf-to-jpg-page-12-1240x1754-210kb.jpg');
     expect(zipFileName('resize-image-to-kb', 12)).toBe('resize-image-to-kb-12-files.zip');
   });
 });

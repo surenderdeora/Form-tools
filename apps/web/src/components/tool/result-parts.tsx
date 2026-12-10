@@ -6,13 +6,22 @@
  * changed since is `stale` (ADR-0067): its picture is dimmed, and its text turns grey in colours
  * that still meet WCAG AA contrast, instead of being dimmed with it.
  */
-import { CircleAlert, CircleCheck, Download, FileImage, History, Info } from 'lucide-react';
+import {
+  CircleAlert,
+  CircleCheck,
+  Download,
+  FileImage,
+  FileText,
+  History,
+  Info,
+} from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 import { Button, buttonClassName } from '@formtools/ui/components/button';
 import { cx } from '@formtools/ui/cx';
 import { objectUrl } from '@/lib/tool/object-urls';
 import { verdictLine, type VerdictPart } from '@/lib/tool/verdict';
+import { kbFact } from '@/lib/tool/view';
 import { useWorkspaceText } from './workspace-text';
 
 /** A preview that keeps its box when the browser cannot show the file (HEIC outside Safari). */
@@ -51,6 +60,25 @@ export function Preview({
             className={cx('object-contain transition-opacity', dimmed && 'opacity-40')}
           />
         )}
+      </div>
+      <figcaption className="mt-1.5 text-xs font-medium text-fg-muted">{label}</figcaption>
+    </figure>
+  );
+}
+
+/**
+ * A document where a picture would be (ADR-0068): its icon and size in the box a preview takes,
+ * so the card keeps the same layout for PDFs.
+ */
+export function DocumentTile({ file, label }: { readonly file: Blob; readonly label: string }) {
+  const text = useWorkspaceText();
+  return (
+    <figure className="min-w-0">
+      <div className="grid aspect-4/3 place-items-center rounded-md border border-border bg-surface-sunken">
+        <p className="flex flex-col items-center gap-2 text-sm font-medium text-fg-muted tabular-nums">
+          <FileText aria-hidden="true" className="size-8 text-fg-subtle" />
+          {kbFact(text, file.size)}
+        </p>
       </div>
       <figcaption className="mt-1.5 text-xs font-medium text-fg-muted">{label}</figcaption>
     </figure>

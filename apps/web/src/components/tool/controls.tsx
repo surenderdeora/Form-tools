@@ -121,6 +121,18 @@ export function TextField(props: InputFieldProps) {
   return <InputField {...props} input={TEXT_INPUT} />;
 }
 
+/** Page numbers and ranges, such as 1-3, 5: the full keyboard, which has the comma and the dash. */
+const PAGES_INPUT = {
+  type: 'text',
+  autoCapitalize: 'off',
+  autoComplete: 'off',
+  spellCheck: false,
+} as const;
+
+export function PagesField(props: InputFieldProps) {
+  return <InputField {...props} input={PAGES_INPUT} />;
+}
+
 const DATE_INPUT = { type: 'date', autoComplete: 'off' } as const;
 
 /**

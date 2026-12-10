@@ -6,7 +6,7 @@
 import { PDF_LIMITS } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, type Result } from '@formtools/shared/result';
-import { forFile, tooLarge } from '../core/input';
+import { filesTooLarge, forFile } from '../core/input';
 import { hasSignature, tidy } from './clean';
 import { createPdf, guard, openPdf, pdfMaxBytes, savePdf, type PdfTaskOptions } from './open';
 import { finishPdf, type PdfResult } from './output';
@@ -21,7 +21,7 @@ export async function mergePdfs(
   }
   const maxBytes = pdfMaxBytes(options);
   const total = files.reduce((sum, file) => sum + file.length, 0);
-  if (total > maxBytes) return err(tooLarge(total, maxBytes));
+  if (total > maxBytes) return err(filesTooLarge(total, maxBytes));
   const merged = await createPdf();
   let pageCount = 0;
   let signed = false;

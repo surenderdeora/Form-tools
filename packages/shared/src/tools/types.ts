@@ -43,6 +43,20 @@ export type CropAspect = (typeof CROP_ASPECTS)[number];
 export const PDF_PAGE_SIZES = ['a4', 'letter', 'fit'] as const;
 export type PdfPageSize = (typeof PDF_PAGE_SIZES)[number];
 
+/**
+ * How Compress PDF works: saved again without losing anything, or brought under a size limit,
+ * with the pages saved as pictures when nothing else gets there (AGENTS.md §7).
+ */
+export const PDF_COMPRESS_MODES = ['lossless', 'target'] as const;
+export type PdfCompressMode = (typeof PDF_COMPRESS_MODES)[number];
+
+/**
+ * How Split PDF cuts a file: each range typed becomes a PDF, each page becomes one, or the pages
+ * typed are kept together in one PDF.
+ */
+export const PDF_SPLIT_MODES = ['ranges', 'each-page', 'extract'] as const;
+export type PdfSplitMode = (typeof PDF_SPLIT_MODES)[number];
+
 /** Engine-specific default settings; the discriminant selects the workspace UI. */
 export type ToolDefaults =
   | {
@@ -98,7 +112,7 @@ export type ToolDefaults =
   | { readonly engine: 'image-inspect' }
   | {
       readonly engine: 'pdf-compress';
-      readonly mode: 'lossless' | 'target';
+      readonly mode: PdfCompressMode;
       readonly maxKb: number | null;
     }
   | {
@@ -109,7 +123,7 @@ export type ToolDefaults =
     }
   | { readonly engine: 'pdf-to-jpg'; readonly dpi: number; readonly quality: number }
   | { readonly engine: 'pdf-merge' }
-  | { readonly engine: 'pdf-split'; readonly mode: 'each-page' | 'ranges' }
+  | { readonly engine: 'pdf-split'; readonly mode: PdfSplitMode }
   | { readonly engine: 'age' }
   | { readonly engine: 'cgpa'; readonly formula: CgpaFormulaId | null };
 

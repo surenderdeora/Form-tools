@@ -18,7 +18,9 @@ export type FieldSpec =
       readonly whole: boolean;
     }
   | { readonly kind: 'choice'; readonly param: string; readonly options: readonly string[] }
-  | { readonly kind: 'flag'; readonly param: string };
+  | { readonly kind: 'flag'; readonly param: string }
+  /** Words or numbers as typed, such as page ranges; a link with longer text is ignored. */
+  | { readonly kind: 'text'; readonly param: string; readonly maxLength: number };
 
 export type FieldSpecs = Readonly<Record<string, FieldSpec>>;
 
@@ -44,7 +46,9 @@ export type FieldProblem =
   /** Text longer than `max` characters. */
   | { readonly kind: 'tooLong'; readonly max: number }
   /** A date that does not exist. */
-  | { readonly kind: 'date' };
+  | { readonly kind: 'date' }
+  /** Page numbers that are not numbers and ranges separated by commas, such as 1-3, 5. */
+  | { readonly kind: 'pageRanges' };
 
 export type FieldProblems<F extends FieldSpecs> = Partial<Record<keyof F, FieldProblem>>;
 
@@ -109,6 +113,8 @@ function readParam(spec: FieldSpec, raw: string): string | boolean | null {
       return spec.options.includes(raw) ? raw : null;
     case 'flag':
       return raw === '1' ? true : raw === '0' ? false : null;
+    case 'text':
+      return raw.length <= spec.maxLength ? raw : null;
   }
 }
 

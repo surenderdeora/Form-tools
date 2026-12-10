@@ -1,44 +1,30 @@
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import type { Download, Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { inspectImage, type ImageInfo } from '@formtools/tool-engine/image/inspect';
 import { expect, test } from './support/fixtures';
 import { waitForHydration } from './support/hydration';
+import {
+  downloadFile,
+  downloadZip,
+  fixture,
+  fixtureBytes,
+  RESULT_TIMEOUT,
+  shown,
+} from './support/tool-files';
 
 /**
- * Tool pages end to end (AGENTS.md §17 P5): a real fixture goes in through the dropzone, the
- * engine processes it in the browser, and the downloaded file is read back and checked.
+ * Image tool pages end to end (AGENTS.md §17 P5): a real fixture goes in through the dropzone,
+ * the engine processes it in the browser, and the downloaded file is read back and checked.
  */
-
-const FIXTURES = fileURLToPath(new URL('../../../packages/tool-engine/fixtures/', import.meta.url));
-
-function fixture(name: string): string {
-  return `${FIXTURES}${name}`;
-}
-
-/** Engines differ in speed; a large photo may take a while on a busy test machine. */
-const RESULT_TIMEOUT = 45_000;
-
-/** Text on the page itself, not the copy the status line reads out to screen readers. */
-function shown(page: Page, text: string | RegExp): Locator {
-  return page.getByText(text).and(page.locator(':not([role="status"])'));
-}
-
-async function bytesOf(download: Download): Promise<Uint8Array> {
-  return new Uint8Array(await readFile(await download.path()));
-}
 
 /** Clicks the download link and returns the file's name and what its bytes say. */
 async function download(
   page: Page,
   name: RegExp,
 ): Promise<{ readonly name: string; readonly info: ImageInfo }> {
-  const link = page.getByRole('link', { name });
-  await expect(link).toBeVisible({ timeout: RESULT_TIMEOUT });
-  const [file] = await Promise.all([page.waitForEvent('download'), link.click()]);
-  const info = inspectImage(await bytesOf(file));
+  const file = await downloadFile(page, name);
+  const info = inspectImage(file.bytes);
   if (!info.ok) throw info.error;
-  return { name: file.suggestedFilename(), info: info.value };
+  return { name: file.name, info: info.value };
 }
 
 test.describe('resize image to KB', () => {
@@ -186,26 +172,6 @@ test.describe('the signature resizer', () => {
   });
 });
 
-/** Names of the files in a ZIP archive, read from its central directory. */
-function zipEntryNames(bytes: Uint8Array): string[] {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let end = bytes.length - 22;
-  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
-  if (end < 0) throw new Error('Not a ZIP archive');
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-  const names: string[] = [];
-  for (let index = 0; index < count; index += 1) {
-    if (view.getUint32(at, true) !== 0x02014b50) throw new Error('Damaged central directory');
-    const nameLength = view.getUint16(at + 28, true);
-    const extraLength = view.getUint16(at + 30, true);
-    const commentLength = view.getUint16(at + 32, true);
-    names.push(new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength)));
-    at += 46 + nameLength + extraLength + commentLength;
-  }
-  return names;
-}
-
 test('the image compressor processes a batch and downloads it as one ZIP', async ({
   page,
   browserErrors,
@@ -218,14 +184,12 @@ test('the image compressor processes a batch and downloads it as one ZIP', async
   await expect(page.getByRole('status').filter({ hasText: '2 files are ready.' })).toHaveCount(1, {
     timeout: RESULT_TIMEOUT,
   });
-  const [archive] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download all (ZIP)' }).click(),
-  ]);
-  expect(archive.suggestedFilename()).toBe('image-compressor-2-files.zip');
-  const names = zipEntryNames(await bytesOf(archive));
-  expect(names).toHaveLength(2);
-  for (const name of names) expect(name).toMatch(/^image-compressor-\d+x\d+-\d+kb\.jpg$/u);
+  const archive = await downloadZip(page);
+  expect(archive.name).toBe('image-compressor-2-files.zip');
+  expect(archive.entries).toHaveLength(2);
+  for (const name of archive.entries) {
+    expect(name).toMatch(/^image-compressor-\d+x\d+-\d+kb\.jpg$/u);
+  }
   expect(browserErrors).toEqual([]);
 });
 
@@ -234,7 +198,7 @@ test.describe('the image converter', () => {
     page,
     browserErrors,
   }) => {
-    const original = inspectImage(new Uint8Array(await readFile(fixture('transparent.png'))));
+    const original = inspectImage(await fixtureBytes('transparent.png'));
     if (!original.ok) throw original.error;
     const { width, height } = original.value;
     await page.goto('/image-converter');
@@ -263,21 +227,19 @@ test.describe('the image converter', () => {
       1,
       { timeout: RESULT_TIMEOUT },
     );
-    const [archive] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Download all (ZIP)' }).click(),
-    ]);
-    expect(archive.suggestedFilename()).toBe('image-converter-2-files.zip');
-    const names = zipEntryNames(await bytesOf(archive));
-    expect(names).toHaveLength(2);
-    for (const name of names) expect(name).toMatch(/^image-converter-\d+x\d+-\d+kb\.png$/u);
+    const archive = await downloadZip(page);
+    expect(archive.name).toBe('image-converter-2-files.zip');
+    expect(archive.entries).toHaveLength(2);
+    for (const name of archive.entries) {
+      expect(name).toMatch(/^image-converter-\d+x\d+-\d+kb\.png$/u);
+    }
     expect(browserErrors).toEqual([]);
   });
 });
 
 test.describe('change image DPI', () => {
   test('writes the DPI into a JPG without touching its pixels', async ({ page, browserErrors }) => {
-    const original = inspectImage(new Uint8Array(await readFile(fixture('density-300.jpg'))));
+    const original = inspectImage(await fixtureBytes('density-300.jpg'));
     if (!original.ok) throw original.error;
     await page.goto('/change-image-dpi?dpi=200');
     await waitForHydration(page);

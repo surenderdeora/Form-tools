@@ -64,7 +64,7 @@ describe('merging PDFs', () => {
     }
     expect(
       await mergePdfs([MULTIPAGE, MULTIPAGE], { maxBytes: MULTIPAGE.length + 1 }),
-    ).toMatchObject({ ok: false, error: { code: 'FILE_TOO_LARGE' } });
+    ).toMatchObject({ ok: false, error: { code: 'FILES_TOO_LARGE' } });
   });
 
   it('names the file that cannot be merged', async () => {

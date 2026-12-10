@@ -250,6 +250,27 @@ describe('compiled packages', () => {
     ]);
   });
 
+  it('match data files by their ending, only in the folder itself', () => {
+    const data: Bundle = {
+      package: 'pdfjs-dist',
+      folder: 'cmaps',
+      purpose: 'Maps.',
+      components: [
+        { name: 'maps', version: null, license: 'BSD-3-Clause', code: false, files: ['*.bcmap'] },
+      ],
+    };
+    expect(bundleDrift(data, { modules: [], files: ['a.bcmap', 'b.bcmap'] })).toEqual([]);
+    expect(
+      bundleDrift(data, { modules: [], files: ['a.bcmap', 'extra/c.bcmap', 'notes.txt'] }),
+    ).toEqual([
+      'pdfjs-dist/cmaps ships extra/c.bcmap, which is not reviewed',
+      'pdfjs-dist/cmaps ships notes.txt, which is not reviewed',
+    ]);
+    expect(bundleDrift(data, { modules: [], files: [] })).toEqual([
+      'pdfjs-dist/cmaps no longer ships *.bcmap',
+    ]);
+  });
+
   it('flag declared licenses outside the policy unless reviewed', () => {
     const compiled = [
       { name: 'zod', version: '4.1.0', license: 'MIT', location: 'next/dist/compiled/zod' },

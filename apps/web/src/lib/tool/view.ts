@@ -4,6 +4,7 @@
  * make new files; the image size checker reports on the files themselves (ADR-0065).
  */
 import { bytesToKb } from '@formtools/shared/units';
+import type { CombineState } from './combine-store';
 import type { QueueItem } from './queue';
 import type { WorkspaceText } from './text';
 import { verdictLine, type VerdictPart } from './verdict';
@@ -11,6 +12,14 @@ import { verdictLine, type VerdictPart } from './verdict';
 export interface OutputFile {
   readonly blob: Blob;
   readonly name: string;
+  /**
+   * What the file holds when a result has several, such as "Page 3" (ADR-0068): the result card
+   * then lists the files, each with its label, its facts and its own download.
+   */
+  readonly label?: string;
+  readonly facts?: readonly string[];
+  /** The file is a picture, shown small beside its label. */
+  readonly picture?: boolean;
 }
 
 /** A link to the tool that fixes what a check found, with the words of its button. */
@@ -37,10 +46,15 @@ export interface ItemView {
 
 export type ViewOf<O> = (output: O, text: WorkspaceText) => ItemView;
 
+/** A size in KB as computers show it. */
+export function kbFact(text: WorkspaceText, bytes: number): string {
+  return text.format(text.messages.result.kb, { kb: text.number(bytesToKb(bytes)) });
+}
+
 /** The size facts every result shows: KB as computers show it and the exact bytes. */
 export function sizeFacts(text: WorkspaceText, bytes: number): string[] {
   return [
-    text.format(text.messages.result.kb, { kb: text.number(bytesToKb(bytes)) }),
+    kbFact(text, bytes),
     text.format(text.messages.result.bytes, { bytes: text.number(bytes) }),
   ];
 }
@@ -81,4 +95,29 @@ export function statusText<O>(
   ]
     .filter((part) => part !== '')
     .join(' ');
+}
+
+/** The status line of a tool that makes one file from several (ADR-0068). */
+export function combineStatusText<O>(
+  text: WorkspaceText,
+  state: CombineState<O>,
+  view: ViewOf<O>,
+  ready: boolean,
+  minFiles: number,
+): string {
+  const { status, output, error, files } = state;
+  if (status === 'processing') return text.messages.queue.processing;
+  if (files.length === 0) return '';
+  if (!ready) return text.messages.problems.summary;
+  if (files.length < minFiles) return '';
+  if (status === 'failed' && error !== null) return text.error(error);
+  if (status !== 'done' || output === null) return '';
+  const shown = view(output, text);
+  const [file] = shown.files;
+  return text
+    .format(text.messages.result.ready, {
+      name: file?.name ?? '',
+      verdict: verdictLine(text, shown.verdict),
+    })
+    .trim();
 }

@@ -13,14 +13,18 @@ export function absoluteFonts(fonts: EngineFonts, base: string): EngineFonts {
   return fonts.map((font) => ({ ...font, url: new URL(font.url, base).href }));
 }
 
-export function absoluteEngineAssets(paths: EngineAssetPaths, base: string): EngineAssetPaths {
+export type PdfjsPaths = EngineAssetPaths['pdfjs'];
+
+/** The folders of pdf.js data (CMaps, decoders, colour profiles), with absolute URLs. */
+export function absolutePdfjs(pdfjs: PdfjsPaths, base: string): PdfjsPaths {
   const absolute = (path: string) => new URL(path, base).href;
   return {
-    pdfjs: {
-      cMapUrl: absolute(paths.pdfjs.cMapUrl),
-      wasmUrl: absolute(paths.pdfjs.wasmUrl),
-      iccUrl: absolute(paths.pdfjs.iccUrl),
-    },
-    fonts: absoluteFonts(paths.fonts, base),
+    cMapUrl: absolute(pdfjs.cMapUrl),
+    wasmUrl: absolute(pdfjs.wasmUrl),
+    iccUrl: absolute(pdfjs.iccUrl),
   };
+}
+
+export function absoluteEngineAssets(paths: EngineAssetPaths, base: string): EngineAssetPaths {
+  return { pdfjs: absolutePdfjs(paths.pdfjs, base), fonts: absoluteFonts(paths.fonts, base) };
 }

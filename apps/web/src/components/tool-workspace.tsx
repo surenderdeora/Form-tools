@@ -16,21 +16,30 @@ import {
   type ToolEngine,
 } from '@formtools/shared/tools';
 import { ENGINE_ASSET_PATHS } from '@/lib/engine-assets';
+import { compressPdfDefaults } from '@/lib/tool/compress-pdf';
 import { convertDefaults } from '@/lib/tool/convert';
 import { cropDefaults } from '@/lib/tool/crop';
 import { dpiDefaults } from '@/lib/tool/dpi';
 import { imageTargetDefaults } from '@/lib/tool/image-target';
+import { jpgToPdfDefaults } from '@/lib/tool/jpg-to-pdf';
 import { nameDateDefaults } from '@/lib/tool/name-date';
 import { workspaceText } from '@/lib/tool/page-text';
+import { pdfToJpgDefaults } from '@/lib/tool/pdf-to-jpg';
 import { signatureDefaults } from '@/lib/tool/signature';
 import { fixToolTable } from '@/lib/tool/size-check';
+import { splitPdfDefaults } from '@/lib/tool/split-pdf';
+import { CompressPdfWorkspace } from './tool/compress-pdf-workspace';
 import { ConvertWorkspace } from './tool/convert-workspace';
 import { CropWorkspace } from './tool/crop-workspace';
 import { DpiWorkspace } from './tool/dpi-workspace';
+import type { PdfLimits } from './tool/hooks';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
+import { JpgToPdfWorkspace, MergePdfWorkspace } from './tool/jpg-to-pdf-workspace';
 import { NameDateWorkspace } from './tool/name-date-workspace';
+import { PdfToJpgWorkspace } from './tool/pdf-to-jpg-workspace';
 import { SignatureWorkspace } from './tool/signature-workspace';
 import { SizeCheckWorkspace } from './tool/size-check-workspace';
+import { SplitPdfWorkspace } from './tool/split-pdf-workspace';
 import { WorkspaceTextProvider } from './tool/workspace-text';
 
 interface WorkspaceInput<E extends ToolEngine> {
@@ -68,6 +77,14 @@ async function SizeCheckSlot({
       maxBytes={maxBytes}
     />
   );
+}
+
+/** The largest PDF on computers and on phones (AGENTS.md §7); the page picks one (ADR-0068). */
+function pdfLimits(settings: PublicSettings): PdfLimits {
+  return {
+    desktop: settings.limits.pdfMaxBytesDesktop,
+    mobile: settings.limits.pdfMaxBytesMobile,
+  };
 }
 
 type WorkspaceTable = { readonly [E in ToolEngine]?: (input: WorkspaceInput<E>) => ReactNode };
@@ -124,6 +141,40 @@ const WORKSPACES: WorkspaceTable = {
   ),
   'image-inspect': ({ locale, tool, settings }) => (
     <SizeCheckSlot locale={locale} tool={tool} maxBytes={settings.limits.imageMaxBytes} />
+  ),
+  'pdf-compress': ({ tool, defaults, preset, settings }) => (
+    <CompressPdfWorkspace
+      tool={tool.slug}
+      defaults={compressPdfDefaults(defaults, preset)}
+      pdfjs={ENGINE_ASSET_PATHS.pdfjs}
+      limits={pdfLimits(settings)}
+    />
+  ),
+  'jpg-to-pdf': ({ tool, defaults, settings }) => (
+    <JpgToPdfWorkspace
+      tool={tool.slug}
+      defaults={jpgToPdfDefaults(defaults)}
+      limits={pdfLimits(settings)}
+      imageMaxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  'pdf-to-jpg': ({ tool, defaults, settings }) => (
+    <PdfToJpgWorkspace
+      tool={tool.slug}
+      defaults={pdfToJpgDefaults(defaults)}
+      pdfjs={ENGINE_ASSET_PATHS.pdfjs}
+      limits={pdfLimits(settings)}
+    />
+  ),
+  'pdf-merge': ({ tool, settings }) => (
+    <MergePdfWorkspace tool={tool.slug} limits={pdfLimits(settings)} />
+  ),
+  'pdf-split': ({ tool, defaults, settings }) => (
+    <SplitPdfWorkspace
+      tool={tool.slug}
+      defaults={splitPdfDefaults(defaults)}
+      limits={pdfLimits(settings)}
+    />
   ),
 };
 

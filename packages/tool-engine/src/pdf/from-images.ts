@@ -18,7 +18,7 @@ import {
   pushGraphicsState,
 } from 'pdf-lib';
 import { IMAGE_KINDS } from '../core/detect';
-import { checkImageInput, forFile, tooLarge } from '../core/input';
+import { checkImageInput, filesTooLarge, forFile } from '../core/input';
 import { targetUnreachable } from '../core/target';
 import { paperBehind, releaseCanvas } from '../image/canvas';
 import { decodeImage, drawUpright } from '../image/decode';
@@ -203,7 +203,7 @@ export async function imagesToPdf(
   }
   const total = files.reduce((sum, file) => sum + file.length, 0);
   const maxBytes = pdfMaxBytes(options);
-  if (total > maxBytes) return err(tooLarge(total, maxBytes));
+  if (total > maxBytes) return err(filesTooLarge(total, maxBytes));
   const imageMaxBytes = options.imageMaxBytes ?? FILE_LIMIT_DEFAULTS.imageMaxBytes;
   const { range } = job;
   const steps = range === null ? 1 : 2 + MAX_BUILDS;

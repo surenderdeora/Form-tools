@@ -273,13 +273,17 @@ export interface BundledComponent {
   readonly license: string;
   /** Whether the bundle's scripts contain it as code (esbuild marks each module with its path). */
   readonly code: boolean;
-  /** Its files shipped beside the scripts (WebAssembly, fonts). */
+  /**
+   * Its files shipped beside the scripts (WebAssembly, fonts, data), by name or as `*.<ending>`
+   * for every file of the folder with that ending.
+   */
   readonly files: readonly string[];
 }
 
 /**
- * A single-file bundle inside a compiled folder: its manifest covers only the outer package, so
- * the components inside are listed here and the check compares them with the installed bundle.
+ * A folder of an installed package whose manifest covers only the outer package: a single-file
+ * bundle inside a compiled folder, or data files the site serves. The components inside are
+ * listed here and the check compares them with the installed folder.
  */
 export interface Bundle {
   readonly package: string;
@@ -335,6 +339,97 @@ export const BUNDLES: readonly Bundle[] = [
       { name: 'yoga-layout', version: null, license: 'MIT', code: false, files: ['yoga.wasm'] },
     ],
   },
+  // Reviewed for pdfjs-dist 6.5.438 (ADR-0059): the folders apps/web/scripts/engine-assets.ts
+  // copies to /engine/. Each decoder is compiled together with pdf.js's wrapper around it, into
+  // the WebAssembly file and into a JavaScript fallback for browsers without WebAssembly.
+  {
+    package: 'pdfjs-dist',
+    folder: 'wasm',
+    purpose:
+      'Image decoders pdf.js loads while drawing PDF pages: JPEG 2000 (OpenJPEG), JBIG2 (PDFium) and ICC colour profiles (qcms), served under /engine/ (ADR-0059). QuickJS runs only PDF scripts, which stay off, so the site does not serve it.',
+    components: [
+      {
+        name: 'OpenJPEG',
+        version: null,
+        license: 'BSD-2-Clause',
+        code: false,
+        files: ['openjpeg.wasm'],
+      },
+      {
+        name: 'pdf.js OpenJPEG wrapper',
+        version: null,
+        license: 'BSD-2-Clause',
+        code: false,
+        files: ['openjpeg.wasm'],
+      },
+      {
+        name: 'PDFium JBIG2 decoder',
+        version: null,
+        license: 'BSD-3-Clause',
+        code: false,
+        files: ['jbig2.wasm'],
+      },
+      {
+        name: 'pdf.js JBIG2 wrapper',
+        version: null,
+        license: 'Apache-2.0',
+        code: false,
+        files: ['jbig2.wasm'],
+      },
+      { name: 'qcms', version: null, license: 'MIT', code: false, files: ['qcms_bg.wasm'] },
+      {
+        name: 'pdf.js qcms wrapper',
+        version: null,
+        license: 'MIT',
+        code: false,
+        files: ['qcms_bg.wasm'],
+      },
+      {
+        name: 'QuickJS (not served)',
+        version: null,
+        license: 'MIT',
+        code: false,
+        files: ['quickjs-eval.wasm'],
+      },
+      {
+        name: 'pdf.js QuickJS wrapper (not served)',
+        version: null,
+        license: 'MIT',
+        code: false,
+        files: ['quickjs-eval.wasm'],
+      },
+    ],
+  },
+  {
+    package: 'pdfjs-dist',
+    folder: 'cmaps',
+    purpose:
+      'Character maps pdf.js uses to draw text in Chinese, Japanese and Korean fonts that a PDF does not embed, served under /engine/ (ADR-0059).',
+    components: [
+      {
+        name: 'Adobe CMap resources',
+        version: null,
+        license: 'BSD-3-Clause',
+        code: false,
+        files: ['*.bcmap'],
+      },
+    ],
+  },
+  {
+    package: 'pdfjs-dist',
+    folder: 'iccs',
+    purpose:
+      'The colour profile pdf.js uses for CMYK colours and images, served under /engine/ (ADR-0059).',
+    components: [
+      {
+        name: 'CGATS001Compat-v2-micro',
+        version: null,
+        license: 'CC0-1.0',
+        code: false,
+        files: ['CGATS001Compat-v2-micro.icc'],
+      },
+    ],
+  },
 ];
 
 /**
@@ -362,6 +457,13 @@ export interface BundleContents {
   readonly files: readonly string[];
 }
 
+/** Whether a listed file (a name, or `*.<ending>` for any file of the folder) names `file`. */
+function listsFile(listed: string, file: string): boolean {
+  return listed.startsWith('*.')
+    ? !file.includes('/') && file.endsWith(listed.slice(1))
+    : listed === file;
+}
+
 /** Differences between a reviewed bundle and the installed one; empty when they match. */
 export function bundleDrift(bundle: Bundle, contents: BundleContents): string[] {
   const listedModules = new Set(
@@ -381,10 +483,10 @@ export function bundleDrift(bundle: Bundle, contents: BundleContents): string[] 
       .filter((module) => !foundModules.has(module))
       .map((module) => `${where} no longer bundles ${module}`),
     ...[...foundFiles]
-      .filter((file) => !listedFiles.has(file))
+      .filter((file) => ![...listedFiles].some((listed) => listsFile(listed, file)))
       .map((file) => `${where} ships ${file}, which is not reviewed`),
     ...[...listedFiles]
-      .filter((file) => !foundFiles.has(file))
+      .filter((listed) => ![...foundFiles].some((file) => listsFile(listed, file)))
       .map((file) => `${where} no longer ships ${file}`),
   ].sort();
 }
@@ -466,7 +568,7 @@ function compiledSection(compiled: CompiledInventory): string[] {
     lines.push(
       `## Bundled in ${bundle.package}/${bundle.folder} (${String(bundle.components.length)})`,
       '',
-      `${bundle.purpose} A single bundle whose manifest covers only the outer package; the check compares this list with the modules and files of the installed bundle and fails when they differ.`,
+      `${bundle.purpose} The manifest of ${bundle.package} covers only the package itself; the check compares this list with the modules and files installed in this folder and fails when they differ.`,
       '',
       '| Component | Version | License | Files |',
       '| --- | --- | --- | --- |',

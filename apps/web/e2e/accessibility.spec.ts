@@ -1,17 +1,15 @@
-import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { STORAGE_KEYS } from '../src/lib/storage-keys';
 import { waitForAnimations } from './support/animations';
 import { expect, test } from './support/fixtures';
 import { waitForHydration } from './support/hydration';
+import { fixture, RESULT_TIMEOUT } from './support/tool-files';
 
 /** WCAG 2.2 AA (AGENTS.md §6): every rule axe has for levels A and AA up to 2.2. */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-const PHOTO_FIXTURE = fileURLToPath(
-  new URL('../../../packages/tool-engine/fixtures/photo.jpg', import.meta.url),
-);
+const PHOTO_FIXTURE = fixture('photo.jpg');
 
 /** One page per template (P3, P5); P8 adds the admin templates. */
 const PAGES = [
@@ -110,7 +108,7 @@ for (const theme of THEMES) {
       await waitForHydration(page);
       await page.getByLabel('Choose photos').setInputFiles(PHOTO_FIXTURE);
       await expect(page.getByRole('link', { name: /^Download resize-image-to-kb-/u })).toBeVisible({
-        timeout: 45_000,
+        timeout: RESULT_TIMEOUT,
       });
       await page.getByLabel('Width').fill('12.5');
       await expect(page.getByLabel('Width')).toHaveAttribute('aria-invalid', 'true');
@@ -125,7 +123,7 @@ for (const theme of THEMES) {
       await waitForHydration(page);
       await page.getByLabel('Choose photos').setInputFiles(PHOTO_FIXTURE);
       await expect(page.getByRole('link', { name: /^Fix it with/u })).toBeVisible({
-        timeout: 45_000,
+        timeout: RESULT_TIMEOUT,
       });
       await waitForAnimations(page);
       expect(await violationsOf(page)).toEqual([]);
@@ -151,8 +149,40 @@ for (const theme of THEMES) {
       await page.getByText('Type exact pixels', { exact: true }).click();
       await expect(page.getByLabel('Width (px)')).toHaveValue('675');
       await expect(page.getByRole('link', { name: /^Download crop-image-675x900-/u })).toBeVisible({
-        timeout: 45_000,
+        timeout: RESULT_TIMEOUT,
       });
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
+    test('merge PDF with its files in order and the merged file has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/merge-pdf');
+      await waitForHydration(page);
+      await page
+        .getByLabel('Choose PDFs')
+        .setInputFiles([fixture('multipage.pdf'), fixture('single.pdf')]);
+      await expect(page.getByRole('link', { name: /^Download merge-pdf-/u })).toBeVisible({
+        timeout: RESULT_TIMEOUT,
+      });
+      await waitForAnimations(page);
+      expect(await violationsOf(page)).toEqual([]);
+    });
+
+    test('PDF to JPG with out-of-date pages and a setting error has no WCAG 2.2 AA violations', async ({
+      page,
+    }) => {
+      await page.goto('/pdf-to-jpg?dpi=72');
+      await waitForHydration(page);
+      await page.getByLabel('Choose a PDF').setInputFiles(fixture('multipage.pdf'));
+      await expect(page.getByRole('button', { name: 'Download all (ZIP)' })).toBeEnabled({
+        timeout: RESULT_TIMEOUT,
+      });
+      // The pages stay listed, greyed and without their downloads, until the DPI is fixed.
+      await page.getByLabel('Resolution (DPI)').fill('1000');
+      await expect(page.getByLabel('Resolution (DPI)')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByRole('button', { name: 'Download all (ZIP)' })).toBeDisabled();
       await waitForAnimations(page);
       expect(await violationsOf(page)).toEqual([]);
     });
