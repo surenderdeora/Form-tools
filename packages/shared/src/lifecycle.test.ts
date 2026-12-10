@@ -87,14 +87,39 @@ describe('process lifecycle', () => {
   });
 });
 
+/**
+ * A server whose handler holds every request open, and a promise that settles once the first
+ * request is in the handler. Shutting down only then keeps the tests independent of how fast a
+ * loaded machine accepts the connection (a fixed 50 ms wait timed out in parallel runs).
+ */
+function holdingServer() {
+  let finish: () => void = () => undefined;
+  let arrived: () => void = () => undefined;
+  const inFlight = new Promise<void>((resolve) => {
+    arrived = resolve;
+  });
+  const server = createServer((_req, res) => {
+    finish = () => res.end('done');
+    arrived();
+  });
+  return {
+    server,
+    inFlight,
+    finish: () => {
+      finish();
+    },
+  };
+}
+
+async function listen(server: ReturnType<typeof createServer>): Promise<number> {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return (server.address() as AddressInfo).port;
+}
+
 describe('closeHttpServer', () => {
   it('lets in-flight requests finish, then closes', async () => {
-    let finish: () => void = () => undefined;
-    const server = createServer((_req, res) => {
-      finish = () => res.end('done');
-    });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = server.address() as AddressInfo;
+    const { server, inFlight, finish } = holdingServer();
+    const port = await listen(server);
     const response = new Promise<string>((resolve) => {
       request({ port, host: '127.0.0.1' }, (res) => {
         let body = '';
@@ -104,7 +129,7 @@ describe('closeHttpServer', () => {
         });
       }).end();
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await inFlight;
     const closed = closeHttpServer(server, 5_000);
     finish();
     expect(await response).toBe('done');
@@ -113,9 +138,8 @@ describe('closeHttpServer', () => {
   });
 
   it('force-closes connections that outlive the grace period', async () => {
-    const server = createServer(() => undefined);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = server.address() as AddressInfo;
+    const { server, inFlight } = holdingServer();
+    const port = await listen(server);
     const aborted = new Promise<string>((resolve) => {
       const req = request({ port, host: '127.0.0.1' });
       req.on('error', (error: NodeJS.ErrnoException) => {
@@ -123,7 +147,7 @@ describe('closeHttpServer', () => {
       });
       req.end();
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await inFlight;
     await closeHttpServer(server, 50);
     expect(await aborted).toBe('ECONNRESET');
   });
