@@ -3,6 +3,7 @@
  * WebP) or UPNG.js (PNG with fewer colours), and every file it measures is already finished
  * (metadata removed, density written), so the size it settles on is the size people download.
  */
+import { TARGET_SEARCH } from '@formtools/shared/constants';
 import { AppError } from '@formtools/shared/errors';
 import { err, ok, type Result } from '@formtools/shared/result';
 import type { ByteRange } from '@formtools/shared/units';
@@ -47,6 +48,7 @@ export async function encodeLossyToTarget(
       size: target.size,
       shrink: target.shrink,
       grow: target.grow,
+      shrinkFloor: TARGET_SEARCH.shrinkFloorQuality,
       // WebP has no standard place for filler bytes.
       pad: target.format === 'jpeg' ? padJpegWithin : null,
     });
@@ -92,6 +94,8 @@ export async function encodePngToTarget(
       size: target.size,
       shrink: target.shrink,
       grow: target.grow,
+      // Fewer colours lose nothing on signatures and scans, so every count stays available.
+      shrinkFloor: null,
       pad: null,
     });
   } finally {

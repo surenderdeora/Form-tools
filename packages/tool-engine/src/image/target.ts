@@ -2,10 +2,12 @@
  * Target-size search (AGENTS.md §7). For one output size, a binary search over the encoder's
  * levels (JPEG qualities, PNG colour counts) finds the highest level whose file fits under the
  * maximum. When even the lowest level is too large and the dimensions may change, the size
- * shrinks by 0.9 and the search repeats. When the best file is under the minimum, the size grows
- * (when allowed and only while the top level is still too small), and as a last resort the file
- * is padded. The encoder is a parameter, so the search runs on canvas encoders in browsers and
- * on reference encoders in tests.
+ * shrinks by 0.9 and the search repeats. While the size can still shrink, the lowest level is a
+ * floor rather than the encoder's minimum (ADR-0070): fewer pixels at a decent JPEG quality look
+ * better than many pixels at a quality that shifts colours. When the best file is under the
+ * minimum, the size grows (when allowed and only while the top level is still too small), and as
+ * a last resort the file is padded. The encoder is a parameter, so the search runs on canvas
+ * encoders in browsers and on reference encoders in tests.
  */
 import { TARGET_SEARCH } from '@formtools/shared/constants';
 import type { AppError } from '@formtools/shared/errors';
@@ -31,6 +33,12 @@ export interface TargetSearch<L> {
   readonly shrink: boolean;
   /** The dimensions may grow to reach the minimum. */
   readonly grow: boolean;
+  /**
+   * The lowest level used at a size that may still shrink, or null to use every level (PNG:
+   * fewer colours lose nothing on signatures and scans). At the last size the search can reach,
+   * every level is tried.
+   */
+  readonly shrinkFloor: L | null;
   /**
    * Adds between `atLeast` and `atMost` bytes without changing the picture, or returns null;
    * null when the format has no such room (only JPEG has: comment segments).
@@ -70,14 +78,15 @@ interface LevelFit<L> {
 }
 
 /**
- * The highest level whose file is at most the maximum, at one size. The lowest level is tried
- * first: when the size is far too large that one encode settles it. File size grows with the
- * level almost everywhere; where an encoder breaks that, the search still returns a file that
- * fits, just not always the very highest level.
+ * The highest level from `from` up whose file is at most the maximum, at one size. The lowest
+ * of them is tried first: when the size is far too large that one encode settles it. File size
+ * grows with the level almost everywhere; where an encoder breaks that, the search still returns
+ * a file that fits, just not always the very highest level.
  */
 async function fitLevels<L>(
   search: TargetSearch<L>,
   size: Size,
+  from: number,
 ): Promise<Result<LevelFit<L>, AppError>> {
   const { levels, range } = search;
   const top = levels.length - 1;
@@ -96,12 +105,12 @@ async function fitLevels<L>(
     encodes,
   });
 
-  const low = await attempt(0);
+  const low = await attempt(from);
   if (!low.ok) return low;
   if (low.value.bytes.length > range.maxBytes) {
-    return ok({ status: 'too-large', best: low.value, atTop: top === 0, encodes });
+    return ok({ status: 'too-large', best: low.value, atTop: top === from, encodes });
   }
-  if (top === 0) return ok(verdict(low.value));
+  if (top === from) return ok(verdict(low.value));
   const high = await attempt(top);
   if (!high.ok) return high;
   if (high.value.bytes.length <= range.maxBytes) return ok(verdict(high.value));
@@ -125,22 +134,26 @@ export async function searchTarget<L>(
   let smallest: Attempt<L> | null = null;
   let underMinimum: Attempt<L> | null = null;
   let direction: 'none' | 'shrinking' | 'growing' = 'none';
+  // A floor that is not one of the levels is ignored; `QUALITY_LEVELS` holds the JPEG one.
+  const floor =
+    search.shrinkFloor === null ? 0 : Math.max(0, search.levels.indexOf(search.shrinkFloor));
   for (let steps = 0; ; steps += 1) {
-    const fit = await fitLevels(search, size);
+    const mayResize = steps < TARGET_SEARCH.maxScaleSteps;
+    const smaller = search.shrink && mayResize ? shrinkStep(size) : null;
+    // Levels under the floor only at the last size the search can reach.
+    const fit = await fitLevels(search, size, smaller === null ? 0 : floor);
     if (!fit.ok) return fit;
     encodes += fit.value.encodes;
     const { status, best } = fit.value;
     if (status === 'fits') return ok({ kind: 'found', ...best, padding: 0, encodes });
-    const mayResize = steps < TARGET_SEARCH.maxScaleSteps;
 
     if (status === 'too-large') {
       smallest = smallest === null || best.bytes.length < smallest.bytes.length ? best : smallest;
       // Growing jumped from under the minimum to over the maximum: pad the last file instead.
       if (underMinimum !== null) return ok(padded(underMinimum, search, encodes));
-      const next = search.shrink && mayResize ? shrinkStep(size) : null;
-      if (next === null) return ok({ kind: 'too-large', smallest, encodes });
+      if (smaller === null) return ok({ kind: 'too-large', smallest, encodes });
       direction = 'shrinking';
-      size = next;
+      size = smaller;
       continue;
     }
 

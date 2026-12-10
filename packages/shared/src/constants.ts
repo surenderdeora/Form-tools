@@ -37,6 +37,11 @@ export const CANVAS_LIMITS = {
 export const TARGET_SEARCH = {
   minQuality: 0.05,
   maxQuality: 0.95,
+  /**
+   * Lowest JPEG or WebP quality used while the picture may still get smaller (ADR-0070). Below
+   * it, colours shift and edges break into blocks, so fewer pixels look better than more.
+   */
+  shrinkFloorQuality: 0.6,
   maxQualityIterations: 10,
   scaleStep: 0.9,
   maxScaleSteps: 40,

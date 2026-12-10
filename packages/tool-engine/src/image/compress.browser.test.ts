@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TARGET_SEARCH } from '@formtools/shared/constants';
 import { detectFileKind } from '../core/detect';
 import {
   decodeOrThrow,
@@ -174,6 +175,33 @@ describe('encoding to a target size with the browser encoder', () => {
     });
     const back = await decodeOrThrow(result.value.bytes);
     expect(quadrantsOf(back.image)).toEqual(UPRIGHT);
+  });
+
+  it('gives a tight limit fewer pixels at the floor quality or above, unless the size is fixed', async () => {
+    const { image } = await decodeOrThrow(await fetchFixture(FIXTURES.photo));
+    const target = {
+      format: 'jpeg',
+      range: { minBytes: 0, maxBytes: 25_000 },
+      size: PHOTO_SIZE,
+      grow: false,
+      dpi: null,
+    } as const;
+    const free = await encodeLossyToTarget(image, wholeImage(PHOTO_SIZE), {
+      ...target,
+      shrink: true,
+    });
+    if (!free.ok || free.value.kind !== 'found') throw new Error('expected a file');
+    expect(free.value.level).toBeGreaterThanOrEqual(TARGET_SEARCH.shrinkFloorQuality);
+    expect(free.value.size.width).toBeLessThan(PHOTO_SIZE.width);
+    expect(free.value.bytes.length).toBeLessThanOrEqual(25_000);
+    // Fixed dimensions keep every pixel and go under the floor instead.
+    const fixed = await encodeLossyToTarget(image, wholeImage(PHOTO_SIZE), {
+      ...target,
+      shrink: false,
+    });
+    if (!fixed.ok || fixed.value.kind !== 'found') throw new Error('expected a file');
+    expect(fixed.value.size).toEqual(PHOTO_SIZE);
+    expect(fixed.value.level).toBeLessThan(TARGET_SEARCH.shrinkFloorQuality);
   });
 
   it('reports the smallest file when fixed dimensions cannot get small enough', async () => {

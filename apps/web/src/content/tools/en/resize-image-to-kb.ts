@@ -50,7 +50,7 @@ export const resizeImageToKb: ToolContent = ({ settings }) => ({
     {
       question: 'What if my photo cannot get small enough?',
       answer:
-        'The tool lowers the quality first, then the number of pixels. If you fixed the pixels, it can only lower the quality; when that is not enough, it tells you the smallest size it could make, so you can allow more KB or fewer pixels.',
+        'The tool lowers the quality only as far as the picture stays clear, then the number of pixels. If you fixed the pixels, it can only lower the quality; when even the lowest quality is not enough, it tells you the smallest size it could make, so you can allow more KB or fewer pixels.',
     },
     {
       question: 'Can I resize many photos at once?',

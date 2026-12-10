@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { FIXTURES } from '../test-support/fixtures';
 import { decodeWithSharp, readFixture } from '../test-support/node';
-import { area } from './geometry';
+import { area, shrinkStep } from './geometry';
 import { padJpegWithin, readJpegInfo } from './jpeg';
 import type { Size } from './orientation';
 import { QUALITY_LEVELS, searchTarget, type TargetSearch } from './target';
@@ -55,14 +55,36 @@ const searchArbitrary = fc.record({
   shrink: fc.boolean(),
   grow: fc.boolean(),
   pad: fc.boolean(),
+  floor: fc.boolean(),
 });
 
+const FLOOR = TARGET_SEARCH.shrinkFloorQuality;
+
+/** The floor a generated search uses, and the lowest quality it may use at a size that can shrink. */
+function floorOf(input: { readonly floor: boolean }) {
+  return input.floor
+    ? { shrinkFloor: FLOOR, lowestWhileShrinking: FLOOR }
+    : { shrinkFloor: null, lowestWhileShrinking: TARGET_SEARCH.minQuality };
+}
+
+/** Shrink steps from one size to another, or null when shrinking never reaches it. */
+function stepsBetween(from: Size, to: Size): number | null {
+  let size: Size | null = from;
+  for (let steps = 0; size !== null; steps += 1) {
+    if (size.width === to.width && size.height === to.height) return steps;
+    size = shrinkStep(size);
+  }
+  return null;
+}
+
 describe('quality levels', () => {
-  it('run from 0.05 to 0.95 in steps of 0.01', () => {
+  it('run from 0.05 to 0.95 in steps of 0.01, the shrinking floor among them', () => {
     expect(QUALITY_LEVELS).toHaveLength(91);
     expect(QUALITY_LEVELS[0]).toBe(TARGET_SEARCH.minQuality);
     expect(QUALITY_LEVELS.at(-1)).toBe(TARGET_SEARCH.maxQuality);
     expect(QUALITY_LEVELS[45]).toBe(0.5);
+    // A floor outside the levels would be ignored by the search.
+    expect(QUALITY_LEVELS).toContain(FLOOR);
   });
 });
 
@@ -80,6 +102,7 @@ describe('the target search on a model encoder', () => {
           size,
           shrink: input.shrink,
           grow: input.grow,
+          shrinkFloor: floorOf(input).shrinkFloor,
           pad: input.pad ? modelPad : null,
         };
         const result = await searchTarget(search);
@@ -114,7 +137,35 @@ describe('the target search on a model encoder', () => {
     );
   });
 
-  it('picks the highest quality that fits when the size can stay', async () => {
+  it('picks the highest quality that fits, shrinking only when the lowest allowed one does not', async () => {
+    await fc.assert(
+      fc.asyncProperty(searchArbitrary, async (input) => {
+        const size = { width: input.width, height: input.height };
+        const { shrinkFloor, lowestWhileShrinking } = floorOf(input);
+        const result = await searchTarget({
+          levels: QUALITY_LEVELS,
+          encode: modelEncoder(input.bytesPerPixel, { count: 0 }),
+          range: { minBytes: 0, maxBytes: input.maxBytes },
+          size,
+          shrink: input.shrink,
+          grow: false,
+          shrinkFloor,
+          pad: null,
+        });
+        if (!result.ok || result.value.kind !== 'found') return true;
+        const { level, size: chosen } = result.value;
+        const shrank = chosen.width !== size.width || chosen.height !== size.height;
+        // It shrank only because the lowest quality allowed at the larger size did not fit.
+        if (shrank && modelBytes(size, lowestWhileShrinking, input.bytesPerPixel) <= input.maxBytes)
+          return false;
+        const next = QUALITY_LEVELS[QUALITY_LEVELS.indexOf(level) + 1];
+        return next === undefined || modelBytes(chosen, next, input.bytesPerPixel) > input.maxBytes;
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('goes under the floor only at a size it cannot shrink any further', async () => {
     await fc.assert(
       fc.asyncProperty(searchArbitrary, async (input) => {
         const size = { width: input.width, height: input.height };
@@ -123,24 +174,23 @@ describe('the target search on a model encoder', () => {
           encode: modelEncoder(input.bytesPerPixel, { count: 0 }),
           range: { minBytes: 0, maxBytes: input.maxBytes },
           size,
-          shrink: input.shrink,
+          shrink: true,
           grow: false,
+          shrinkFloor: FLOOR,
           pad: null,
         });
-        if (!result.ok || result.value.kind !== 'found') return true;
-        const { level, size: chosen } = result.value;
-        if (chosen.width !== size.width || chosen.height !== size.height) {
-          // It shrank, so the lowest quality did not fit at the larger size.
-          return modelBytes(size, TARGET_SEARCH.minQuality, input.bytesPerPixel) > input.maxBytes;
-        }
-        const next = QUALITY_LEVELS[QUALITY_LEVELS.indexOf(level) + 1];
-        return next === undefined || modelBytes(size, next, input.bytesPerPixel) > input.maxBytes;
+        if (!result.ok || result.value.kind !== 'found' || result.value.level >= FLOOR) return true;
+        const chosen = result.value.size;
+        const steps = stepsBetween(size, chosen);
+        return (
+          steps !== null && (shrinkStep(chosen) === null || steps >= TARGET_SEARCH.maxScaleSteps)
+        );
       }),
       { numRuns: 300 },
     );
   });
 
-  it('shrinks in steps of 0.9 until the lowest quality fits', async () => {
+  it('without a floor, shrinks in steps of 0.9 until the lowest quality fits', async () => {
     const calls = { count: 0 };
     const result = await searchTarget({
       levels: QUALITY_LEVELS,
@@ -149,6 +199,7 @@ describe('the target search on a model encoder', () => {
       size: { width: 1000, height: 1000 },
       shrink: true,
       grow: false,
+      shrinkFloor: null,
       pad: null,
     });
     // The lowest quality fits under an area of 9700 / 0.0225 = 431 111 px: 1000, 900, 810,
@@ -160,6 +211,29 @@ describe('the target search on a model encoder', () => {
     expect(calls.count).toBeLessThanOrEqual(4 + TARGET_SEARCH.maxQualityIterations);
   });
 
+  it('with the floor, shrinks until the floor quality fits, then raises the quality', async () => {
+    const calls = { count: 0 };
+    const result = await searchTarget({
+      levels: QUALITY_LEVELS,
+      encode: modelEncoder(1, calls),
+      range: { minBytes: 0, maxBytes: 10_000 },
+      size: { width: 1000, height: 1000 },
+      shrink: true,
+      grow: false,
+      shrinkFloor: FLOOR,
+      pad: null,
+    });
+    // Quality 0.6 fits under an area of 9700 / 0.38 = 25 526 px. Shrinking by 0.9 and rounding
+    // goes 1000, 900, … 185, 167 (10 898 bytes at 0.6), then 150 px (8850 bytes). At 150 px the
+    // highest quality that fits is 0.64: 0.02 + q² ≤ 9700 / 22 500.
+    expect(result).toMatchObject({
+      ok: true,
+      value: { kind: 'found', size: { width: 150, height: 150 }, level: 0.64 },
+    });
+    // 18 sizes too large, one encode each, then one quality search.
+    expect(calls.count).toBeLessThanOrEqual(18 + TARGET_SEARCH.maxQualityIterations);
+  });
+
   it('grows a small picture to reach the minimum, then pads when growing overshoots', async () => {
     const grown = await searchTarget({
       levels: QUALITY_LEVELS,
@@ -168,6 +242,7 @@ describe('the target search on a model encoder', () => {
       size: { width: 100, height: 100 },
       shrink: true,
       grow: true,
+      shrinkFloor: FLOOR,
       pad: null,
     });
     if (!grown.ok || grown.value.kind !== 'found') throw new Error('expected a file');
@@ -183,6 +258,7 @@ describe('the target search on a model encoder', () => {
       size: { width: 100, height: 100 },
       shrink: true,
       grow: true,
+      shrinkFloor: null,
       pad: modelPad,
     });
     expect(narrow).toMatchObject({ ok: true, value: { kind: 'found' } });
@@ -200,6 +276,7 @@ describe('the target search on a model encoder', () => {
       size: { width: 1000, height: 1000 },
       shrink: true,
       grow: true,
+      shrinkFloor: null,
       pad: modelPad,
     });
     expect(between).toMatchObject({ ok: true, value: { kind: 'found', size: { width: 900 } } });
@@ -213,6 +290,7 @@ describe('the target search on a model encoder', () => {
       size: { width: 100, height: 100 },
       shrink: false,
       grow: false,
+      shrinkFloor: FLOOR,
       pad: null,
     });
     expect(unpadded).toMatchObject({ ok: true, value: { kind: 'found', padding: 0, level: 0.95 } });
@@ -229,6 +307,7 @@ describe('the target search on a model encoder', () => {
       size: { width: 10, height: 10 },
       shrink: true,
       grow: true,
+      shrinkFloor: FLOOR,
       pad: null,
     });
     expect(failing).toMatchObject({ ok: false, error: { code: 'CANVAS_LIMIT' } });
@@ -247,6 +326,7 @@ describe('the target search on a model encoder', () => {
         size: { width: 10, height: 10 },
         shrink: false,
         grow: false,
+        shrinkFloor: FLOOR,
         pad: null,
       });
       expect(outcome).toMatchObject({ ok: false, error: { code: 'CANVAS_LIMIT' } });
@@ -274,15 +354,39 @@ describe('the target search on a real JPEG encoder (libvips)', () => {
       size: { width: 1200, height: 900 },
       shrink: true,
       grow: false,
+      shrinkFloor: FLOOR,
       pad: padJpegWithin,
     });
     if (!result.ok || result.value.kind !== 'found') throw new Error('expected a file');
     expect(result.value.bytes.length).toBeLessThanOrEqual(50_000);
+    expect(result.value.level).toBeGreaterThanOrEqual(FLOOR);
     const next = QUALITY_LEVELS[QUALITY_LEVELS.indexOf(result.value.level) + 1];
-    if (next !== undefined && result.value.size.width === 1200) {
+    if (next !== undefined) {
       const unwanted = await libvips(result.value.size, next);
       expect(unwanted.ok && unwanted.value.length).toBeGreaterThan(50_000);
     }
+  });
+
+  it('gives a tight limit fewer pixels at a decent quality, not every pixel at a poor one', async () => {
+    const search = {
+      levels: QUALITY_LEVELS,
+      encode: libvips,
+      range: { minBytes: 0, maxBytes: 20_000 },
+      size: { width: 1200, height: 900 },
+      shrink: true,
+      grow: false,
+      pad: padJpegWithin,
+    } as const;
+    const floored = await searchTarget({ ...search, shrinkFloor: FLOOR });
+    const unfloored = await searchTarget({ ...search, shrinkFloor: null });
+    if (!floored.ok || floored.value.kind !== 'found') throw new Error('expected a file');
+    if (!unfloored.ok || unfloored.value.kind !== 'found') throw new Error('expected a file');
+    // Without the floor the photo keeps 1200 × 900 at a quality far under 0.6 (0.3 with libvips).
+    expect(unfloored.value.size.width).toBe(1200);
+    expect(unfloored.value.level).toBeLessThan(FLOOR);
+    expect(floored.value.level).toBeGreaterThanOrEqual(FLOOR);
+    expect(floored.value.size.width).toBeLessThan(1200);
+    expect(floored.value.bytes.length).toBeLessThanOrEqual(20_000);
   });
 
   it('meets an exam photo window at fixed dimensions, padding when needed', async () => {
@@ -293,6 +397,7 @@ describe('the target search on a real JPEG encoder (libvips)', () => {
       size: { width: 200, height: 230 },
       shrink: false,
       grow: false,
+      shrinkFloor: FLOOR,
       pad: padJpegWithin,
     });
     if (!result.ok || result.value.kind !== 'found') throw new Error('expected a file');
@@ -317,6 +422,7 @@ describe('the target search on a real JPEG encoder (libvips)', () => {
       size: { width: 1200, height: 900 },
       shrink: false,
       grow: false,
+      shrinkFloor: FLOOR,
       pad: padJpegWithin,
     });
     expect(result).toMatchObject({ ok: true, value: { kind: 'too-large', encodes: 1 } });

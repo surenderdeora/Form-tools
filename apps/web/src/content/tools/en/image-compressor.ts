@@ -16,7 +16,7 @@ export const imageCompressor: ToolContent = ({ settings }) => ({
   whyFail: [
     {
       problem: 'Some photos come out with fewer pixels than before.',
-      fix: 'The tool lowers the quality first and makes the picture smaller only when that is not enough to reach the limit. Allow more KB to keep more pixels.',
+      fix: 'The tool lowers the quality only as far as the picture stays clear, and then makes it smaller to reach the limit. Allow more KB to keep more pixels.',
     },
     {
       problem: 'A PNG file does not get small enough.',

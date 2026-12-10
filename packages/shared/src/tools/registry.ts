@@ -6,8 +6,6 @@
 import { AppError } from '../errors';
 import type { ToolDefinition, ToolSlug } from './types';
 
-const REVIEWED = '2026-12-06';
-
 const TOOLS: readonly ToolDefinition[] = [
   {
     slug: 'resize-image-to-kb',
@@ -31,7 +29,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['photo-resizer', 'image-compressor', 'increase-image-size-kb', 'image-size-checker'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 1,
     searchTerms: [
       'resize image to kb',
@@ -66,7 +64,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['signature-resizer', 'resize-image-to-kb', 'crop-image', 'add-name-date-on-photo'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 2,
     searchTerms: [
       'photo resizer for exam',
@@ -99,7 +97,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['photo-resizer', 'crop-image', 'resize-image-to-kb', 'image-size-checker'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 3,
     searchTerms: [
       'signature resize',
@@ -133,7 +131,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['resize-image-to-kb', 'image-converter', 'compress-pdf', 'image-size-checker'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 4,
     searchTerms: [
       'compress image',
@@ -167,7 +165,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['resize-image-to-kb', 'photo-resizer', 'image-size-checker', 'change-image-dpi'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 9,
     searchTerms: [
       'increase image size in kb',
@@ -189,7 +187,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['image-compressor', 'jpg-to-pdf', 'resize-image-to-kb', 'image-size-checker'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 7,
     searchTerms: [
       'png to jpg',
@@ -212,7 +210,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['photo-resizer', 'signature-resizer', 'resize-image-to-kb', 'passport-photo-maker'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 8,
     searchTerms: [
       'crop image',
@@ -235,7 +233,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['image-size-checker', 'photo-resizer', 'resize-image-to-kb', 'image-converter'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 10,
     searchTerms: ['change dpi', 'photo 300 dpi', 'image dpi change', 'dpi badle', '200 dpi photo'],
     visibility: 'always',
@@ -251,7 +249,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['photo-resizer', 'crop-image', 'resize-image-to-kb', 'signature-resizer'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 6,
     searchTerms: [
       'name and date on photo',
@@ -273,7 +271,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['crop-image', 'photo-resizer', 'image-size-checker', 'resize-image-to-kb'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-06',
     popularity: 5,
     searchTerms: [
       'passport photo maker',
@@ -295,7 +293,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['resize-image-to-kb', 'change-image-dpi', 'photo-resizer', 'increase-image-size-kb'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-09',
     popularity: 11,
     searchTerms: [
       'check image size',
@@ -317,7 +315,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: true,
     related: ['jpg-to-pdf', 'merge-pdf', 'split-pdf', 'image-compressor'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 1,
     searchTerms: [
       'compress pdf',
@@ -340,7 +338,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['compress-pdf', 'merge-pdf', 'pdf-to-jpg', 'image-converter'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 2,
     searchTerms: [
       'jpg to pdf',
@@ -362,7 +360,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['jpg-to-pdf', 'split-pdf', 'compress-pdf', 'resize-image-to-kb'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 4,
     searchTerms: ['pdf to jpg', 'pdf to image', 'pdf se photo', 'pdf page to jpg'],
     visibility: 'always',
@@ -378,7 +376,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['split-pdf', 'compress-pdf', 'jpg-to-pdf', 'pdf-to-jpg'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 3,
     searchTerms: ['merge pdf', 'combine pdf', 'pdf jodna', 'join pdf files', 'do pdf ek kare'],
     visibility: 'always',
@@ -394,7 +392,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['merge-pdf', 'compress-pdf', 'pdf-to-jpg', 'jpg-to-pdf'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 5,
     searchTerms: [
       'split pdf',
@@ -416,7 +414,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['cgpa-to-percentage', 'photo-resizer', 'signature-resizer'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 1,
     searchTerms: [
       'age calculator',
@@ -439,7 +437,7 @@ const TOOLS: readonly ToolDefinition[] = [
     examPresets: false,
     related: ['age-calculator', 'compress-pdf', 'jpg-to-pdf'],
     adEligible: true,
-    lastReviewed: REVIEWED,
+    lastReviewed: '2026-12-10',
     popularity: 2,
     searchTerms: ['cgpa to percentage', 'cgpa ko percentage', 'sgpa to percentage', 'convert cgpa'],
     visibility: 'always',

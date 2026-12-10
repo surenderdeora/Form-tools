@@ -150,9 +150,12 @@ describe('the image pipeline', () => {
   });
 
   it('writes WebP where the browser can and JPEG with a notice where it cannot', async () => {
+    // Fixed dimensions, so the result is about the format: free dimensions would also shrink the
+    // photo rather than go under the quality floor (ADR-0070).
     const result = await run(FIXTURES.photo, {
       format: 'webp',
       range: { minBytes: 0, maxBytes: 40_000 },
+      lockDimensions: true,
     });
     if (await canEncodeWebp()) {
       expect(result).toMatchObject({ format: 'webp', mime: 'image/webp', notices: [] });
