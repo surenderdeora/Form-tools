@@ -252,6 +252,53 @@
     "choiceLabel": "{name} · {kind}",
     "numberedKind": "{kind} {number}"
   },
+  "presetPage": {
+    "title": "{name} {files} size",
+    "files": {
+      "photo": "photo",
+      "signature": "signature",
+      "thumb-impression": "thumb impression",
+      "handwritten-declaration": "handwritten declaration",
+      "document": "document"
+    },
+    "listAnd": "{items} and {last}",
+    "listOr": "{items} or {last}",
+    "listSeparator": ", ",
+    "metaDescription": "{name}: {files} sizes from the official source, and free tools that make each file on your device.",
+    "metaChecked": "Checked against the official source on {date}.",
+    "answerItem": "{kind}: {details}.",
+    "kbBetween": "{min}–{max} KB",
+    "kbUpTo": "up to {max} KB",
+    "kbAtLeast": "at least {min} KB",
+    "pixels": "{width} × {height} pixels",
+    "pixelsWide": "{width} pixels wide",
+    "pixelsHigh": "{height} pixels high",
+    "millimetres": "{width} × {height} mm",
+    "millimetresWide": "{width} mm wide",
+    "millimetresHigh": "{height} mm high",
+    "body": "Requirements set by {body}.",
+    "verified": "Checked against <link>{title}</link> on {date}.",
+    "confirm": "Rules can change, so confirm them in the official notice before you upload.",
+    "specRequirement": "Requirement",
+    "specMillimetres": "Size in millimetres",
+    "specDpi": "Resolution",
+    "specDpiValue": "{dpi} DPI",
+    "specBackground": "Background",
+    "backgrounds": {
+      "white": "White",
+      "light": "Light colour",
+      "plain": "Plain, in one colour",
+      "any": "Any"
+    },
+    "specNotes": "Notes",
+    "toolLead": "The tool below, <tool>{name}</tool>, is set to these requirements.",
+    "noTool": "No tool here is set up for this file. Prepare it as the requirements above say.",
+    "rejections": "Why uploads get rejected",
+    "others": {
+      "exams": "Other exams",
+      "passport-visa-photo": "Other passports and visas"
+    }
+  },
   "toolPage": {
     "howTo": "How to use it",
     "specTitle": "What this page sets",

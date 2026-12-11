@@ -25,9 +25,12 @@ import {
   API_ROUTES,
   COMPANY_PAGES,
   isApiPath,
+  isSlug,
   LEGAL_PAGES,
   localizePath,
   POLICY_PAGES,
+  presetHub,
+  presetPageTarget,
   presetPath,
   RESERVED_SEGMENTS,
   ROUTES,
@@ -273,6 +276,46 @@ describe('locales', () => {
 });
 
 describe('routes', () => {
+  it('finds the preset page any path reaches inside the app, published or not', () => {
+    expect(presetPageTarget('/exams/ssc-cgl')).toEqual({
+      locale: 'en',
+      path: '/exams/ssc-cgl',
+      slug: 'ssc-cgl',
+    });
+    expect(presetPageTarget('/hi/passport-visa-photo/Not-A-Slug')).toEqual({
+      locale: 'hi',
+      path: '/passport-visa-photo/Not-A-Slug',
+      slug: 'Not-A-Slug',
+    });
+    // A first segment that names no locale still reaches the page route when it looks like a
+    // file, so the proxy must see it.
+    expect(presetPageTarget('/zz/exams/a.png')).toEqual({
+      locale: null,
+      path: '/exams/a.png',
+      slug: 'a.png',
+    });
+    for (const path of ['/exams', '/exams/', '/hi/exams/', '/exams/a/b', '/examsx/a', '/a/b/c']) {
+      expect(presetPageTarget(path), path).toBeNull();
+    }
+    expect(presetPageTarget('/resize-image-to-kb')).toBeNull();
+  });
+
+  it('accepts only lowercase, hyphenated slugs of 2 to 80 characters', () => {
+    expect(isSlug('ssc-cgl-2026')).toBe(true);
+    for (const value of [
+      'a',
+      'Ssc',
+      'ssc--cgl',
+      '-ssc',
+      'ssc-',
+      'a.png',
+      'ssc cgl',
+      'x'.repeat(81),
+    ]) {
+      expect(isSlug(value), value).toBe(false);
+    }
+  });
+
   it('builds locale-aware paths', () => {
     expect(localizePath('en', ROUTES.home())).toBe('/');
     expect(localizePath('hi', ROUTES.home())).toBe('/hi');
@@ -281,6 +324,7 @@ describe('routes', () => {
     expect(presetPath('exam', 'ssc-cgl')).toBe('/exams/ssc-cgl');
     expect(presetPath('passport', 'india')).toBe('/passport-visa-photo/india');
     expect(presetPath('visa', 'schengen')).toBe('/passport-visa-photo/schengen');
+    expect(presetHub('visa')).toBe('passport-visa-photo');
     expect(ROUTES.hub('pdf-tools')).toBe('/pdf-tools');
     expect(ROUTES.guide('kb-vs-pixels')).toBe('/guides/kb-vs-pixels');
     expect(ROUTES.guides()).toBe('/guides');

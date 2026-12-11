@@ -2,7 +2,7 @@
  * Locale-aware path builders (AGENTS.md §4). Pages, navigation, sitemap, canonical URLs and the
  * search index all use these; no other module writes a path string by hand.
  */
-import { DEFAULT_LOCALE, type Locale } from './i18n/index';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from './i18n/index';
 
 export type AppPath = `/${string}`;
 
@@ -34,6 +34,19 @@ export const POLICY_PAGES = [
   'cookies',
 ] as const satisfies readonly LegalPage[];
 
+/**
+ * Slugs of tools, presets and guides: words of lowercase letters and digits joined by single
+ * hyphens, 2 to 80 characters (the schemas validate them with the same rule).
+ */
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const SLUG_LENGTH = { min: 2, max: 80 } as const;
+
+export function isSlug(value: string): boolean {
+  return (
+    value.length >= SLUG_LENGTH.min && value.length <= SLUG_LENGTH.max && SLUG_PATTERN.test(value)
+  );
+}
+
 /** Query parameter of the search page (`/search?q=…`): its form, its results and OpenSearch. */
 export const SEARCH_QUERY_PARAM = 'q';
 
@@ -53,9 +66,47 @@ export const ROUTES = {
   notFound: (): AppPath => '/page-not-found',
 } as const;
 
-/** Page of a published preset: exams under /exams, passport and visa presets under their hub. */
+/** The hubs that hold the pages of published presets (ADR-0071). */
+export const PRESET_HUBS = ['exams', 'passport-visa-photo'] as const satisfies readonly Hub[];
+export type PresetHub = (typeof PRESET_HUBS)[number];
+
+/** The hub of a preset's page: exams under /exams, passport and visa presets under theirs. */
+export function presetHub(kind: 'exam' | 'passport' | 'visa'): PresetHub {
+  return kind === 'exam' ? 'exams' : 'passport-visa-photo';
+}
+
+/** Page of a published preset. */
 export function presetPath(kind: 'exam' | 'passport' | 'visa', slug: string): AppPath {
-  return kind === 'exam' ? ROUTES.exam(slug) : ROUTES.passportVisa(slug);
+  return `${ROUTES.hub(presetHub(kind))}/${slug}`;
+}
+
+export interface PresetPageTarget {
+  /** The locale the first segment names (the default one without it); null if it names none. */
+  readonly locale: Locale | null;
+  /** The locale-neutral path, as `presetPath` builds it. */
+  readonly path: AppPath;
+  readonly slug: string;
+}
+
+/**
+ * The preset page a request path reaches inside the app (`[locale]/exams/[slug]`), published or
+ * not: `/exams/{slug}`, `/hi/exams/{slug}`, and `/{segment}/exams/{segment}` with any first
+ * segment, which reaches it too when it looks like a file. Null for every other path. The proxy
+ * answers 404 for each one that is not a published preset's page (ADR-0071).
+ */
+export function presetPageTarget(pathname: string): PresetPageTarget | null {
+  const parts = pathname.split('/');
+  if (parts[0] !== '' || (parts.length !== 3 && parts.length !== 4)) return null;
+  const prefixed = parts.length === 4;
+  const hub = PRESET_HUBS.find((candidate) => candidate === parts[prefixed ? 2 : 1]);
+  const slug = parts[prefixed ? 3 : 2];
+  if (hub === undefined || slug === undefined || slug === '') return null;
+  const first = prefixed ? parts[1] : DEFAULT_LOCALE;
+  return {
+    locale: LOCALES.find((candidate) => candidate === first) ?? null,
+    path: `${ROUTES.hub(hub)}/${slug}`,
+    slug,
+  };
 }
 
 /**

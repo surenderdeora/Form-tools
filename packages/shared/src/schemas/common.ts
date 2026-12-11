@@ -1,15 +1,14 @@
 import { z } from 'zod';
 import { parseDayKey } from '../dates';
 import { DEFAULT_LOCALE, LOCALES } from '../i18n/index';
+import { SLUG_LENGTH, SLUG_PATTERN } from '../routes';
 
 export const slugSchema = z
   .string()
   .trim()
-  .min(2)
-  .max(80)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
-    error: 'use lowercase letters, digits and single hyphens',
-  });
+  .min(SLUG_LENGTH.min)
+  .max(SLUG_LENGTH.max)
+  .regex(SLUG_PATTERN, { error: 'use lowercase letters, digits and single hyphens' });
 
 export const dayKeySchema = z
   .string()
@@ -31,8 +30,27 @@ export const localizedTextSchema = z
   });
 export type LocalizedText = z.infer<typeof localizedTextSchema>;
 
+/** A text as a page shows it: in its locale, or in the default locale it fell back to. */
+export interface LocalizedPart {
+  readonly text: string;
+  /** The locale the text is in, so a page can mark a fallback with `lang` (WCAG 3.1.2). */
+  readonly locale: (typeof LOCALES)[number];
+}
+
+/** The text in `locale`, or in the default locale when that one is missing or left empty. */
+export function localizedPart(
+  text: LocalizedText,
+  locale: (typeof LOCALES)[number],
+): LocalizedPart {
+  const localized = text[locale];
+  return localized === undefined || localized === ''
+    ? { text: text[DEFAULT_LOCALE] ?? '', locale: DEFAULT_LOCALE }
+    : { text: localized, locale };
+}
+
+/** The text in `locale`, or in the default locale when that one is missing or left empty. */
 export function pickLocalized(text: LocalizedText, locale: (typeof LOCALES)[number]): string {
-  return text[locale] ?? text[DEFAULT_LOCALE] ?? '';
+  return localizedPart(text, locale).text;
 }
 
 export const paginationSchema = z.object({

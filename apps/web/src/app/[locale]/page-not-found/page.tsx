@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { NotFoundView, notFoundMetadata } from '@/components/not-found-view';
 
+/** Only the locales the root layout generates (ADR-0032). */
+export const dynamicParams = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   return notFoundMetadata();
 }

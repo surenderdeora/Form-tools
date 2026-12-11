@@ -2,9 +2,10 @@ import { eq, is, sql } from 'drizzle-orm';
 import { getTableConfig, PgDialect, PgTable } from 'drizzle-orm/pg-core';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SLUG_PATTERN } from '@formtools/shared/routes';
 import { SETTINGS_KEYS, SETTINGS_SCHEMAS } from '@formtools/shared/schemas/settings';
 import { grantAppPrivileges, MIGRATIONS_FOLDER } from './migrate';
-import { literalList } from './schema/columns';
+import { literalList, SLUG_PATTERN_SQL } from './schema/columns';
 import * as schema from './schema/index';
 import {
   auditLog,
@@ -342,5 +343,12 @@ describe('literalList', () => {
     expect(() => literalList([])).toThrow();
     expect(() => literalList(["x'; drop table users; --"])).toThrow();
     expect(() => literalList([1.5])).toThrow();
+  });
+});
+
+describe('slug checks', () => {
+  it('use the shared slug rule, written for PostgreSQL', () => {
+    const { sql: pattern } = new PgDialect().sqlToQuery(sql`${SLUG_PATTERN_SQL}`);
+    expect(pattern).toBe(`'${SLUG_PATTERN.source.replaceAll('(?:', '(')}'`);
   });
 });

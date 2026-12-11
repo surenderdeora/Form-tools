@@ -11,6 +11,9 @@ import { rankTools, searchEntriesFor, toolLinks } from '@/lib/catalog';
 import { pageMetadata } from '@/lib/metadata';
 import { getPageContext, resolveLocale } from '@/lib/page';
 
+/** Only the locales the root layout generates (ADR-0032). */
+export const dynamicParams = false;
+
 const POPULAR_TOOL_COUNT = 8;
 
 export async function generateMetadata({

@@ -85,6 +85,7 @@ describe('proxy (next-intl locale routing, ADR-0008)', () => {
     settings.current = {
       maintenance: { enabled: true, retryAfterSeconds: 600 },
       indexNowKey: null,
+      presetPages: new Set(),
     };
     const response = await run('/hi/merge-pdf');
     expect(response.status).toBe(503);
@@ -97,10 +98,26 @@ describe('proxy (next-intl locale routing, ADR-0008)', () => {
     settings.current = {
       maintenance: { enabled: false, retryAfterSeconds: 1800 },
       indexNowKey: 'a1b2c3d4e5f6a7b8',
+      presetPages: new Set(),
     };
     const response = await run('/a1b2c3d4e5f6a7b8.txt');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
     expect(await response.text()).toBe('a1b2c3d4e5f6a7b8');
+  });
+
+  it('rewrites preset pages that are not published to the 404 page, keeping the RSC query', async () => {
+    settings.current = {
+      maintenance: { enabled: false, retryAfterSeconds: 1800 },
+      indexNowKey: null,
+      presetPages: new Set(['/exams/ssc-cgl']),
+    };
+    expect(rewrittenPath(await run('/exams/ssc-cgl'))).toBe('/en/exams/ssc-cgl');
+    expect(rewrittenPath(await run('/hi/exams/other-exam'))).toBe('/hi/page-not-found');
+    const prefetch = await run('/exams/other-exam?_rsc=abc12');
+    const target = new URL(prefetch.headers.get('x-middleware-rewrite') ?? '');
+    expect(target.pathname).toBe('/en/page-not-found');
+    expect(target.search).toBe('?_rsc=abc12');
+    expect(target.origin).toBe('http://localhost:3000');
   });
 });

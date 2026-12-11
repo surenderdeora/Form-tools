@@ -214,7 +214,7 @@ describe('page context', () => {
 });
 
 describe('proxy settings', () => {
-  it('loads maintenance mode and the IndexNow key from the public settings', async () => {
+  it('loads maintenance mode, the IndexNow key and the preset pages from the settings', async () => {
     stubEnv(VALID_RUNTIME_ENV);
     const base = defaultPublicSettings();
     vi.stubGlobal(
@@ -225,6 +225,10 @@ describe('proxy settings', () => {
             ...base,
             maintenance: { enabled: true, retryAfterSeconds: 900 },
             seo: { ...base.seo, indexNowKey: 'key-1234abcd' },
+            publishedPresets: [
+              { kind: 'exam', slug: 'ssc-cgl' },
+              { kind: 'visa', slug: 'schengen' },
+            ],
           }),
         ),
       ),
@@ -233,6 +237,7 @@ describe('proxy settings', () => {
     await expect(proxySettings.get()).resolves.toEqual({
       maintenance: { enabled: true, retryAfterSeconds: 900 },
       indexNowKey: 'key-1234abcd',
+      presetPages: new Set(['/exams/ssc-cgl', '/passport-visa-photo/schengen']),
     });
   });
 });

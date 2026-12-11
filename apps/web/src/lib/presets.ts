@@ -12,7 +12,7 @@ import {
 } from '@formtools/shared/schemas/presets';
 import type { ToolDefinition } from '@formtools/shared/tools';
 import { fetchPublic } from './api';
-import { presetChoices, type PresetChoice } from './tool/preset-choices';
+import { presetChoices, type PresetChoice, type PresetChoiceText } from './tool/preset-choices';
 
 /** PUBLISHED exam, passport and visa presets (only verified specs are ever public). */
 export const getPublishedPresets = cache(
@@ -39,23 +39,25 @@ export async function specKindNames(locale: Locale): Promise<Readonly<Record<Spe
   return names;
 }
 
-/** The published specs a tool's picker offers on a page in `locale` (ADR-0071). */
-export async function presetChoicesFor(
-  locale: Locale,
-  tool: ToolDefinition,
-): Promise<readonly PresetChoice[]> {
-  if (!tool.examPresets) return [];
-  const [presets, specKinds, t] = await Promise.all([
-    getPublishedPresets(),
-    specKindNames(locale),
-    getTranslations({ locale }),
-  ]);
-  return presetChoices(tool.slug, presets, {
+/** How presets are named as choices and files on pages in `locale`. */
+export async function presetChoiceText(locale: Locale): Promise<PresetChoiceText> {
+  const [specKinds, t] = await Promise.all([specKindNames(locale), getTranslations({ locale })]);
+  return {
     locale,
     specKinds,
     label: (name, kind) => t('presets.choiceLabel', { name, kind }),
     numbered: (kind, number) => t('presets.numberedKind', { kind, number }),
     href: (preset) => localizePath(locale, presetPath(preset.kind, preset.slug)),
     day: (day) => formatDisplayDay(day, locale) ?? day,
-  });
+  };
+}
+
+/** The published specs a tool's picker offers on a page in `locale` (ADR-0071). */
+export async function presetChoicesFor(
+  locale: Locale,
+  tool: ToolDefinition,
+): Promise<readonly PresetChoice[]> {
+  if (!tool.examPresets) return [];
+  const [presets, text] = await Promise.all([getPublishedPresets(), presetChoiceText(locale)]);
+  return presetChoices(tool.slug, presets, text);
 }

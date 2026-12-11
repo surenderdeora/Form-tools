@@ -41,5 +41,5 @@ export function literalList(values: readonly (string | number)[]): SQL {
   return sql.raw(rendered.join(', '));
 }
 
-/** Mirrors `slugSchema` from @formtools/shared (lowercase words joined by single hyphens). */
+/** `SLUG_PATTERN` of @formtools/shared in SQL (lowercase words joined by single hyphens). */
 export const SLUG_PATTERN_SQL = sql.raw(`'^[a-z0-9]+(-[a-z0-9]+)*$'`);

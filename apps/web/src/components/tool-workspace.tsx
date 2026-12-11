@@ -19,17 +19,18 @@ import { ENGINE_ASSET_PATHS } from '@/lib/engine-assets';
 import { presetChoicesFor } from '@/lib/presets';
 import { AGE_DEFAULTS } from '@/lib/tool/age';
 import { cgpaDefaults } from '@/lib/tool/cgpa';
-import { compressPdfDefaults } from '@/lib/tool/compress-pdf';
+import type { PresetPageTool } from '@/lib/preset-page';
+import { compressPdfDefaults, compressPdfFromPreset } from '@/lib/tool/compress-pdf';
 import { convertDefaults } from '@/lib/tool/convert';
 import { cropDefaults } from '@/lib/tool/crop';
 import { dpiDefaults } from '@/lib/tool/dpi';
-import { imageTargetDefaults } from '@/lib/tool/image-target';
+import { imageTargetDefaults, imageTargetFromPreset } from '@/lib/tool/image-target';
 import { jpgToPdfDefaults } from '@/lib/tool/jpg-to-pdf';
 import { nameDateDefaults } from '@/lib/tool/name-date';
 import { workspaceText } from '@/lib/tool/page-text';
 import { pdfToJpgDefaults } from '@/lib/tool/pdf-to-jpg';
 import type { PresetChoice } from '@/lib/tool/preset-choices';
-import { signatureDefaults } from '@/lib/tool/signature';
+import { signatureDefaults, signatureFromPreset } from '@/lib/tool/signature';
 import { fixToolTable } from '@/lib/tool/size-check';
 import { splitPdfDefaults } from '@/lib/tool/split-pdf';
 import { AgeWorkspace } from './tool/age-workspace';
@@ -240,4 +241,88 @@ export async function ToolWorkspaceSlot({
       {renderWorkspace({ locale, tool, defaults: tool.defaults, preset, settings, choices })}
     </WorkspaceTextProvider>
   );
+}
+
+interface PresetFileInput<E extends ToolEngine> {
+  readonly tool: PresetPageTool;
+  readonly defaults: Extract<ToolDefaults, { readonly engine: E }>;
+  readonly choice: PresetChoice;
+  readonly settings: PublicSettings;
+}
+
+type PresetFileTable = {
+  readonly [E in ToolEngine]?: (input: PresetFileInput<E>) => ReactNode;
+};
+
+/** The workspace of each engine that makes files on preset pages, set up from one spec. */
+const PRESET_FILE_WORKSPACES: PresetFileTable = {
+  'image-target-size': ({ tool, defaults, choice, settings }) => (
+    <ImageTargetWorkspace
+      tool={tool}
+      batch={false}
+      goal={defaults.goal}
+      defaults={{ ...imageTargetDefaults(defaults, null), ...imageTargetFromPreset(choice.spec) }}
+      maxBytes={settings.limits.imageMaxBytes}
+      choices={[]}
+      embedded
+    />
+  ),
+  signature: ({ tool, defaults, choice, settings }) => (
+    <SignatureWorkspace
+      tool={tool}
+      defaults={{ ...signatureDefaults(defaults, null), ...signatureFromPreset(choice.spec) }}
+      maxBytes={settings.limits.imageMaxBytes}
+      choices={[]}
+      embedded
+    />
+  ),
+  'pdf-compress': ({ tool, defaults, choice, settings }) => (
+    <CompressPdfWorkspace
+      tool={tool}
+      defaults={{ ...compressPdfDefaults(defaults, null), ...compressPdfFromPreset(choice.spec) }}
+      pdfjs={ENGINE_ASSET_PATHS.pdfjs}
+      limits={pdfLimits(settings)}
+      choices={[]}
+      embedded
+    />
+  ),
+  'passport-photo': ({ tool, defaults, choice, settings }) => (
+    <PassportWorkspace
+      tool={tool}
+      defaults={defaults}
+      maxBytes={settings.limits.imageMaxBytes}
+      choices={[]}
+      fixed={choice}
+    />
+  ),
+};
+
+/** Whether a tool can make a file on a preset's page. */
+export function hasPresetFileWorkspace(tool: ToolDefinition): boolean {
+  return PRESET_FILE_WORKSPACES[tool.defaults.engine] !== undefined;
+}
+
+function renderPresetFile<E extends ToolEngine>(input: PresetFileInput<E>): ReactNode {
+  // The table is keyed by engine, so the entry for `E` takes an input of the same engine.
+  const render = PRESET_FILE_WORKSPACES[input.defaults.engine] as
+    ((input: PresetFileInput<E>) => ReactNode) | undefined;
+  if (render === undefined) throw new Error(`No preset file workspace for the tool ${input.tool}`);
+  return render(input);
+}
+
+/**
+ * A tool on a preset's page (ADR-0071, ADR-0072), set up from one file's spec: no picker, and its
+ * settings stay out of the address, which belongs to the page. Inside the page's
+ * `WorkspaceTextProvider`, shared by every tool on it.
+ */
+export function PresetFileWorkspace({
+  tool,
+  choice,
+  settings,
+}: {
+  readonly tool: PresetPageTool;
+  readonly choice: PresetChoice;
+  readonly settings: PublicSettings;
+}): ReactNode {
+  return renderPresetFile({ tool, defaults: getTool(tool).defaults, choice, settings });
 }

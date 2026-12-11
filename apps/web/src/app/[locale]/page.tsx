@@ -21,6 +21,9 @@ import { getPageContext, resolveLocale } from '@/lib/page';
 import { publishedPresetsOf } from '@/lib/presets';
 import { faqNode, jsonLdGraph, organizationNode, websiteNode } from '@/lib/structured-data';
 
+/** Only the locales the root layout generates (ADR-0032). */
+export const dynamicParams = false;
+
 const FAQ_KEYS = ['upload', 'rejected', 'units', 'kb', 'free'] as const;
 const TRUST_ITEMS = [
   { key: 'private', icon: ShieldCheck },

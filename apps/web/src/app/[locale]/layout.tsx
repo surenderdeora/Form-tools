@@ -19,8 +19,12 @@ import { THEME_SCRIPT } from '@/lib/theme';
 import { FONT_VARIABLES } from '../fonts';
 import '../globals.css';
 
-/** Every locale is generated at build time; any other first segment is a 404. */
-export const dynamicParams = false;
+/*
+ * Every locale is generated at build time. `dynamicParams` is set on each page, not here: Next.js
+ * 16.5 renders a route's unknown params on demand only when none of its segments forbids it, and
+ * preset pages render on their first visit (ADR-0071). Every other page forbids it, so any other
+ * first segment is still a 404 (app-config.test.ts checks them all).
+ */
 
 /**
  * Pages regenerate at least hourly even when the build ran without the API (ISR safety net

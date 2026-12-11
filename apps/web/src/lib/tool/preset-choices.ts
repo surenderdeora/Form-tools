@@ -113,6 +113,20 @@ export interface PresetChoiceText {
   readonly day: (day: string) => string;
 }
 
+/**
+ * The name of a spec's kind of file, numbered when its preset asks for more than one file of that
+ * kind ("Photo 2"), as pickers and preset pages name it.
+ */
+export function specKindLabel(
+  specs: readonly PresetSpec[],
+  spec: PresetSpec,
+  text: Pick<PresetChoiceText, 'specKinds' | 'numbered'>,
+): string {
+  const sameKind = specs.filter((other) => other.kind === spec.kind);
+  const name = text.specKinds[spec.kind];
+  return sameKind.length > 1 ? text.numbered(name, sameKind.indexOf(spec) + 1) : name;
+}
+
 /** The numbers of a spec the tools use, without its text. */
 export function choiceSpecOf(spec: PresetSpec): PresetChoiceSpec {
   return {
@@ -126,6 +140,11 @@ export function choiceSpecOf(spec: PresetSpec): PresetChoiceSpec {
     heightMm: spec.heightMm,
     dpi: spec.dpi,
   };
+}
+
+/** A choice's key: the preset's slug and the number of the spec, from 1 (`ssc-cgl.2`). */
+export function presetChoiceKey(slug: string, index: number): string {
+  return `${slug}.${String(index + 1)}`;
 }
 
 /** The published specs `tool` can make, as picker choices sorted by label. */
@@ -144,12 +163,9 @@ export function presetChoices(
     ]);
     preset.specs.forEach((spec, index) => {
       if (!filter(spec, preset)) return;
-      const sameKind = preset.specs.filter((other) => other.kind === spec.kind);
-      const kindName = text.specKinds[spec.kind];
-      const kind =
-        sameKind.length > 1 ? text.numbered(kindName, sameKind.indexOf(spec) + 1) : kindName;
+      const kind = specKindLabel(preset.specs, spec, text);
       choices.push({
-        key: `${preset.slug}.${String(index + 1)}`,
+        key: presetChoiceKey(preset.slug, index),
         label: text.label(pickLocalized(preset.name, text.locale), kind),
         terms: normalizeSearchText(
           [

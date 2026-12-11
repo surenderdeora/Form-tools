@@ -10,10 +10,12 @@ import {
 const NORMAL: ProxySettings = {
   maintenance: { enabled: false, retryAfterSeconds: 1800 },
   indexNowKey: 'a1b2c3d4e5f6a7b8',
+  presetPages: new Set(['/exams/ssc-cgl', '/passport-visa-photo/india']),
 };
 const MAINTENANCE: ProxySettings = {
   maintenance: { enabled: true, retryAfterSeconds: 600 },
   indexNowKey: null,
+  presetPages: new Set(),
 };
 
 describe('decideProxy', () => {
@@ -52,6 +54,36 @@ describe('decideProxy', () => {
 
   it('runs normally when settings were never loaded (fail-open)', () => {
     expect(decideProxy('/', null)).toEqual({ kind: 'localize' });
+    // A preset page then says itself whether it exists.
+    expect(decideProxy('/exams/any-exam', null)).toEqual({ kind: 'localize' });
+  });
+
+  it('lets only published preset pages render, in either locale (ADR-0071)', () => {
+    expect(decideProxy('/exams/ssc-cgl', NORMAL)).toEqual({ kind: 'localize' });
+    expect(decideProxy('/hi/passport-visa-photo/india', NORMAL)).toEqual({ kind: 'localize' });
+    expect(decideProxy('/exams/unknown-exam', NORMAL)).toEqual({ kind: 'not-found', locale: 'en' });
+    expect(decideProxy('/hi/exams/unknown-exam', NORMAL)).toEqual({
+      kind: 'not-found',
+      locale: 'hi',
+    });
+    // A preset's page lives under its own hub only.
+    expect(decideProxy('/passport-visa-photo/ssc-cgl', NORMAL)).toMatchObject({
+      kind: 'not-found',
+    });
+  });
+
+  it('never lets an address that cannot be a preset page reach its route', () => {
+    // No slug has a dot or capitals, and a first segment must name a locale; files are passed
+    // on to the app, so these would reach the route without the check, loaded settings or not.
+    for (const settings of [NORMAL, null]) {
+      expect(decideProxy('/hi/exams/x.png', settings)).toEqual({ kind: 'not-found', locale: 'hi' });
+      expect(decideProxy('/exams/SSC-CGL', settings)).toMatchObject({ kind: 'not-found' });
+      expect(decideProxy('/zz/exams/ssc-cgl.png', settings)).toEqual({
+        kind: 'not-found',
+        locale: 'en',
+      });
+    }
+    expect(decideProxy('/exams', NORMAL)).toEqual({ kind: 'localize' });
   });
 
   it('treats only a final segment with an extension as a file', () => {

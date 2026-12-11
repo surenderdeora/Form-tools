@@ -3,7 +3,7 @@ import en from './i18n/messages/en.json';
 import hi from './i18n/messages/hi.json';
 import { ERROR_CODE_LIST } from './errors';
 import { compareCatalogs, flattenCatalog, placeholderNames } from './i18n/catalog';
-import { localizedTextSchema, pickLocalized, slugSchema } from './schemas/common';
+import { localizedPart, localizedTextSchema, pickLocalized, slugSchema } from './schemas/common';
 import { contactRequestSchema } from './schemas/contact';
 import { guideSchema, toolContentOverrideSchema, toolPageContentSchema } from './schemas/content';
 import {
@@ -70,6 +70,14 @@ describe('common schemas', () => {
     const text = localizedTextSchema.parse({ en: 'Photo', hi: 'फोटो' });
     expect(pickLocalized(text, 'hi')).toBe('फोटो');
     expect(pickLocalized(localizedTextSchema.parse({ en: 'Photo' }), 'hi')).toBe('Photo');
+    // A translation left empty in the admin falls back too, rather than leaving a blank.
+    expect(pickLocalized(localizedTextSchema.parse({ en: 'Photo', hi: '  ' }), 'hi')).toBe('Photo');
+    // A page marks the fallback with the language it is in.
+    expect(localizedPart(text, 'hi')).toEqual({ text: 'फोटो', locale: 'hi' });
+    expect(localizedPart(localizedTextSchema.parse({ en: 'Photo' }), 'hi')).toEqual({
+      text: 'Photo',
+      locale: 'en',
+    });
   });
 });
 

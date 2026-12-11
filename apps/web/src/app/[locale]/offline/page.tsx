@@ -10,6 +10,9 @@ import { ReloadButton } from '@/components/reload-button';
 import { pageMetadata } from '@/lib/metadata';
 import { getPageContext, resolveLocale } from '@/lib/page';
 
+/** Only the locales the root layout generates (ADR-0032). */
+export const dynamicParams = false;
+
 export async function generateMetadata({
   params,
 }: PageProps<'/[locale]/offline'>): Promise<Metadata> {

@@ -178,12 +178,17 @@ export function ChipList({
   );
 }
 
+export interface FaqItem extends Faq {
+  /** The language of a question shown in another language than the page's (WCAG 3.1.2). */
+  readonly lang?: string;
+}
+
 /** Questions as native disclosure widgets: keyboard accessible and readable without JS. */
-export function FaqList({ faqs }: { readonly faqs: readonly Faq[] }) {
+export function FaqList({ faqs }: { readonly faqs: readonly FaqItem[] }) {
   return (
     <div className="divide-y divide-border rounded-lg border border-border bg-surface-raised">
       {faqs.map((faq) => (
-        <details key={faq.question} className="group">
+        <details key={faq.question} lang={faq.lang} className="group">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
             <span>{faq.question}</span>
             <ChevronRight

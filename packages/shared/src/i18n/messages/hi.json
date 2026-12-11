@@ -252,6 +252,53 @@
     "choiceLabel": "{name} · {kind}",
     "numberedKind": "{kind} {number}"
   },
+  "presetPage": {
+    "title": "{name}: {files} का साइज़",
+    "files": {
+      "photo": "फ़ोटो",
+      "signature": "सिग्नेचर",
+      "thumb-impression": "अंगूठे का निशान",
+      "handwritten-declaration": "हाथ से लिखा घोषणा-पत्र",
+      "document": "दस्तावेज़"
+    },
+    "listAnd": "{items} और {last}",
+    "listOr": "{items} या {last}",
+    "listSeparator": ", ",
+    "metaDescription": "{name}: आधिकारिक स्रोत से {files} का साइज़, और हर फ़ाइल आपके डिवाइस पर बनाने वाले मुफ़्त टूल।",
+    "metaChecked": "{date} को आधिकारिक स्रोत से जाँचा गया।",
+    "answerItem": "{kind}: {details}।",
+    "kbBetween": "{min}–{max} KB",
+    "kbUpTo": "{max} KB तक",
+    "kbAtLeast": "कम से कम {min} KB",
+    "pixels": "{width} × {height} पिक्सेल",
+    "pixelsWide": "चौड़ाई {width} पिक्सेल",
+    "pixelsHigh": "ऊँचाई {height} पिक्सेल",
+    "millimetres": "{width} × {height} mm",
+    "millimetresWide": "चौड़ाई {width} mm",
+    "millimetresHigh": "ऊँचाई {height} mm",
+    "body": "ये शर्तें {body} ने तय की हैं।",
+    "verified": "<link>{title}</link> से {date} को जाँचा गया।",
+    "confirm": "नियम बदल सकते हैं, इसलिए अपलोड करने से पहले आधिकारिक नोटिस में ज़रूर देख लें।",
+    "specRequirement": "शर्त",
+    "specMillimetres": "मिलीमीटर में साइज़",
+    "specDpi": "रिज़ॉल्यूशन",
+    "specDpiValue": "{dpi} DPI",
+    "specBackground": "बैकग्राउंड",
+    "backgrounds": {
+      "white": "सफ़ेद",
+      "light": "हल्का रंग",
+      "plain": "सादा, एक ही रंग का",
+      "any": "कोई भी"
+    },
+    "specNotes": "ध्यान दें",
+    "toolLead": "नीचे दिया टूल, <tool>{name}</tool>, इन्हीं शर्तों पर सेट है।",
+    "noTool": "इस फ़ाइल के लिए यहाँ कोई टूल सेट नहीं है। इसे ऊपर दी गई शर्तों के हिसाब से तैयार करें।",
+    "rejections": "अपलोड क्यों रिजेक्ट होते हैं",
+    "others": {
+      "exams": "दूसरी परीक्षाएँ",
+      "passport-visa-photo": "दूसरे पासपोर्ट और वीज़ा"
+    }
+  },
   "toolPage": {
     "howTo": "इस्तेमाल कैसे करें",
     "specTitle": "इस पेज की सेटिंग",
