@@ -34,7 +34,7 @@ export function ImageTargetWorkspace({
   defaults,
   maxBytes,
   choices,
-  mirror = true,
+  embedded = false,
 }: {
   readonly tool: string;
   readonly batch: boolean;
@@ -44,11 +44,14 @@ export function ImageTargetWorkspace({
   readonly maxBytes: number;
   /** Published exam, passport and visa specs the tool can make (ADR-0071). */
   readonly choices: readonly PresetChoice[];
-  /** Whether the settings are mirrored in the address; off where a page holds several tools. */
-  readonly mirror?: boolean;
+  /**
+   * One of several tools on a page (an exam's page, ADR-0071), set up by its defaults: its
+   * settings stay out of the address, which belongs to the page.
+   */
+  readonly embedded?: boolean;
 }) {
   const { values, set, presets } = useToolSettings(IMAGE_TARGET_FIELDS, defaults, {
-    mirror,
+    mirror: !embedded,
     presets: { choices, settingsOf: imageTargetFromPreset },
   });
   const makePlan = useCallback(
@@ -77,6 +80,7 @@ export function ImageTargetWorkspace({
 
   return (
     <ToolWorkspace
+      embedded={embedded}
       tool={tool}
       input={batch ? 'images' : 'image'}
       batch={batch}

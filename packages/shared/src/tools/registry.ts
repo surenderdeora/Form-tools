@@ -267,7 +267,7 @@ const TOOLS: readonly ToolDefinition[] = [
     icon: 'contact',
     input: 'image',
     batch: false,
-    defaults: { engine: 'passport-photo', background: 'white' },
+    defaults: { engine: 'passport-photo', quality: 0.9 },
     examPresets: true,
     related: ['crop-image', 'photo-resizer', 'image-size-checker', 'resize-image-to-kb'],
     adEligible: true,

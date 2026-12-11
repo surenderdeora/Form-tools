@@ -41,7 +41,7 @@ export function CompressPdfWorkspace({
   pdfjs,
   limits,
   choices,
-  mirror = true,
+  embedded = false,
 }: {
   readonly tool: string;
   readonly defaults: CompressPdfSettings;
@@ -51,12 +51,15 @@ export function CompressPdfWorkspace({
   readonly limits: PdfLimits;
   /** Published exam, passport and visa specs the tool can make (ADR-0071). */
   readonly choices: readonly PresetChoice[];
-  /** Whether the settings are mirrored in the address; off where a page holds several tools. */
-  readonly mirror?: boolean;
+  /**
+   * One of several tools on a page (an exam's page, ADR-0071), set up by its defaults: its
+   * settings stay out of the address, which belongs to the page.
+   */
+  readonly embedded?: boolean;
 }) {
   const maxBytes = usePdfMaxBytes(limits);
   const { values, set, presets } = useToolSettings(COMPRESS_PDF_FIELDS, defaults, {
-    mirror,
+    mirror: !embedded,
     presets: { choices, settingsOf: compressPdfFromPreset },
   });
   const { settled, plan, live, ready } = usePlan(values, planCompressPdf);
@@ -93,6 +96,7 @@ export function CompressPdfWorkspace({
 
   return (
     <ToolWorkspace
+      embedded={embedded}
       tool={tool}
       input="pdf"
       batch={false}

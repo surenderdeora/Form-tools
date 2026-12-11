@@ -55,6 +55,7 @@ import { SETTINGS_DEBOUNCE_MS } from '@/lib/tool/fields';
 import { objectUrl } from '@/lib/tool/object-urls';
 import { ChoiceField, MoreSettings, NumberField } from './controls';
 import { useDebounced } from './hooks';
+import { WorkspaceHeading } from './workspace-heading';
 import { useWorkspaceText } from './workspace-text';
 
 /** The smallest box a drag leaves, in CSS pixels on screen, so its handles stay apart. */
@@ -67,8 +68,18 @@ export interface CropEditorProps {
   readonly file: File;
   /** The crop, or null while the photo loads. */
   readonly view: CropView | null;
-  readonly aspect: CropAspect;
-  readonly onAspect: (aspect: CropAspect) => void;
+  /** Width ÷ height of the box, or null for a box of any shape. */
+  readonly ratio: number | null;
+  /**
+   * The shapes people choose from (the crop tool), or null where the shape comes from elsewhere
+   * (the passport photo maker takes it from the chosen preset).
+   */
+  readonly shape: {
+    readonly value: CropAspect;
+    readonly onChange: (aspect: CropAspect) => void;
+  } | null;
+  /** The pixels of the photo made from the box, when they differ from the box's own. */
+  readonly output?: Size | null;
   readonly onView: (view: CropView) => void;
   /** The photo's size, the right way up, once the browser shows it; null when it cannot. */
   readonly onShown: (upright: Size | null) => void;
@@ -86,21 +97,29 @@ const STEPS: readonly {
   { step: 'flip', icon: CaretsToAxisDashedHorizontal, label: 'flip' },
 ];
 
-export function CropEditor({ file, view, aspect, onAspect, onView, onShown }: CropEditorProps) {
+export function CropEditor({
+  file,
+  view,
+  ratio,
+  shape,
+  output = null,
+  onView,
+  onShown,
+}: CropEditorProps) {
   const text = useWorkspaceText();
   const copy = text.messages.settings;
   const id = useId();
   const titleId = `${id}-title`;
-  const ratio = aspectRatio(aspect);
+  const made = output ?? view?.box ?? null;
 
   return (
     <section
       aria-labelledby={titleId}
       className="animate-fade-in rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5"
     >
-      <h2 id={titleId} className="text-base font-semibold">
+      <WorkspaceHeading id={titleId} className="text-base font-semibold">
         {copy.cropTitle}
-      </h2>
+      </WorkspaceHeading>
       <p className="mt-1 text-sm text-fg-muted">{copy.cropHint}</p>
       <div role="group" aria-label={copy.turnTools} className="mt-4 grid grid-cols-4 gap-1.5">
         {STEPS.map(({ step, icon: Icon, label }) => (
@@ -109,7 +128,7 @@ export function CropEditor({ file, view, aspect, onAspect, onView, onShown }: Cr
             type="button"
             disabled={view === null}
             onClick={() => {
-              if (view !== null) onView(stepView(view, step, aspect));
+              if (view !== null) onView(stepView(view, step, ratio));
             }}
             className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-md border border-border-strong bg-surface-raised px-1 py-2 text-center text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-sunken disabled:pointer-events-none disabled:opacity-50"
           >
@@ -120,25 +139,27 @@ export function CropEditor({ file, view, aspect, onAspect, onView, onShown }: Cr
       </div>
       <Stage file={file} view={view} ratio={ratio} onView={onView} onShown={onShown} />
       <p className="mt-2 text-sm font-medium text-fg tabular-nums">
-        {view === null
+        {made === null
           ? ' '
-          : text.format(copy.cropSize, {
-              width: text.number(view.box.width),
-              height: text.number(view.box.height),
+          : text.format(output === null ? copy.cropSize : copy.outputSize, {
+              width: text.number(made.width),
+              height: text.number(made.height),
             })}
       </p>
       <div className="mt-4 space-y-4">
-        <ChoiceField
-          name={`${id}-shape`}
-          legend={copy.shape}
-          value={aspect}
-          wrap
-          options={CROP_ASPECTS.map((option) => ({ value: option, label: copy.shapes[option] }))}
-          onChange={(next) => {
-            onAspect(next);
-            if (view !== null) onView(reshapedView(view, next));
-          }}
-        />
+        {shape === null ? null : (
+          <ChoiceField
+            name={`${id}-shape`}
+            legend={copy.shape}
+            value={shape.value}
+            wrap
+            options={CROP_ASPECTS.map((option) => ({ value: option, label: copy.shapes[option] }))}
+            onChange={(next) => {
+              shape.onChange(next);
+              if (view !== null) onView(reshapedView(view, aspectRatio(next)));
+            }}
+          />
+        )}
         {view === null ? null : (
           <MoreSettings summary={copy.exactCrop} reveal={false}>
             <BoxFields id={id} view={view} ratio={ratio} onView={onView} />
@@ -148,7 +169,7 @@ export function CropEditor({ file, view, aspect, onAspect, onView, onShown }: Cr
           variant="ghost"
           disabled={view === null}
           onClick={() => {
-            if (view !== null) onView(startView(view.upright, aspect));
+            if (view !== null) onView(startView(view.upright, ratio));
           }}
         >
           <RotateCcw aria-hidden="true" />

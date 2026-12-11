@@ -15,6 +15,7 @@ async function allContent(locale: Locale): Promise<Map<string, ToolPageContent>>
     const content = toolPageContent(locale, slug, {
       settings: messages.settings,
       calculator: messages.calculator,
+      presets: messages.presets,
     });
     if (content !== null) pages.set(slug, content);
   }

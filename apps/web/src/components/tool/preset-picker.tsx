@@ -8,7 +8,12 @@
  */
 import { BadgeCheck, ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { FieldHint, FieldLabel, fieldControlClassName } from '@formtools/ui/components/field';
+import {
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  fieldControlClassName,
+} from '@formtools/ui/components/field';
 import { cx } from '@formtools/ui/cx';
 import { findPresetChoices, type PresetChoice } from '@/lib/tool/preset-choices';
 import type { PresetPicking } from './hooks';
@@ -19,15 +24,33 @@ function keepFocus(event: MouseEvent): void {
   event.preventDefault();
 }
 
+/** What the picker chooses: an exam or form (most tools), or a passport or visa photo. */
+export type PresetPickerKind = 'form' | 'passport';
+
 export function PresetPicker({
   id,
   picking,
+  kind = 'form',
+  problem = null,
 }: {
   readonly id: string;
   readonly picking: PresetPicking;
+  readonly kind?: PresetPickerKind;
+  /** Why a choice is needed before files can be made; shown as the field's error. */
+  readonly problem?: string | null;
 }) {
   const text = useWorkspaceText();
-  const copy = text.messages.presets;
+  const all = text.messages.presets;
+  const copy =
+    kind === 'passport'
+      ? {
+          ...all,
+          label: all.passportLabel,
+          placeholder: all.passportPlaceholder,
+          hint: all.passportHint,
+          noResults: all.passportNoResults,
+        }
+      : all;
   const { choices, selected, choose } = picking;
   // What people type; null while they are not searching, when the input shows the choice.
   const [query, setQuery] = useState<string | null>(null);
@@ -38,6 +61,7 @@ export function PresetPicker({
   const expanded = open && results.length > 0;
   const listId = `${id}-list`;
   const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
   const optionId = (index: number) => `${id}-option-${String(index)}`;
 
   useEffect(() => {
@@ -98,7 +122,8 @@ export function PresetPicker({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={expanded && activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          aria-describedby={hintId}
+          aria-invalid={problem === null ? undefined : true}
+          aria-describedby={problem === null ? hintId : `${errorId} ${hintId}`}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
@@ -119,7 +144,7 @@ export function PresetPicker({
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className={fieldControlClassName({ className: 'h-12 pr-10' })}
+          className={fieldControlClassName({ invalid: problem !== null, className: 'h-12 pr-10' })}
         />
         <ChevronDown
           aria-hidden="true"
@@ -181,6 +206,7 @@ export function PresetPicker({
           </span>
         </p>
       )}
+      {problem === null ? null : <FieldError id={errorId}>{problem}</FieldError>}
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>

@@ -32,6 +32,7 @@ import {
   compressPdfTo200kb,
   compressPdfTo500kb,
 } from './pdf-kb-presets';
+import { passportPhotoMaker } from './passport-photo-maker';
 import { pdfToJpg } from './pdf-to-jpg';
 import { photoResizer } from './photo-resizer';
 import { resizeImageToKb } from './resize-image-to-kb';
@@ -50,6 +51,7 @@ export const HI_TOOL_CONTENT: ToolContentTable = new Map([
   ['image-size-checker', imageSizeChecker],
   ['add-name-date-on-photo', addNameDateOnPhoto],
   ['crop-image', cropImage],
+  ['passport-photo-maker', passportPhotoMaker],
   ['compress-pdf', compressPdf],
   ['jpg-to-pdf', jpgToPdf],
   ['pdf-to-jpg', pdfToJpg],

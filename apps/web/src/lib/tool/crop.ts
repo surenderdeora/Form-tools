@@ -345,20 +345,22 @@ export function turnedSize(view: CropView): Size {
   return orientedSize(view.upright, view.turn);
 }
 
-/** A photo as it arrives: upright, with the largest box of the shape. */
-export function startView(upright: Size, aspect: CropAspect): CropView {
-  return { upright, turn: 1, box: largestBox(upright, aspectRatio(aspect)) };
+/**
+ * A photo as it arrives: upright, with the largest box of `ratio` (width ÷ height; null for a
+ * free box, which starts as the whole photo).
+ */
+export function startView(upright: Size, ratio: number | null): CropView {
+  return { upright, turn: 1, box: largestBox(upright, ratio) };
 }
 
 /**
  * The view after a turn or mirror: a free box goes along with the picture, so it keeps what it
  * showed; a shaped box would change shape when turned, so it becomes the largest box again.
  */
-export function stepView(view: CropView, step: OrientationStep, aspect: CropAspect): CropView {
+export function stepView(view: CropView, step: OrientationStep, ratio: number | null): CropView {
   const picture = turnedSize(view);
   const turn = stepOrientation(view.turn, step);
   const { x, y, width, height } = view.box;
-  const ratio = aspectRatio(aspect);
   switch (step) {
     case 'mirror':
       return { ...view, turn, box: { ...view.box, x: picture.width - x - width } };
@@ -386,8 +388,7 @@ export function stepView(view: CropView, step: OrientationStep, aspect: CropAspe
 }
 
 /** The view with another shape: the largest box of it, or the same box when it is free. */
-export function reshapedView(view: CropView, aspect: CropAspect): CropView {
-  const ratio = aspectRatio(aspect);
+export function reshapedView(view: CropView, ratio: number | null): CropView {
   return ratio === null ? view : { ...view, box: largestBox(turnedSize(view), ratio) };
 }
 

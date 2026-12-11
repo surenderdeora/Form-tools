@@ -4,6 +4,16 @@
 /* Workspace UI components live outside this app; scan them for class names too. */
 @source '../../../../packages/ui/src';
 
+@layer base {
+  /*
+   * The sticky header (4rem) never covers what the browser scrolls into view: a focused control
+   * (WCAG 2.2 2.4.11, Focus Not Obscured), a heading a link points to, a field with an error.
+   */
+  html {
+    scroll-padding-top: 5rem;
+  }
+}
+
 @layer components {
   /* Long-form text (legal pages, guides, hub introductions): readable line length and rhythm. */
   .prose-content {
@@ -25,14 +35,12 @@
       font-size: 1.25rem;
       font-weight: 600;
       line-height: 1.35;
-      scroll-margin-top: 5rem;
     }
 
     & h3 {
       margin-top: 1.5em;
       font-size: 1.0625rem;
       font-weight: 600;
-      scroll-margin-top: 5rem;
     }
 
     & ul,

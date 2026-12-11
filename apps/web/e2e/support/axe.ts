@@ -21,12 +21,26 @@ async function avoidFirefoxReflectionCrash(page: Page) {
 }
 
 /**
+ * The site header is sticky. Wherever the last click or scroll left the page, part of the content
+ * sits under it, and axe's target-size rule then counts the header's links and buttons as covering
+ * those targets. At the top of the page the header covers nothing, while every target's own size
+ * and spacing are checked as before. (Keyboard focus never ends up under the header: the page
+ * keeps `scroll-padding-top` clear of it, WCAG 2.4.11.)
+ */
+async function scrollToTop(page: Page) {
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+}
+
+/**
  * Legacy mode runs `axe.run()` inside the page. The default mode finishes each run in an extra
  * blank page, and opening it crashed Playwright's WebKit on Windows now and then (ADR-0043). The
  * rules are the same; only cross-origin frames go unchecked, and these pages have none.
  */
 export async function violationsOf(page: Page) {
   await avoidFirefoxReflectionCrash(page);
+  await scrollToTop(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).setLegacyMode().analyze();
   return results.violations.map((violation) => ({
     id: violation.id,

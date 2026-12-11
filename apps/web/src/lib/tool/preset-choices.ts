@@ -15,7 +15,12 @@ import type {
 import type { ToolSlug } from '@formtools/shared/tools';
 import type { LengthUnit } from '@formtools/shared/units';
 import { meaningfulTokens, normalizeSearchText, tokenize, wordMatches } from '../search';
-import { fieldText } from './size-settings';
+import {
+  fieldText,
+  readDimensions,
+  type DimensionProblems,
+  type Dimensions,
+} from './size-settings';
 
 /** The numbers of a spec that the tools set their fields from. */
 export type PresetChoiceSpec = Omit<PresetSpec, 'notes' | 'background'>;
@@ -89,8 +94,9 @@ export const PRESET_CHOICE_FILTERS: Readonly<Partial<Record<ToolSlug, ChoiceFilt
   'increase-image-size-kb': (spec) => isImage(spec) && spec.minKb !== null,
   'image-size-checker': isImage,
   'compress-pdf': (spec) => spec.formats.includes('pdf') && spec.maxKb !== null,
+  // The passport photo maker makes exactly the size a spec gives, so it is offered only that.
   'passport-photo-maker': (spec, preset) =>
-    preset.kind !== 'exam' && spec.kind === 'photo' && isImage(spec),
+    preset.kind !== 'exam' && spec.kind === 'photo' && isImage(spec) && presetPixels(spec) !== null,
 };
 
 export interface PresetChoiceText {
@@ -221,6 +227,17 @@ export function presetDimensions(
     };
   }
   return { unit: 'px', width: '', height: '', dpi: fieldText(spec.dpi), exact: false };
+}
+
+/**
+ * The pixels and DPI of a spec's photo (its sides in pixels, or its millimetres at its DPI or at
+ * `PRESET_CHOICES.dpiFallback`), or null when the size cannot be made: below 1 pixel or over the
+ * largest side the tools make.
+ */
+export function presetPixels(spec: PresetChoiceSpec): Dimensions | null {
+  const problems: DimensionProblems = {};
+  const dimensions = readDimensions(presetDimensions(spec, { dpiFallback: true }), problems);
+  return Object.keys(problems).length === 0 ? dimensions : null;
 }
 
 /** The image format to make for a spec: JPG when it accepts JPG, which reaches sizes best. */

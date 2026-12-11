@@ -7,7 +7,7 @@
  * or focus reaches the zone, before the first file arrives.
  */
 import { FileUp, ImagePlus, ShieldCheck } from 'lucide-react';
-import { useEffect, useId, useState, type DragEvent } from 'react';
+import { useEffect, useId, useState, type DragEvent, type RefObject } from 'react';
 import { megabytesDown } from '@formtools/shared/units';
 import { buttonClassName } from '@formtools/ui/components/button';
 import { cx } from '@formtools/ui/cx';
@@ -33,6 +33,7 @@ export function Dropzone({
   onFiles,
   onIntent,
   compact,
+  pasteScope = null,
 }: {
   readonly input: DropzoneInput;
   readonly maxBytes: number;
@@ -40,6 +41,11 @@ export function Dropzone({
   readonly onIntent: () => void;
   /** Files are already queued: a slim bar to add or replace them. */
   readonly compact: boolean;
+  /**
+   * Where the focus must be for a pasted picture to count, on a page with several tools; null
+   * takes a paste anywhere on the page.
+   */
+  readonly pasteScope?: RefObject<HTMLElement | null> | null;
 }) {
   const text = useWorkspaceText();
   const copy = text.messages.dropzone;
@@ -51,6 +57,11 @@ export function Dropzone({
   useEffect(() => {
     if (!images) return;
     const onPaste = (event: ClipboardEvent): void => {
+      if (pasteScope !== null) {
+        const scope = pasteScope.current;
+        const inside = event.target instanceof Node && scope?.contains(event.target) === true;
+        if (!inside) return;
+      }
       const pasted = [...(event.clipboardData?.files ?? [])].filter((file) =>
         file.type.startsWith('image/'),
       );
@@ -62,7 +73,7 @@ export function Dropzone({
     return () => {
       document.removeEventListener('paste', onPaste);
     };
-  }, [images, onFiles]);
+  }, [images, onFiles, pasteScope]);
 
   const choose = {
     image: copy.chooseImage,

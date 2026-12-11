@@ -10,6 +10,7 @@
 import { useId, useMemo, useState } from 'react';
 import { ok } from '@formtools/shared/result';
 import {
+  aspectRatio,
   CROP_FIELDS,
   cropJob,
   cropKey,
@@ -112,9 +113,12 @@ export function CropWorkspace({
             key={first.id}
             file={first.file}
             view={current?.view ?? null}
-            aspect={values.aspect}
-            onAspect={(aspect) => {
-              set('aspect', aspect);
+            ratio={aspectRatio(values.aspect)}
+            shape={{
+              value: values.aspect,
+              onChange: (aspect) => {
+                set('aspect', aspect);
+              },
             }}
             onView={(view) => {
               setCrop({ file: first.file, view });
@@ -122,7 +126,7 @@ export function CropWorkspace({
             onShown={(upright) => {
               setCrop({
                 file: first.file,
-                view: upright === null ? null : startView(upright, values.aspect),
+                view: upright === null ? null : startView(upright, aspectRatio(values.aspect)),
               });
             }}
           />

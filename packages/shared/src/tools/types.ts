@@ -108,7 +108,11 @@ export type ToolDefaults =
       readonly stripRatio: number;
       readonly maxKb: number | null;
     }
-  | { readonly engine: 'passport-photo'; readonly background: 'white' | 'off-white' }
+  | {
+      readonly engine: 'passport-photo';
+      /** JPG quality (0–1) for a preset that sets no file size; with one, the size decides. */
+      readonly quality: number;
+    }
   | { readonly engine: 'image-inspect' }
   | {
       readonly engine: 'pdf-compress';

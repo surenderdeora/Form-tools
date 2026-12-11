@@ -47,6 +47,7 @@ async function resolvePage(locale: Locale, slug: string): Promise<ResolvedPage |
   const content = toolPageContent(locale, slug, {
     settings: messages.workspace.settings,
     calculator: messages.workspace.calculator,
+    presets: messages.workspace.presets,
   });
   if (content === null) return null;
   return { tool: page.tool, preset: page.kind === 'preset' ? page.preset : null, content };

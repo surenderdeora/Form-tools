@@ -42,6 +42,7 @@ import type { PdfLimits } from './tool/hooks';
 import { ImageTargetWorkspace } from './tool/image-target-workspace';
 import { JpgToPdfWorkspace, MergePdfWorkspace } from './tool/jpg-to-pdf-workspace';
 import { NameDateWorkspace } from './tool/name-date-workspace';
+import { PassportWorkspace } from './tool/passport-workspace';
 import { PdfToJpgWorkspace } from './tool/pdf-to-jpg-workspace';
 import { SignatureWorkspace } from './tool/signature-workspace';
 import { SizeCheckWorkspace } from './tool/size-check-workspace';
@@ -150,6 +151,14 @@ const WORKSPACES: WorkspaceTable = {
       defaults={nameDateDefaults(defaults)}
       fonts={ENGINE_ASSET_PATHS.fonts}
       maxBytes={settings.limits.imageMaxBytes}
+    />
+  ),
+  'passport-photo': ({ tool, defaults, settings, choices }) => (
+    <PassportWorkspace
+      tool={tool.slug}
+      defaults={defaults}
+      maxBytes={settings.limits.imageMaxBytes}
+      choices={choices}
     />
   ),
   'image-inspect': ({ locale, tool, settings, choices }) => (

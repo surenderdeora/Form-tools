@@ -49,6 +49,7 @@ import {
   progressLabel,
   Thumbnail,
 } from './shell-parts';
+import { NestedWorkspaceHeadings, WorkspaceHeading } from './workspace-heading';
 import { useWorkspaceText } from './workspace-text';
 
 export interface ToolWorkspaceProps<O> {
@@ -77,6 +78,11 @@ export interface ToolWorkspaceProps<O> {
   readonly editor?: ReactNode;
   /** New files to download (the default), or a report on the files people added. */
   readonly produces?: WorkspaceOutput;
+  /**
+   * One of several tools on a page (an exam's page, ADR-0071): a pasted picture reaches it only
+   * while the focus is inside it, and its headings are h3s under the page's h2 for its file.
+   */
+  readonly embedded?: boolean;
 }
 
 export function ToolWorkspace<O>({
@@ -94,9 +100,11 @@ export function ToolWorkspace<O>({
   settings,
   editor = null,
   produces = 'files',
+  embedded = false,
 }: ToolWorkspaceProps<O>) {
   const text = useWorkspaceText();
   const settingsId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const limit = batch ? TOOL_QUEUE_MAX_FILES : 1;
 
   const addFiles = useCallback(
@@ -124,8 +132,11 @@ export function ToolWorkspace<O>({
   );
 
   const [first] = items;
-  return (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+  const workspace = (
+    <div
+      ref={rootRef}
+      className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
+    >
       <div className="min-w-0 space-y-4">
         <Dropzone
           input={input}
@@ -135,6 +146,7 @@ export function ToolWorkspace<O>({
             engine.prepare(task);
           }}
           compact={items.length > 0}
+          pasteScope={embedded ? rootRef : null}
         />
         {items.length > 0 && !ready ? <ProblemSummary /> : null}
         {items.length > 0 ? editor : null}
@@ -186,9 +198,9 @@ export function ToolWorkspace<O>({
         aria-labelledby={settingsId}
         className="rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5 lg:sticky lg:top-20"
       >
-        <h2 id={settingsId} className="text-base font-semibold">
+        <WorkspaceHeading id={settingsId} className="text-base font-semibold">
           {produces === 'report' ? text.messages.settings.checkTitle : text.messages.settings.title}
-        </h2>
+        </WorkspaceHeading>
         <div className="mt-4 space-y-5">{settings}</div>
       </section>
       <p role="status" className="sr-only">
@@ -196,6 +208,7 @@ export function ToolWorkspace<O>({
       </p>
     </div>
   );
+  return embedded ? <NestedWorkspaceHeadings>{workspace}</NestedWorkspaceHeadings> : workspace;
 }
 
 /**
@@ -245,9 +258,9 @@ function ResultCard<O>({
       className="animate-fade-in rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={titleId} className="text-base font-semibold">
+        <WorkspaceHeading id={titleId} className="text-base font-semibold">
           {copy.title}
-        </h2>
+        </WorkspaceHeading>
         <p className="min-w-0 truncate text-sm text-fg-muted">{item.file.name}</p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
@@ -353,9 +366,9 @@ function ReportCard<O>({
       className="animate-fade-in rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={titleId} className="text-base font-semibold">
+        <WorkspaceHeading id={titleId} className="text-base font-semibold">
           {copy.title}
-        </h2>
+        </WorkspaceHeading>
         <p className="min-w-0 truncate text-sm text-fg-muted">{item.file.name}</p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
@@ -632,12 +645,12 @@ function BatchList<O>({
       className="rounded-xl border border-border bg-surface-raised p-4 shadow-xs sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="text-base font-semibold">
+        <WorkspaceHeading id={titleId} className="text-base font-semibold">
           {copy.title}{' '}
           <span className="font-normal text-fg-muted">
             ({text.format(copy.count, { count: items.length })})
           </span>
-        </h2>
+        </WorkspaceHeading>
         <Button
           variant="ghost"
           onClick={() => {

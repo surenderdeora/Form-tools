@@ -4,7 +4,10 @@ import { signRevalidation, type RevalidationRequest } from '@formtools/shared/re
 import { WEB_INTERNAL_ROUTES } from '@formtools/shared/routes';
 import { E2E_DATA_BASE_URL, E2E_DATA_REVALIDATE_SECRET } from './constants';
 import { expect } from './fixtures';
-import { FIXTURE_EXAM } from './presets';
+import { FIXTURE_PRESETS } from './presets';
+
+/** Any fixture preset's slug, which a page names once it shows the fixtures. */
+const FIXTURE_SLUGS = new RegExp(FIXTURE_PRESETS.map((preset) => preset.slug).join('|'), 'u');
 
 /** Rendering a page again from the stub API's data takes a while on a busy test machine. */
 const RENDER_TIMEOUT = 60_000;
@@ -13,7 +16,7 @@ const RENDER_TIMEOUT = 60_000;
  * The data server (ADR-0071) starts with the pages the build prerendered, which were made without
  * an API and so list no presets. A signed revalidation (ADR-0033), the request the API sends after
  * a change, makes it render them again from the stub API. Each page a test opens is then fetched
- * until it carries the fixtures, so no browser gets a copy from before.
+ * until it names a fixture preset, so no browser gets a copy from before.
  */
 export async function showFixturePresets(
   request: APIRequestContext,
@@ -35,7 +38,7 @@ export async function showFixturePresets(
       .poll(async () => (await request.get(`${E2E_DATA_BASE_URL}${path}`)).text(), {
         timeout: RENDER_TIMEOUT,
       })
-      .toContain(FIXTURE_EXAM.slug);
+      .toMatch(FIXTURE_SLUGS);
   }
 }
 

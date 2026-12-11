@@ -121,7 +121,7 @@ describe('the crop tool’s settings', () => {
       dpi: null,
       background: 'keep',
     });
-    const view = startView(PHOTO, 'free');
+    const view = startView(PHOTO, null);
     expect(cropJob(plan.job, view)).toEqual({ ...plan.job, crop: view.box });
     expect(planCrop({ ...DEFAULTS, format: 'png', quality: '' })).toMatchObject({ ok: true });
   });
@@ -380,35 +380,40 @@ describe('turning the photo', () => {
   };
 
   it('starts upright with the largest box of the shape', () => {
-    expect(startView(PHOTO, 'free')).toEqual({
+    expect(startView(PHOTO, null)).toEqual({
       upright: PHOTO,
       turn: 1,
       box: { x: 0, y: 0, ...PHOTO },
     });
-    expect(startView(PHOTO, '1x1').box).toEqual({ x: 150, y: 0, width: 900, height: 900 });
+    expect(startView(PHOTO, aspectRatio('1x1')).box).toEqual({
+      x: 150,
+      y: 0,
+      width: 900,
+      height: 900,
+    });
   });
 
   it('takes a free box along when the photo turns or mirrors', () => {
-    const right = stepView(view, 'turnRight', 'free');
+    const right = stepView(view, 'turnRight', null);
     expect(right).toEqual({
       upright: PHOTO,
       turn: 6,
       box: { x: 550, y: 100, width: 300, height: 400 },
     });
     expect(turnedSize(right)).toEqual({ width: 900, height: 1200 });
-    expect(stepView(right, 'turnLeft', 'free')).toEqual(view);
-    expect(stepView(view, 'turnLeft', 'free').box).toEqual({
+    expect(stepView(right, 'turnLeft', null)).toEqual(view);
+    expect(stepView(view, 'turnLeft', null).box).toEqual({
       x: 50,
       y: 700,
       width: 300,
       height: 400,
     });
-    expect(stepView(view, 'mirror', 'free')).toEqual({
+    expect(stepView(view, 'mirror', null)).toEqual({
       ...view,
       turn: 2,
       box: { ...view.box, x: 700 },
     });
-    expect(stepView(view, 'flip', 'free')).toEqual({
+    expect(stepView(view, 'flip', null)).toEqual({
       ...view,
       turn: 4,
       box: { ...view.box, y: 550 },
@@ -416,15 +421,18 @@ describe('turning the photo', () => {
   });
 
   it('gives a shaped box its largest size again after a quarter turn', () => {
-    const portrait = startView(PHOTO, '3x4');
-    expect(stepView(portrait, 'turnRight', '3x4').box).toEqual({
+    const portrait = startView(PHOTO, aspectRatio('3x4'));
+    expect(stepView(portrait, 'turnRight', aspectRatio('3x4')).box).toEqual({
       x: 0,
       y: 0,
       width: 900,
       height: 1200,
     });
     // Mirrored, it keeps its size and shows the same part of the photo.
-    expect(stepView(portrait, 'mirror', '3x4').box).toEqual({ ...portrait.box, x: 263 });
+    expect(stepView(portrait, 'mirror', aspectRatio('3x4')).box).toEqual({
+      ...portrait.box,
+      x: 263,
+    });
   });
 
   it('keeps any box inside the photo whatever the turns', () => {
@@ -434,8 +442,11 @@ describe('turning the photo', () => {
         fc.array(fc.constantFrom(...ORIENTATION_STEPS), { maxLength: 8 }),
         fc.constantFrom(...CROP_ASPECTS),
         ({ picture, box }, steps, aspect) => {
-          const start = reshapedView({ upright: picture, turn: 1, box }, aspect);
-          const end = steps.reduce((current, step) => stepView(current, step, aspect), start);
+          const start = reshapedView({ upright: picture, turn: 1, box }, aspectRatio(aspect));
+          const end = steps.reduce(
+            (current, step) => stepView(current, step, aspectRatio(aspect)),
+            start,
+          );
           expect(isInside(end.box, turnedSize(end))).toBe(true);
           if (aspect === 'free')
             expect(end.box.width * end.box.height).toBe(box.width * box.height);
@@ -445,13 +456,18 @@ describe('turning the photo', () => {
   });
 
   it('reshapes a box to the largest of a new shape, and leaves it alone when free', () => {
-    expect(reshapedView(view, '16x9').box).toEqual({ x: 0, y: 112, width: 1200, height: 675 });
-    expect(reshapedView(view, 'free')).toBe(view);
+    expect(reshapedView(view, aspectRatio('16x9')).box).toEqual({
+      x: 0,
+      y: 112,
+      width: 1200,
+      height: 675,
+    });
+    expect(reshapedView(view, null)).toBe(view);
   });
 
   it('names the settings, the turn and the box in the queue key', () => {
     expect(cropKey('aspect=free', view)).toBe('aspect=free&turn=1&box=100,50,400,300');
-    expect(cropKey('aspect=free', stepView(view, 'mirror', 'free'))).toBe(
+    expect(cropKey('aspect=free', stepView(view, 'mirror', null))).toBe(
       'aspect=free&turn=2&box=700,50,400,300',
     );
   });

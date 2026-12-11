@@ -515,6 +515,7 @@
         "16x9": "16:9"
       },
       "cropSize": "The cropped photo will be {width} × {height} px.",
+      "outputSize": "The photo will be {width} × {height} px.",
       "exactCrop": "Type exact pixels",
       "cropWidth": "Width (px)",
       "cropHeight": "Height (px)",
@@ -561,7 +562,12 @@
       "noResults": "No exam or form matches “{query}”. Enter the sizes from your notice below.",
       "chosen": "Set as the official notice asks, verified on {date}.",
       "page": "All its requirements and the source",
-      "results": "{count, plural, =0 {No matches} one {# match} other {# matches}}"
+      "results": "{count, plural, =0 {No matches} one {# match} other {# matches}}",
+      "passportLabel": "Passport or visa",
+      "passportPlaceholder": "Type the country or the visa",
+      "passportHint": "Sets the size of the photo from the official rules. Only rules verified against them are listed.",
+      "passportNoResults": "No passport or visa matches “{query}”.",
+      "passportRequired": "Choose the passport or visa the photo is for."
     },
     "problems": {
       "required": "Enter a number.",
