@@ -100,9 +100,9 @@ function pdfLimits(settings: PublicSettings): PdfLimits {
   };
 }
 
-type WorkspaceTable = { readonly [E in ToolEngine]?: (input: WorkspaceInput<E>) => ReactNode };
+type WorkspaceTable = { readonly [E in ToolEngine]: (input: WorkspaceInput<E>) => ReactNode };
 
-/** The workspace of each engine; a page is generated only when its engine has one. */
+/** The workspace of each engine: a new engine is a type error here until it has one. */
 const WORKSPACES: WorkspaceTable = {
   'image-target-size': ({ tool, defaults, preset, settings, choices }) => (
     <ImageTargetWorkspace
@@ -209,15 +209,9 @@ const WORKSPACES: WorkspaceTable = {
   cgpa: ({ defaults }) => <CgpaWorkspace defaults={cgpaDefaults(defaults)} />,
 };
 
-export function hasWorkspace(tool: ToolDefinition): boolean {
-  return WORKSPACES[tool.defaults.engine] !== undefined;
-}
-
 function renderWorkspace<E extends ToolEngine>(input: WorkspaceInput<E>): ReactNode {
   // The table is keyed by engine, so the entry for `E` takes an input of the same engine.
-  const render = WORKSPACES[input.defaults.engine] as
-    ((input: WorkspaceInput<E>) => ReactNode) | undefined;
-  if (render === undefined) throw new Error(`No workspace for the tool ${input.tool.slug}`);
+  const render = WORKSPACES[input.defaults.engine] as (input: WorkspaceInput<E>) => ReactNode;
   return render(input);
 }
 

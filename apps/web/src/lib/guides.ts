@@ -3,9 +3,10 @@
  * and the links that list them on the guides page, under each guide and on tool pages.
  */
 import { getMessages } from 'next-intl/server';
-import type { Locale } from '@formtools/shared/i18n';
+import type { DayKey } from '@formtools/shared/dates';
+import { DEFAULT_LOCALE, type Locale } from '@formtools/shared/i18n';
 import { localizePath, ROUTES, type AppPath } from '@formtools/shared/routes';
-import { guideContent, type GuideContent, type GuideSlug } from '@/content/guides';
+import { GUIDE_SLUGS, guideContent, type GuideContent, type GuideSlug } from '@/content/guides';
 
 export interface GuideLink {
   readonly slug: GuideSlug;
@@ -39,4 +40,18 @@ export async function guideLinks(
       },
     ];
   });
+}
+
+/**
+ * The day each guide was last reviewed, as its pages show it: the same in every locale, because
+ * both languages change together (CONTENT_GUIDE.md; the guides' content tests check it).
+ */
+export async function guideReviewDays(): Promise<ReadonlyMap<GuideSlug, DayKey>> {
+  const messages = await getMessages({ locale: DEFAULT_LOCALE });
+  return new Map(
+    GUIDE_SLUGS.flatMap((slug): [GuideSlug, DayKey][] => {
+      const content = guideContent(DEFAULT_LOCALE, slug, { settings: messages.workspace.settings });
+      return content === null ? [] : [[slug, content.lastReviewed]];
+    }),
+  );
 }

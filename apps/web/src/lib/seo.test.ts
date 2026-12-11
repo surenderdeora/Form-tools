@@ -4,11 +4,13 @@ import { serializeJsonLd, SEO_LIMITS } from '@formtools/shared/seo';
 import { alternateLanguages, composeTitle, pageMetadata, siteMetadata } from './metadata';
 import { appleIconUrl, brandVersion, faviconUrl, logoFor, mediaUrl, ogImageUrl } from './site';
 import {
+  articleNode,
   breadcrumbNode,
   faqNode,
   jsonLdGraph,
   organizationId,
   organizationNode,
+  webApplicationNode,
   websiteId,
   websiteNode,
 } from './structured-data';
@@ -204,6 +206,73 @@ describe('structured data', () => {
         },
       ],
     });
+  });
+
+  it('describes a tool as a free web application of the organization, never rated', () => {
+    const url = `${SITE}/hi/compress-pdf`;
+    const node = webApplicationNode(SITE, {
+      url,
+      name: 'PDF कंप्रेस करें',
+      description: 'PDF को चुनी हुई साइज़ तक छोटा करें।',
+      locale: 'hi',
+      category: 'pdf',
+    });
+    expect(node).toEqual({
+      '@type': 'WebApplication',
+      '@id': `${url}#tool`,
+      name: 'PDF कंप्रेस करें',
+      description: 'PDF को चुनी हुई साइज़ तक छोटा करें।',
+      url,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+      inLanguage: 'hi',
+      publisher: { '@id': organizationId(SITE) },
+    });
+    expect(
+      webApplicationNode(SITE, {
+        url,
+        name: 'Crop',
+        description: 'Crop.',
+        locale: 'en',
+        category: 'image',
+      }),
+    ).toMatchObject({ applicationCategory: 'MultimediaApplication', inLanguage: 'en' });
+    expect(node).not.toHaveProperty('aggregateRating');
+    expect(node).not.toHaveProperty('review');
+  });
+
+  it('describes a guide as an article by the organization, dated by its review', () => {
+    const url = `${SITE}/guides/kb-pixels-and-dpi`;
+    expect(
+      articleNode(SITE, {
+        url,
+        headline: 'KB, pixels and DPI',
+        description: 'Forms ask for three different things.',
+        locale: 'en',
+        dateModified: '2026-12-11',
+      }),
+    ).toEqual({
+      '@type': 'Article',
+      '@id': `${url}#article`,
+      headline: 'KB, pixels and DPI',
+      description: 'Forms ask for three different things.',
+      url,
+      mainEntityOfPage: url,
+      inLanguage: 'en',
+      dateModified: '2026-12-11',
+      author: { '@id': organizationId(SITE) },
+      publisher: { '@id': organizationId(SITE) },
+    });
+    const bare = articleNode(SITE, {
+      url,
+      headline: 'KB, pixels and DPI',
+      description: null,
+      locale: 'en',
+      dateModified: '2026-12-11',
+    });
+    expect(bare).not.toHaveProperty('description');
   });
 
   it('can never close the script element it is embedded in', () => {

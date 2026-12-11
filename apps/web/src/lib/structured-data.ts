@@ -5,6 +5,7 @@
 import { LOCALE_META, type Locale } from '@formtools/shared/i18n';
 import { absoluteUrl, localizePath, ROUTES } from '@formtools/shared/routes';
 import type { PublicSettings } from '@formtools/shared/schemas/settings';
+import type { ToolCategory } from '@formtools/shared/tools';
 import { logoFor, mediaUrl } from './site';
 
 export type JsonLdNode = Readonly<Record<string, unknown>>;
@@ -78,6 +79,73 @@ export function faqNode(faqs: readonly Faq[]): JsonLdNode {
       name: faq.question,
       acceptedAnswer: { '@type': 'Answer', text: faq.answer },
     })),
+  };
+}
+
+/** The schema.org application category of each kind of tool. */
+const APPLICATION_CATEGORIES: Readonly<Record<ToolCategory, string>> = {
+  image: 'MultimediaApplication',
+  pdf: 'UtilitiesApplication',
+  calculator: 'UtilitiesApplication',
+};
+
+export interface WebApplicationInput {
+  /** Absolute URL of the page. */
+  readonly url: string;
+  /** The name the page gives the tool: its last breadcrumb. */
+  readonly name: string;
+  /** The one-sentence answer under the H1. */
+  readonly description: string;
+  readonly locale: Locale;
+  readonly category: ToolCategory;
+}
+
+/**
+ * The tool of a tool or size preset page: free and in the browser (AGENTS.md §8). It never
+ * carries ratings or reviews, which the site does not have, so Google shows no app rich result
+ * for it (ADR-0074).
+ */
+export function webApplicationNode(siteUrl: string, input: WebApplicationInput): JsonLdNode {
+  return {
+    '@type': 'WebApplication',
+    '@id': `${input.url}#tool`,
+    name: input.name,
+    description: input.description,
+    url: input.url,
+    applicationCategory: APPLICATION_CATEGORIES[input.category],
+    operatingSystem: 'Web',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+    inLanguage: LOCALE_META[input.locale].htmlLang,
+    publisher: { '@id': organizationId(siteUrl) },
+  };
+}
+
+export interface ArticleInput {
+  /** Absolute URL of the page. */
+  readonly url: string;
+  /** The H1. */
+  readonly headline: string;
+  /** The answer that opens the article, as plain text; null when it opens otherwise. */
+  readonly description: string | null;
+  readonly locale: Locale;
+  /** The day the guide was last reviewed, as the page shows it. */
+  readonly dateModified: string;
+}
+
+/** A guide, written and published by the site (AGENTS.md §8). */
+export function articleNode(siteUrl: string, input: ArticleInput): JsonLdNode {
+  return {
+    '@type': 'Article',
+    '@id': `${input.url}#article`,
+    headline: input.headline,
+    ...(input.description === null ? {} : { description: input.description }),
+    url: input.url,
+    mainEntityOfPage: input.url,
+    inLanguage: LOCALE_META[input.locale].htmlLang,
+    dateModified: input.dateModified,
+    author: { '@id': organizationId(siteUrl) },
+    publisher: { '@id': organizationId(siteUrl) },
   };
 }
 

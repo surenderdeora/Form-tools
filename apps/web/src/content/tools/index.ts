@@ -24,6 +24,11 @@ export function toolPageContent(
   return content === undefined ? null : content(context);
 }
 
+/** Whether a page has copy in `locale`. */
+export function hasToolPageContent(locale: Locale, slug: string): boolean {
+  return TOOL_CONTENT[locale].has(slug);
+}
+
 /** Page slugs with copy in `locale`. */
 export function contentSlugs(locale: Locale): string[] {
   return [...TOOL_CONTENT[locale].keys()];

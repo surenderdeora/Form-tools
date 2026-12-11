@@ -93,6 +93,17 @@ describe('guides (AGENTS.md §5, CONTENT_GUIDE.md)', () => {
     }
   });
 
+  it('were last reviewed on the same day in every locale, as the sitemap dates them', async () => {
+    const english = await guidesIn(DEFAULT_LOCALE);
+    for (const locale of LOCALES) {
+      for (const [slug, { content }] of await guidesIn(locale)) {
+        expect(content.lastReviewed, `${locale} ${slug}`).toBe(
+          english.get(slug)?.content.lastReviewed,
+        );
+      }
+    }
+  });
+
   it('each have their own title, description and heading, apart from every tool page', async () => {
     for (const locale of LOCALES) {
       const { messages } = await workspaceText(locale);

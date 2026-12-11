@@ -100,7 +100,8 @@ export const publicPresetSchema = presetBaseSchema.omit({ verifiedBy: true }).ex
   sourceUrl: httpsUrlSchema,
   sourceTitle: z.string(),
   verifiedOn: dayKeySchema,
-  updatedAt: z.string(),
+  /** When the preset last changed (an ISO 8601 instant): the lastmod of its page in the sitemap. */
+  updatedAt: z.iso.datetime(),
 });
 export type PublicPreset = z.infer<typeof publicPresetSchema>;
 

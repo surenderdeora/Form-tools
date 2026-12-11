@@ -1,6 +1,6 @@
 # Adding a tool
 
-The steps to add a tool page, in the order that keeps the build green. A tool is one entry in the registry, a workspace that runs it, and its page copy in every language. The registry generates the rest: the page in every language, hub listings, related tools, the command palette and the footer.
+The steps to add a tool page, in the order that keeps the build green. A tool is one entry in the registry, a workspace that runs it, and its page copy in every language. The registry generates the rest: the page in every language, hub listings, related tools, the command palette, the footer, the sitemap, llms.txt and the page's structured data.
 
 Before you start, check that the tool belongs here: it makes a file or a number that an application form asks for, and it runs entirely in the browser. Files never leave the device (AGENTS.md §1, §7).
 
@@ -56,13 +56,15 @@ Keep the logic out of the component, in `apps/web/src/lib/tool/<name>.ts`, with 
 - A result that no longer matches the settings typed stays greyed out, with its downloads disabled, until the new one replaces it (`liveKey`, ADR-0067).
 - Problems appear once typing pauses and go with the keystroke that fixes them (`usePlan`, ADR-0066).
 
-Register the workspace under its engine in the `WORKSPACES` table of `apps/web/src/components/tool-workspace.tsx`. The page renders only its own tool's workspace.
+Register the workspace under its engine in the `WORKSPACES` table of `apps/web/src/components/tool-workspace.tsx`: a new engine is a type error there until it has one. The page renders only its own tool's workspace.
 
 ## 6. Write the page copy
 
 Write `apps/web/src/content/tools/en/<slug>.ts` and `hi/<slug>.ts` and add each to its locale's `index.ts`. Follow [CONTENT_GUIDE.md](CONTENT_GUIDE.md): the answer first, 3–5 steps that name the controls exactly (quote them with `${settings.…}`), 3–8 reasons uploads fail with their fixes, 5–8 real questions, and sources only for official rules.
 
-The page `/<slug>` and `/hi/<slug>` exists as soon as the copy and the workspace do; until then the slug renders the 404 page. Hubs, related tools and the command palette list a tool as soon as its registry entry exists, so steps 3 to 6 go into one commit: never commit a registry entry without its workspace and its copy in every language.
+The page `/<slug>` and `/hi/<slug>` exists as soon as its copy does (`publicToolPage` in `apps/web/src/lib/tool-pages.ts`); until then the slug renders the 404 page and the sitemap leaves it out. Hubs, related tools and the command palette list a tool as soon as its registry entry exists, so steps 3 to 6 go into one commit: never commit a registry entry without its workspace and its copy in every language.
+
+The sitemap and llms.txt list the page in every language, dated by the tool's `lastReviewed`, and the page describes its tool and its questions as structured data (WebApplication and FAQPage) from the same copy people read. Nothing to add for either.
 
 ## 7. Optional: size presets and guides
 

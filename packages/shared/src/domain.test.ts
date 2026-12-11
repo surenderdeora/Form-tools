@@ -43,7 +43,6 @@ import {
   relatedTools,
   resolveToolPage,
   SIZE_PRESET_PAGES,
-  staticToolPaths,
   STRIP_DATE_FORMATS,
   TOOL_PAGE_SLUGS,
   TOOL_SLUGS,
@@ -128,8 +127,6 @@ describe('tool registry', () => {
     expect(relatedTools('crop-image', withoutPassport).map((tool) => tool.slug)).not.toContain(
       'passport-photo-maker',
     );
-    expect(staticToolPaths('en', withoutPassport)).not.toContain('/passport-photo-maker');
-    expect(staticToolPaths('hi', withPassport)).toContain('/hi/passport-photo-maker');
   });
 
   it('lists every hub tool in popularity order', () => {

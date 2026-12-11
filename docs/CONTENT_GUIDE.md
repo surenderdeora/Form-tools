@@ -87,7 +87,9 @@ Every page with official rules reminds people to confirm them in the official no
 
 ## "Last reviewed"
 
-Change the date only when the content really changes: a fact, a step, an answer, a new section. A typo fix or a new layout is not a review. The date lives in the registry for tool pages, in `presets.ts` for size preset pages, in the guide's copy for guides, and in `verifiedOn` for presets.
+Change the date only when the content really changes: a fact, a step, an answer, a new section. A typo fix or a new layout is not a review. The date lives in the registry for tool pages, in `presets.ts` for size preset pages, in the guide's copy for guides (the same day in every language), and in `verifiedOn` for presets.
+
+The sitemap gives search engines the same date as the page's last change, so a date moved without a real change misleads them. An exam, passport or visa page is dated by the last change the admin saved.
 
 ## Hindi
 

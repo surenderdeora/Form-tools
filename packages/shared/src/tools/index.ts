@@ -1,5 +1,4 @@
-import { localizePath, ROUTES, type AppPath, type Hub } from '../routes';
-import type { Locale } from '../i18n/index';
+import { ROUTES, type AppPath, type Hub } from '../routes';
 import type { PresetKind } from '../schemas/presets';
 import { PRESET_PAGE_BY_SLUG, SIZE_PRESET_PAGES, type SizePresetPage } from './presets';
 import { ALL_TOOLS, getTool, TOOL_REGISTRY } from './registry';
@@ -92,22 +91,13 @@ export const TOOL_PAGE_SLUGS: readonly string[] = [
   ...SIZE_PRESET_PAGES.map((page) => page.slug),
 ];
 
-/** Every static tool and preset path for a locale (used by generateStaticParams and the sitemap). */
-export function staticToolPaths(locale: Locale, context: VisibilityContext): AppPath[] {
-  const toolPaths = ALL_TOOLS.filter((tool) => isToolVisible(tool, context)).map((tool) =>
-    localizePath(locale, ROUTES.tool(tool.slug)),
-  );
-  const presetPaths = SIZE_PRESET_PAGES.map((page) => localizePath(locale, ROUTES.tool(page.slug)));
-  return [...toolPaths, ...presetPaths];
-}
+/** What a top-level slug names: a tool's page or a size preset page of a tool. */
+export type ToolPageTarget =
+  | { readonly kind: 'tool'; readonly tool: ToolDefinition }
+  | { readonly kind: 'preset'; readonly tool: ToolDefinition; readonly preset: SizePresetPage };
 
 /** Resolves a top-level slug to a tool or a preset page. */
-export function resolveToolPage(
-  slug: string,
-):
-  | { readonly kind: 'tool'; readonly tool: ToolDefinition }
-  | { readonly kind: 'preset'; readonly tool: ToolDefinition; readonly preset: SizePresetPage }
-  | null {
+export function resolveToolPage(slug: string): ToolPageTarget | null {
   if (isToolSlug(slug)) return { kind: 'tool', tool: getTool(slug) };
   const preset = PRESET_PAGE_BY_SLUG.get(slug);
   if (preset === undefined) return null;

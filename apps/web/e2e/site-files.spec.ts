@@ -1,5 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
-import { E2E_ADMIN_PATH, E2E_BASE_URL } from './support/constants';
+import { getTool, PRESET_PAGE_BY_SLUG } from '@formtools/shared/tools';
+import { E2E_ADMIN_PATH, E2E_BASE_URL, E2E_DATA_BASE_URL } from './support/constants';
+import { SHOW_PRESETS_TIMEOUT, showFixturePresets } from './support/data-server';
 import { expect, test } from './support/fixtures';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -18,13 +20,18 @@ function normalized(url: string): string {
 
 interface SitemapEntry {
   readonly loc: string;
+  readonly lastmod: string | null;
   readonly alternates: readonly (readonly [string, string])[];
 }
 
-async function sitemapEntries(request: APIRequestContext): Promise<SitemapEntry[]> {
-  const xml = await (await request.get('/sitemap.xml')).text();
+async function sitemapEntries(
+  request: APIRequestContext,
+  baseUrl = E2E_BASE_URL,
+): Promise<SitemapEntry[]> {
+  const xml = await (await request.get(`${baseUrl}/sitemap.xml`)).text();
   return Array.from(xml.matchAll(/<url>([\s\S]*?)<\/url>/g), ([, block = '']) => ({
     loc: /<loc>([^<]+)<\/loc>/.exec(block)?.[1] ?? '',
+    lastmod: /<lastmod>([^<]+)<\/lastmod>/.exec(block)?.[1] ?? null,
     alternates: Array.from(
       block.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g),
       ([, lang = '', href = '']) => [lang, href] as const,
@@ -32,8 +39,17 @@ async function sitemapEntries(request: APIRequestContext): Promise<SitemapEntry[
   }));
 }
 
-/** Pages that are noindex or do not exist yet must never be offered to crawlers. */
-const NEVER_LISTED = ['/search', '/offline', '/page-not-found', '/passport-visa-photo'];
+/**
+ * Pages that are noindex or do not exist must never be offered to crawlers: with the API down
+ * nothing is published, so the passport hub and tool are hidden too.
+ */
+const NEVER_LISTED = [
+  '/search',
+  '/offline',
+  '/page-not-found',
+  '/passport-visa-photo',
+  '/passport-photo-maker',
+];
 
 test.describe('root files (ADR-0047)', () => {
   test('robots.txt allows the site, keeps crawlers out of the API and search', async ({
@@ -68,6 +84,16 @@ test.describe('root files (ADR-0047)', () => {
     expect(locs).toContain(`${E2E_BASE_URL}/`);
     expect(locs).toContain(`${E2E_BASE_URL}/hi/privacy`);
     expect(new Set(locs).size).toBe(locs.length);
+    // Tools, ready-made sizes and guides, dated by the day their copy was last reviewed.
+    const lastmodOf = (path: string) =>
+      entries.find((entry) => entry.loc === `${E2E_BASE_URL}${path}`)?.lastmod;
+    expect(lastmodOf('/hi/compress-pdf')).toBe(getTool('compress-pdf').lastReviewed);
+    expect(lastmodOf('/resize-image-to-20kb')).toBe(
+      PRESET_PAGE_BY_SLUG.get('resize-image-to-20kb')?.lastReviewed,
+    );
+    expect(lastmodOf('/guides/kb-pixels-and-dpi')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(lastmodOf('/guides')).toBeNull();
+    expect(lastmodOf('/')).toBeNull();
     for (const entry of entries) {
       expect(entry.alternates.map(([lang]) => lang)).toEqual(['en', 'hi', 'x-default']);
       expect(entry.alternates.map(([, href]) => href)).toContain(entry.loc);
@@ -135,10 +161,57 @@ test.describe('root files (ADR-0047)', () => {
     const text = await response.text();
     expect(text.startsWith('# Site Name\n\n> Free tools to resize photos')).toBe(true);
     expect(text).toContain(`- [Image tools](${E2E_BASE_URL}/image-tools): `);
+    expect(text).toContain('\n## All tools\n');
+    expect(text).toContain(`- [Compress PDF](${E2E_BASE_URL}/compress-pdf): `);
+    expect(text).toContain(`- [Resize image to 20 KB](${E2E_BASE_URL}/resize-image-to-20kb): `);
+    expect(text).toContain(`- [Guides for online form uploads](${E2E_BASE_URL}/guides): `);
+    expect(text).toMatch(
+      new RegExp(`- \\[[^\\]]+\\]\\(${E2E_BASE_URL}/guides/kb-pixels-and-dpi\\): `, 'u'),
+    );
+    // Nothing is published while the API is down, so the preset sections are left out.
+    expect(text).not.toContain('## Exam forms');
     expect(text).toContain(`- [Privacy policy](${E2E_BASE_URL}/privacy)`);
     expect(text).toContain(`(${E2E_BASE_URL}/hi)`);
     for (const path of NEVER_LISTED) expect(text).not.toContain(`${E2E_BASE_URL}${path}`);
     expect(text).not.toContain(E2E_ADMIN_PATH);
+  });
+});
+
+test.describe('root files with published presets (ADR-0071)', () => {
+  test.use({ baseURL: E2E_DATA_BASE_URL });
+
+  test.beforeAll(async ({ playwright }) => {
+    test.setTimeout(SHOW_PRESETS_TIMEOUT);
+    const request = await playwright.request.newContext();
+    await showFixturePresets(request, ['/sitemap.xml', '/llms.txt']);
+    await request.dispose();
+  });
+
+  test('sitemap.xml lists the published preset pages, dated by their last change', async ({
+    request,
+  }) => {
+    const entries = await sitemapEntries(request, E2E_DATA_BASE_URL);
+    const lastmodOf = (path: string) =>
+      entries.find((entry) => entry.loc === `${E2E_DATA_BASE_URL}${path}`)?.lastmod;
+    expect(lastmodOf('/exams/example-recruitment-exam')).toBe('2026-12-01T00:00:00.000Z');
+    expect(lastmodOf('/hi/passport-visa-photo/example-passport')).toBe('2026-12-02T00:00:00.000Z');
+    // A published passport preset shows the passport hub and tool.
+    expect(lastmodOf('/passport-visa-photo')).toBeNull();
+    expect(lastmodOf('/hi/passport-photo-maker')).toBe(
+      getTool('passport-photo-maker').lastReviewed,
+    );
+  });
+
+  test('llms.txt lists each published preset with its requirements', async ({ request }) => {
+    const text = await (await request.get('/llms.txt')).text();
+    expect(text).toContain(
+      '## Exam forms\n\n' +
+        `- [Example Recruitment Exam photo, signature and document size](${E2E_DATA_BASE_URL}/exams/example-recruitment-exam): ` +
+        'Photo: JPG, 15–40 KB, 240 × 320 pixels. Signature: JPG, 5–15 KB, 160 × 80 pixels. ' +
+        'Document: PDF, up to 300 KB.\n',
+    );
+    expect(text).toContain(`(${E2E_DATA_BASE_URL}/passport-visa-photo/example-passport): `);
+    expect(text).toContain(`- [Passport Photo Maker](${E2E_DATA_BASE_URL}/passport-photo-maker): `);
   });
 });
 

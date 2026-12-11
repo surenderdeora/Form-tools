@@ -9,16 +9,18 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@formtools/shared/i18n';
 import { pageTypeAttribute } from '@formtools/shared/page-types';
-import { localizePath, ROUTES } from '@formtools/shared/routes';
+import { absoluteUrl, localizePath, ROUTES } from '@formtools/shared/routes';
 import { getTool, isToolVisible } from '@formtools/shared/tools';
 import { Container } from '@formtools/ui/components/container';
 import { GUIDE_SLUGS, isGuideSlug, toolsOfGuide } from '@/content/guides';
 import { toolLinks } from '@/lib/catalog';
 import { guideCopy, guideLinks, type GuideLink } from '@/lib/guides';
-import { readMarkdown } from '@/lib/markdown';
+import { plainText, readMarkdown } from '@/lib/markdown';
 import { pageMetadata } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
+import { articleNode, jsonLdGraph, organizationNode } from '@/lib/structured-data';
 import { BreadcrumbTrail } from './breadcrumb-trail';
+import { JsonLd } from './json-ld';
 import { MarkdownBlocks } from './markdown';
 import { NotFoundView, notFoundMetadata } from './not-found-view';
 import { CardGrid, PageHeader, Section, type CardLink } from './page-parts';
@@ -98,7 +100,7 @@ export async function GuidePage({
   readonly locale: Locale;
   readonly slug: string;
 }) {
-  const [{ siteUrl, visibility }, content, t] = await Promise.all([
+  const [{ settings, siteUrl, visibility }, content, t] = await Promise.all([
     getPageContext(),
     guideCopy(locale, slug),
     getTranslations({ locale }),
@@ -134,6 +136,18 @@ export async function GuidePage({
           { name: t('pages.guides'), href: localizePath(locale, ROUTES.guides()) },
           { name: content.h1, href },
         ]}
+      />
+      <JsonLd
+        data={jsonLdGraph([
+          organizationNode(siteUrl, settings),
+          articleNode(siteUrl, {
+            url: absoluteUrl(siteUrl, href),
+            headline: content.h1,
+            description: lead === null ? null : plainText(lead).replace(/\s+/gu, ' ').trim(),
+            locale,
+            dateModified: content.lastReviewed,
+          }),
+        ])}
       />
       <article className="max-w-3xl">
         <PageHeader title={content.h1} />

@@ -5,6 +5,7 @@ import { E2E_BASE_URL, E2E_DATA_BASE_URL } from './support/constants';
 import { SHOW_PRESETS_TIMEOUT, showFixturePresets } from './support/data-server';
 import { expect, test } from './support/fixtures';
 import { waitForHydration } from './support/hydration';
+import { structuredData } from './support/structured-data';
 import { downloadFile, fixture, fixtureBytes, RESULT_TIMEOUT, shown } from './support/tool-files';
 
 /**
@@ -39,17 +40,6 @@ async function download(page: Page, name: RegExp): Promise<ImageInfo> {
   const info = inspectImage(made.bytes);
   if (!info.ok) throw info.error;
   return info.value;
-}
-
-/** The JSON-LD nodes of a page's server HTML. */
-function structuredData(html: string): Record<string, unknown>[] {
-  const scripts = html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gsu);
-  return [...scripts].flatMap((match) => {
-    const graph = (JSON.parse(match[1] ?? '{}') as { '@graph'?: Record<string, unknown>[] })[
-      '@graph'
-    ];
-    return graph ?? [];
-  });
 }
 
 test('an exam page gives every requirement and its official source in the server HTML', async ({

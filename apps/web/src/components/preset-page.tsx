@@ -70,7 +70,7 @@ export async function presetPageParams(hub: PresetHub): Promise<{ slug: string }
     .map((preset) => ({ slug: preset.slug }));
 }
 
-interface PresetCopy {
+export interface PresetCopy {
   readonly name: string;
   readonly h1: string;
   /** Within the title limit, naming fewer kinds of file when all do not fit. */
@@ -141,7 +141,8 @@ function specWords(t: Translator, locale: Locale) {
   return { number, formats, files, pixels, millimetres, summary };
 }
 
-async function presetCopy(locale: Locale, preset: PublicPreset): Promise<PresetCopy> {
+/** The words of a preset's page: its name, H1, title, description and one-line answer. */
+export async function presetCopy(locale: Locale, preset: PublicPreset): Promise<PresetCopy> {
   const [t, text] = await Promise.all([getTranslations({ locale }), presetChoiceText(locale)]);
   const words = specWords(t, locale);
   const name = pickLocalized(preset.name, locale);

@@ -11,14 +11,13 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import { LOCALE_META, type Locale } from '@formtools/shared/i18n';
 import { formatNumber } from '@formtools/shared/i18n/format';
 import { pageTypeAttribute } from '@formtools/shared/page-types';
-import { localizePath, ROUTES } from '@formtools/shared/routes';
+import { absoluteUrl, localizePath, ROUTES } from '@formtools/shared/routes';
 import {
-  isToolVisible,
   presetPagesForTool,
   relatedTools,
-  resolveToolPage,
   type SizePresetPage,
   type ToolDefinition,
+  type VisibilityContext,
 } from '@formtools/shared/tools';
 import { maxBytesForKb, minBytesForKb } from '@formtools/shared/units';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
@@ -29,11 +28,14 @@ import { presetLinks, toolLinks } from '@/lib/catalog';
 import { guideLinks } from '@/lib/guides';
 import { pageMetadata } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
+import { faqNode, jsonLdGraph, organizationNode, webApplicationNode } from '@/lib/structured-data';
+import { publicToolPage } from '@/lib/tool-pages';
 import { BreadcrumbTrail } from './breadcrumb-trail';
+import { JsonLd } from './json-ld';
 import { NotFoundView, notFoundMetadata } from './not-found-view';
 import { CardGrid, ChipList, FaqList, PageHeader, Section } from './page-parts';
 import { PageReview } from './page-review';
-import { hasWorkspace, ToolWorkspaceSlot } from './tool-workspace';
+import { ToolWorkspaceSlot } from './tool-workspace';
 
 interface ResolvedPage {
   readonly tool: ToolDefinition;
@@ -41,10 +43,14 @@ interface ResolvedPage {
   readonly content: ToolPageContent;
 }
 
-/** The page of a slug, or null while it has no copy in `locale` or its tool no workspace. */
-async function resolvePage(locale: Locale, slug: string): Promise<ResolvedPage | null> {
-  const page = resolveToolPage(slug);
-  if (page === null || !hasWorkspace(page.tool)) return null;
+/** The page of a slug, or null while it does not exist in `locale` (`publicToolPage`). */
+async function resolvePage(
+  locale: Locale,
+  slug: string,
+  visibility: VisibilityContext,
+): Promise<ResolvedPage | null> {
+  const page = publicToolPage(slug, locale, visibility);
+  if (page === null) return null;
   const messages = await getMessages({ locale });
   const content = toolPageContent(locale, slug, {
     settings: messages.workspace.settings,
@@ -56,11 +62,9 @@ async function resolvePage(locale: Locale, slug: string): Promise<ResolvedPage |
 }
 
 export async function toolPageMetadata(locale: Locale, slug: string): Promise<Metadata> {
-  const [{ settings, siteUrl, visibility }, page] = await Promise.all([
-    getPageContext(),
-    resolvePage(locale, slug),
-  ]);
-  if (page === null || !isToolVisible(page.tool, visibility)) return notFoundMetadata();
+  const { settings, siteUrl, visibility } = await getPageContext();
+  const page = await resolvePage(locale, slug, visibility);
+  if (page === null) return notFoundMetadata();
   return pageMetadata({
     locale,
     path: ROUTES.tool(slug),
@@ -78,14 +82,14 @@ export async function ToolPage({
   readonly locale: Locale;
   readonly slug: string;
 }) {
-  const [{ settings, siteUrl, visibility }, page, t] = await Promise.all([
+  const [{ settings, siteUrl, visibility }, t] = await Promise.all([
     getPageContext(),
-    resolvePage(locale, slug),
     getTranslations({ locale }),
   ]);
+  const page = await resolvePage(locale, slug, visibility);
   // A hidden tool (the passport photo maker before a preset is published) or a page that is not
   // built yet does not exist: the 404 view, prerendered with status 404 (ADR-0042).
-  if (page === null || !isToolVisible(page.tool, visibility)) return <NotFoundView />;
+  if (page === null) return <NotFoundView />;
   const { tool, preset, content } = page;
   const [related, sizes, presetTitle, guides] = await Promise.all([
     toolLinks(locale, relatedTools(tool.slug, visibility)),
@@ -99,6 +103,7 @@ export async function ToolPage({
   const hub = tool.hubs[0];
   const toolName = t(`tools.${tool.slug}.name`);
   const toolHref = localizePath(locale, ROUTES.tool(tool.slug));
+  const presetCrumb = presetTitle?.[0];
 
   return (
     <Container {...pageTypeAttribute(preset === null ? 'tool' : 'preset')} className="pb-16">
@@ -109,10 +114,23 @@ export async function ToolPage({
           { name: t('common.home'), href: localizePath(locale, ROUTES.home()) },
           { name: t(`nav.hubs.${hub}`), href: localizePath(locale, ROUTES.hub(hub)) },
           { name: toolName, href: toolHref },
-          ...(presetTitle?.[0] === undefined
+          ...(presetCrumb === undefined
             ? []
-            : [{ name: presetTitle[0].title, href: presetTitle[0].href }]),
+            : [{ name: presetCrumb.title, href: presetCrumb.href }]),
         ]}
+      />
+      <JsonLd
+        data={jsonLdGraph([
+          organizationNode(siteUrl, settings),
+          webApplicationNode(siteUrl, {
+            url: absoluteUrl(siteUrl, localizePath(locale, ROUTES.tool(slug))),
+            name: presetCrumb?.title ?? toolName,
+            description: content.answer,
+            locale,
+            category: tool.category,
+          }),
+          faqNode(content.faqs),
+        ])}
       />
       <PageHeader title={content.h1} lead={content.answer} />
       <div id="tool" className="mt-6">
