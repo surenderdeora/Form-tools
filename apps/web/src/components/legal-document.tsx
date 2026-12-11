@@ -174,10 +174,10 @@ export async function LegalDocumentPage({
         )}
       </PageHeader>
       <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16">
-        <nav aria-label={t('legal.contents')} className="lg:hidden">
+        <nav aria-label={t('common.contents')} className="lg:hidden">
           <details className="group rounded-lg border border-border bg-surface-raised">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-4 font-medium [&::-webkit-details-marker]:hidden">
-              {t('legal.contents')}
+              {t('common.contents')}
               <ChevronRight
                 aria-hidden="true"
                 className="size-5 shrink-0 text-fg-subtle transition-transform group-open:rotate-90"
@@ -198,9 +198,9 @@ export async function LegalDocumentPage({
             </section>
           ))}
         </article>
-        <nav aria-label={t('legal.contents')} className="hidden lg:block">
+        <nav aria-label={t('common.contents')} className="hidden lg:block">
           <div className="sticky top-24">
-            <p className="text-sm font-semibold text-fg">{t('legal.contents')}</p>
+            <p className="text-sm font-semibold text-fg">{t('common.contents')}</p>
             <div className="mt-2">
               <ContentsList sections={document.sections} />
             </div>

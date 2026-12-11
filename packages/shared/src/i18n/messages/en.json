@@ -73,7 +73,8 @@
     "menuTitle": "Menu",
     "lastReviewed": "Last reviewed {date}",
     "toolCount": "{count, plural, one {# tool} other {# tools}}",
-    "newTab": "(opens in a new tab)"
+    "newTab": "(opens in a new tab)",
+    "contents": "On this page"
   },
   "header": {
     "primaryNav": "Main",
@@ -153,7 +154,8 @@
     "terms": "Terms of use",
     "disclaimer": "Disclaimer",
     "cookies": "Cookie policy",
-    "search": "Search"
+    "search": "Search",
+    "guides": "Guides"
   },
   "tools": {
     "resize-image-to-kb": {
@@ -760,8 +762,15 @@
     "body": "The site is down for planned maintenance. Please try again in a few minutes."
   },
   "legal": {
-    "updated": "Last updated {date}",
-    "contents": "On this page"
+    "updated": "Last updated {date}"
+  },
+  "guides": {
+    "metaTitle": "Guides to Photo, Signature and PDF Uploads",
+    "metaDescription": "Short, practical guides to the KB, pixel, format and clarity rules that online forms check, with a fix for each common upload error.",
+    "title": "Guides for online form uploads",
+    "lead": "Short answers to why a photo, signature or PDF gets refused, and how to make a file the form accepts.",
+    "tools": "Tools in this guide",
+    "more": "More guides"
   },
   "contact": {
     "metaTitle": "Contact us",

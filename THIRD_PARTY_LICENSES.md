@@ -17,7 +17,7 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | Geist | OFL-1.1 | Font file, not code: next/og draws image text with Geist Regular on the server. The SIL Open Font License 1.1 allows embedding and redistribution with any software. |
 | satori | MPL-2.0 | Part of next/og (see @vercel/og): lays the image out as SVG on the server. Unmodified and server-only. |
 
-## Production dependencies (274)
+## Production dependencies (317)
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -133,8 +133,12 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | @swc/counter | 0.1.3 | Apache-2.0 |
 | @swc/helpers | 0.5.24 | Apache-2.0 |
 | @swc/types | 0.1.28 | Apache-2.0 |
+| @types/debug | 4.1.13 | MIT |
+| @types/mdast | 4.0.4 | MIT |
+| @types/ms | 2.1.0 | MIT |
 | @types/node | 26.6.11 | MIT |
 | @types/pg | 8.23.1 | MIT |
+| @types/unist | 3.0.3 | MIT |
 | accepts | 2.0.0 | MIT |
 | atomic-sleep | 1.0.0 | MIT |
 | baseline-browser-mapping | 2.11.42 | Apache-2.0 |
@@ -144,6 +148,7 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | call-bind-apply-helpers | 1.0.2 | MIT |
 | call-bound | 1.0.4 | MIT |
 | caniuse-lite | 1.0.30001830 | CC-BY-4.0 |
+| character-entities | 2.0.2 | MIT |
 | client-only | 0.0.1 | MIT |
 | comlink | 4.4.2 | Apache-2.0 |
 | content-disposition | 2.0.1 | MIT |
@@ -153,10 +158,13 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | cookie-signature | 1.2.2 | MIT |
 | cors | 2.8.6 | MIT |
 | debug | 4.4.3 | MIT |
+| decode-named-character-reference | 1.3.0 | MIT |
 | denque | 2.1.0 | Apache-2.0 |
 | depd | 2.0.0 | MIT |
+| dequal | 2.0.3 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
 | detect-node-es | 1.1.0 | MIT |
+| devlop | 1.1.0 | MIT |
 | drizzle-orm | 0.45.4 | Apache-2.0 |
 | dunder-proto | 1.0.1 | MIT |
 | ee-first | 1.1.1 | MIT |
@@ -199,11 +207,41 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | js-tokens | 4.0.0 | MIT |
 | jsesc | 3.1.0 | MIT |
 | json5 | 2.2.3 | MIT |
+| longest-streak | 3.1.0 | MIT |
 | lru-cache | 5.1.1 | ISC |
 | lucide-react | 1.88.0 | ISC |
+| markdown-table | 3.1.0 | MIT |
 | math-intrinsics | 1.1.0 | MIT |
+| mdast-util-from-markdown | 2.1.0 | MIT |
+| mdast-util-gfm-table | 2.0.1 | MIT |
+| mdast-util-phrasing | 4.1.0 | MIT |
+| mdast-util-to-markdown | 2.2.6 | MIT |
+| mdast-util-to-string | 4.0.0 | MIT |
 | media-typer | 1.1.1 | MIT |
 | merge-descriptors | 2.0.0 | MIT |
+| micromark | 4.0.3 | MIT |
+| micromark-core-commonmark | 2.0.4 | MIT |
+| micromark-extension-gfm-table | 2.1.2 | MIT |
+| micromark-factory-destination | 2.0.1 | MIT |
+| micromark-factory-label | 2.0.1 | MIT |
+| micromark-factory-space | 2.1.0 | MIT |
+| micromark-factory-title | 2.0.1 | MIT |
+| micromark-factory-whitespace | 2.0.1 | MIT |
+| micromark-util-character | 2.1.1 | MIT |
+| micromark-util-chunked | 2.0.1 | MIT |
+| micromark-util-classify-character | 2.0.1 | MIT |
+| micromark-util-combine-extensions | 2.0.1 | MIT |
+| micromark-util-decode-numeric-character-reference | 2.0.2 | MIT |
+| micromark-util-decode-string | 2.0.1 | MIT |
+| micromark-util-edit-map | 1.0.0 | MIT |
+| micromark-util-encode | 2.0.1 | MIT |
+| micromark-util-html-tag-name | 2.0.1 | MIT |
+| micromark-util-normalize-identifier | 2.0.1 | MIT |
+| micromark-util-resolve-all | 2.0.1 | MIT |
+| micromark-util-sanitize-uri | 2.0.1 | MIT |
+| micromark-util-subtokenize | 2.1.0 | MIT |
+| micromark-util-symbol | 2.0.1 | MIT |
+| micromark-util-types | 2.0.3 | MIT |
 | mime-db | 1.54.0 | MIT |
 | mime-types | 3.0.2 | MIT |
 | ms | 2.1.3 | MIT |
@@ -284,6 +322,10 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | tslib | 1.14.1, 2.9.1 | 0BSD |
 | type-is | 2.1.0 | MIT |
 | undici-types | 8.9.0 | MIT |
+| unist-util-is | 6.0.1 | MIT |
+| unist-util-stringify-position | 4.0.0 | MIT |
+| unist-util-visit | 5.2.0 | MIT |
+| unist-util-visit-parents | 6.1.0 | MIT |
 | unpipe | 1.0.0 | MIT |
 | update-browserslist-db | 1.4.0 | MIT |
 | upng-js | 2.1.0 | MIT |
@@ -295,6 +337,7 @@ Policy (AGENTS.md §0.5): production dependencies — including everything bundl
 | xtend | 4.0.2 | MIT |
 | yallist | 3.1.1 | ISC |
 | zod | 4.6.7 | MIT |
+| zwitch | 2.0.4 | MIT |
 
 ## Development-only dependencies (538)
 

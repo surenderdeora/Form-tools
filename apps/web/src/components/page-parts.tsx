@@ -2,7 +2,7 @@
  * Building blocks shared by public pages: breadcrumbs, page header, sections, link cards, chips
  * and the FAQ list. All are server components that render plain HTML (readable without JS).
  */
-import { ChevronRight } from 'lucide-react';
+import { BookOpenText, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { AppPath, Hub } from '@formtools/shared/routes';
@@ -103,8 +103,15 @@ export interface CardLink {
   readonly href: string;
   readonly title: string;
   readonly description: string;
-  readonly icon: { readonly tool: ToolIconName } | { readonly hub: Hub };
+  readonly icon: { readonly tool: ToolIconName } | { readonly hub: Hub } | { readonly guide: true };
   readonly meta?: string;
+}
+
+/** A card's decorative icon: a tool's, a hub's, or the book that marks a guide. */
+function CardIcon({ icon }: { readonly icon: CardLink['icon'] }) {
+  if ('tool' in icon) return <ToolIcon name={icon.tool} className="size-5" />;
+  if ('hub' in icon) return <HubIcon hub={icon.hub} className="size-5" />;
+  return <BookOpenText aria-hidden="true" focusable="false" className="size-5" />;
 }
 
 /** Grid of cards; the whole card is the link, with the title as its accessible name. */
@@ -130,11 +137,7 @@ export function CardGrid({
             className="group flex h-full gap-3 rounded-lg border border-border bg-surface-raised p-4 shadow-xs transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-sm"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent-subtle text-accent-text">
-              {'tool' in item.icon ? (
-                <ToolIcon name={item.icon.tool} className="size-5" />
-              ) : (
-                <HubIcon hub={item.icon.hub} className="size-5" />
-              )}
+              <CardIcon icon={item.icon} />
             </span>
             <span className="min-w-0">
               <span className="block font-medium text-fg group-hover:text-accent-text">

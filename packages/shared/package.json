@@ -32,6 +32,7 @@
     "./security": "./src/security.ts",
     "./revalidation": "./src/revalidation.ts",
     "./sources": "./src/sources.ts",
+    "./official-sources": "./src/official-sources.ts",
     "./schemas/*": "./src/schemas/*.ts",
     "./server/lifecycle": "./src/server/lifecycle.ts",
     "./server/logger": "./src/server/logger.ts"

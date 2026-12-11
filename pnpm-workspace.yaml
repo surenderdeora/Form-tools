@@ -48,6 +48,7 @@ catalog:
   '@tailwindcss/postcss': 4.3.5
   '@types/cors': 2.8.19
   '@types/express': 5.0.6
+  '@types/mdast': 4.0.4
   '@types/node': 26.6.11
   '@types/pg': 8.23.1
   '@types/react': 19.3.3
@@ -73,6 +74,9 @@ catalog:
   helmet: 8.3.0
   ioredis: 6.1.1
   lucide-react: 1.88.0
+  mdast-util-from-markdown: 2.1.0
+  mdast-util-gfm-table: 2.0.1
+  micromark-extension-gfm-table: 2.1.2
   next: 16.5.0
   next-intl: 4.16.3
   pdf-lib: 1.17.1

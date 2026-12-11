@@ -1,11 +1,12 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LOCALES } from '@formtools/shared/i18n';
+import { OFFICIAL_SOURCES } from '@formtools/shared/official-sources';
 import type { LocalizedText } from '@formtools/shared/schemas/common';
 import { missingVerificationFields, presetBaseSchema } from '@formtools/shared/schemas/presets';
 import { presetRevisions, presets } from './schema/index';
 import { SEED_REVISION_NOTE, seedDefaults, seedPresets } from './seed';
-import { SEED_PRESETS, SEED_VERIFIED_ON, type SeedPreset } from './seed-presets';
+import { SEED_PRESETS, type SeedPreset } from './seed-presets';
 import { createTestDatabase, type TestDatabase } from './test-helpers';
 
 let t: TestDatabase;
@@ -31,13 +32,14 @@ function texts(preset: SeedPreset): LocalizedText[] {
 }
 
 describe('seeded presets', () => {
-  it('are valid, cite an official https source and were checked on the seed day', () => {
+  it('are valid and cite an official source on the day it was read', () => {
     expect(new Set(SEED_SLUGS).size).toBe(SEED_PRESETS.length);
+    const sources: readonly { url: string; checkedOn: string }[] = Object.values(OFFICIAL_SOURCES);
     for (const preset of SEED_PRESETS) {
       expect(presetBaseSchema.parse(preset), preset.slug).toEqual(preset);
       expect(missingVerificationFields(preset), preset.slug).toEqual([]);
-      expect(new URL(preset.sourceUrl).hostname, preset.slug).toBe('www.ibps.in');
-      expect(preset.verifiedOn, preset.slug).toBe(SEED_VERIFIED_ON);
+      const source = sources.find((candidate) => candidate.url === preset.sourceUrl);
+      expect(source?.checkedOn, preset.slug).toBe(preset.verifiedOn);
     }
   });
 

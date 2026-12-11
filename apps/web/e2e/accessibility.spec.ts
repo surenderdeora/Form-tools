@@ -15,6 +15,8 @@ const PAGES = [
   '/hi/resize-image-to-kb',
   '/image-tools',
   '/hi/exams',
+  '/guides/kb-pixels-and-dpi',
+  '/hi/guides',
   '/privacy',
   '/hi/about',
   '/contact',

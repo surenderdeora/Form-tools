@@ -4,6 +4,7 @@
  * VERIFIED, never PUBLISHED: nothing reaches the public site until a person checks the preset in
  * the admin and publishes it. A preset whose official source could not be read is not seeded.
  */
+import { OFFICIAL_SOURCES, type OfficialSource } from '@formtools/shared/official-sources';
 import type { LocalizedText } from '@formtools/shared/schemas/common';
 import type { PresetInput, PresetSpec } from '@formtools/shared/schemas/presets';
 
@@ -19,8 +20,15 @@ export interface SeedPreset extends PresetInput {
 export const SEED_VERIFIER =
   'Initial seed: read from the official notice with AI assistance; review before publishing';
 
-/** The day the seeded presets were checked against their notices. */
-export const SEED_VERIFIED_ON = '2026-12-11';
+/** The source fields of a preset read from `source`'s annexure on uploading documents. */
+function sourceOf(source: OfficialSource, annexure: string) {
+  return {
+    sourceUrl: source.url,
+    sourceTitle: `${source.title}, ${annexure}`,
+    verifiedOn: source.checkedOn,
+    verifiedBy: SEED_VERIFIER,
+  };
+}
 
 const IBPS: LocalizedText = {
   en: 'Institute of Banking Personnel Selection (IBPS)',
@@ -48,7 +56,7 @@ function ibpsSpecs(documents: LocalizedText): PresetSpec[] {
       background: 'light',
       notes: {
         en: 'A recent passport-style colour photo against a light-coloured, preferably white, background. Caps, hats and dark glasses are not accepted; religious headwear is allowed if it does not cover the face. The notice gives 200 × 230 pixels as the preferred size.',
-        hi: 'हाल की पासपोर्ट स्टाइल रंगीन फ़ोटो, हल्के रंग के (बेहतर हो तो सफ़ेद) बैकग्राउंड पर। टोपी, हैट और काला चश्मा नहीं चलेगा; धार्मिक कारण से सिर ढक सकते हैं, पर चेहरा नहीं ढकना चाहिए। नोटिस में 200 × 230 पिक्सल को पसंदीदा साइज़ बताया गया है।',
+        hi: 'हाल की पासपोर्ट स्टाइल रंगीन फ़ोटो, हल्के रंग के (बेहतर हो तो सफ़ेद) बैकग्राउंड पर। टोपी, हैट और काला चश्मा नहीं चलेगा; धार्मिक कारण से सिर ढक सकते हैं, पर चेहरा नहीं ढकना चाहिए। नोटिफ़िकेशन में 200 × 230 पिक्सेल को पसंदीदा साइज़ बताया गया है।',
       },
     },
     {
@@ -64,7 +72,7 @@ function ibpsSpecs(documents: LocalizedText): PresetSpec[] {
       background: 'white',
       notes: {
         en: 'Sign on white paper with a black ink pen. A signature in capital letters is not accepted. The notice gives 140 × 60 pixels as the preferred size.',
-        hi: 'सफ़ेद कागज़ पर काले पेन से सिग्नेचर करें। कैपिटल लेटर्स में किया सिग्नेचर नहीं चलेगा। नोटिस में 140 × 60 पिक्सल को पसंदीदा साइज़ बताया गया है।',
+        hi: 'सफ़ेद काग़ज़ पर काले पेन से सिग्नेचर करें। कैपिटल लेटर्स में किया सिग्नेचर नहीं चलेगा। नोटिफ़िकेशन में 140 × 60 पिक्सेल को पसंदीदा साइज़ बताया गया है।',
       },
     },
     {
@@ -80,7 +88,7 @@ function ibpsSpecs(documents: LocalizedText): PresetSpec[] {
       background: 'white',
       notes: {
         en: 'Your left thumb impression on white paper, in black or blue ink. If you have no left thumb, the notice says which finger to use instead.',
-        hi: 'सफ़ेद कागज़ पर काली या नीली स्याही से बाएँ अंगूठे का निशान। बायाँ अंगूठा न हो तो कौन-सी उंगली लगानी है, यह नोटिस में बताया गया है।',
+        hi: 'सफ़ेद काग़ज़ पर काली या नीली स्याही से बाएँ अंगूठे का निशान। बायाँ अंगूठा न हो तो कौन-सी उंगली लगानी है, यह नोटिफ़िकेशन में बताया गया है।',
       },
     },
     {
@@ -96,7 +104,7 @@ function ibpsSpecs(documents: LocalizedText): PresetSpec[] {
       background: 'white',
       notes: {
         en: 'The declaration text from the notice, in English, in your own handwriting, with black ink on white paper. It must not be in capital letters.',
-        hi: 'नोटिस में दी गई घोषणा, अंग्रेज़ी में और अपनी हैंडराइटिंग में, सफ़ेद कागज़ पर काली स्याही से। यह कैपिटल लेटर्स में नहीं होनी चाहिए।',
+        hi: 'नोटिफ़िकेशन में दी गई घोषणा, अंग्रेज़ी में और अपनी हैंडराइटिंग में, सफ़ेद काग़ज़ पर काली स्याही से। यह कैपिटल लेटर्स में नहीं होनी चाहिए।',
       },
     },
     {
@@ -149,7 +157,7 @@ function ibpsFaqs(declaration: string): PresetInput['faqs'] {
       },
       answer: {
         en: `Copy the text given in the notice in your own handwriting, in English and not in capital letters: “${declaration}”`,
-        hi: `नोटिस में दिया यह पाठ अपनी हैंडराइटिंग में, अंग्रेज़ी में और कैपिटल लेटर्स के बिना लिखें: “${declaration}”`,
+        hi: `नोटिफ़िकेशन में दिया यह पाठ अपनी हैंडराइटिंग में, अंग्रेज़ी में और कैपिटल लेटर्स के बिना लिखें: “${declaration}”`,
       },
     },
     {
@@ -179,7 +187,7 @@ function ibpsFaqs(declaration: string): PresetInput['faqs'] {
       },
       answer: {
         en: 'Use the tool beside that file on this page. It reduces the file to the allowed KB range and, for images, makes the preferred size in pixels; the result shows whether the file meets the rules. The notice also suggests scanning at a lower DPI or with fewer colours.',
-        hi: 'इस पेज पर उस फ़ाइल के साथ दिया टूल इस्तेमाल करें। यह फ़ाइल को तय KB के अंदर लाता है और इमेज को पसंदीदा पिक्सल साइज़ में बनाता है; नतीजे में दिखता है कि फ़ाइल नियमों पर खरी है या नहीं। नोटिस भी कम DPI या कम रंगों में स्कैन करने की सलाह देता है।',
+        hi: 'इस पेज पर उस फ़ाइल के साथ दिया टूल इस्तेमाल करें। यह फ़ाइल को तय KB के अंदर लाता है और इमेज को पसंदीदा पिक्सेल साइज़ में बनाता है; नतीजे में दिखता है कि फ़ाइल नियमों पर खरी है या नहीं। नोटिफ़िकेशन भी कम DPI या कम रंगों में स्कैन करने की सलाह देता है।',
       },
     },
   ];
@@ -206,11 +214,7 @@ export const SEED_PRESETS: readonly SeedPreset[] = [
     specs: ibpsSpecs(IBPS_DOCUMENTS),
     rejectionReasons: IBPS_REJECTION_REASONS,
     faqs: ibpsFaqs(ibpsDeclaration('present')),
-    sourceUrl:
-      'https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf',
-    sourceTitle: 'IBPS notification CRP PO/MT-XVI, Annexure III',
-    verifiedOn: SEED_VERIFIED_ON,
-    verifiedBy: SEED_VERIFIER,
+    ...sourceOf(OFFICIAL_SOURCES.ibpsPoMtXvi, 'Annexure III'),
   },
   {
     slug: 'ibps-clerk',
@@ -221,10 +225,7 @@ export const SEED_PRESETS: readonly SeedPreset[] = [
     specs: ibpsSpecs(IBPS_DOCUMENTS),
     rejectionReasons: IBPS_REJECTION_REASONS,
     faqs: ibpsFaqs(ibpsDeclaration('present')),
-    sourceUrl: 'https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf',
-    sourceTitle: 'IBPS notification CRP CSA-XVI, Annexure IV',
-    verifiedOn: SEED_VERIFIED_ON,
-    verifiedBy: SEED_VERIFIER,
+    ...sourceOf(OFFICIAL_SOURCES.ibpsCsaXvi, 'Annexure IV'),
   },
   {
     slug: 'ibps-rrb',
@@ -238,9 +239,6 @@ export const SEED_PRESETS: readonly SeedPreset[] = [
     }),
     rejectionReasons: IBPS_REJECTION_REASONS,
     faqs: ibpsFaqs(ibpsDeclaration('submit')),
-    sourceUrl: 'https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification.pdf',
-    sourceTitle: 'IBPS notification CRP RRBs XV, Annexure III',
-    verifiedOn: SEED_VERIFIED_ON,
-    verifiedBy: SEED_VERIFIER,
+    ...sourceOf(OFFICIAL_SOURCES.ibpsRrbsXv, 'Annexure III'),
   },
 ];

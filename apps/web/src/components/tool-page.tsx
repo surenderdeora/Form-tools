@@ -2,13 +2,12 @@
  * Tool and size preset pages (AGENTS.md §5, §8; ADR-0064). Everything people read is server
  * HTML in this order: the H1, a one-sentence answer, the tool (above the fold on phones), how to
  * use it, what the page sets (size presets), why uploads fail, questions, related tools, ready-
- * made sizes, then when the page was last reviewed and its sources. The workspace hydrates on
- * top; without JavaScript the copy stays readable and a note explains the tool needs it.
+ * made sizes, the guides that explain the tool, then when the page was last reviewed and its
+ * sources. The workspace hydrates on top; without JavaScript the copy stays readable and a note
+ * explains the tool needs it.
  */
-import { ExternalLink } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getMessages, getTranslations } from 'next-intl/server';
-import { formatDisplayDay } from '@formtools/shared/dates';
 import { LOCALE_META, type Locale } from '@formtools/shared/i18n';
 import { formatNumber } from '@formtools/shared/i18n/format';
 import { pageTypeAttribute } from '@formtools/shared/page-types';
@@ -24,13 +23,16 @@ import {
 import { maxBytesForKb, minBytesForKb } from '@formtools/shared/units';
 import { KIND_LABELS } from '@formtools/tool-engine/core/detect';
 import { Container } from '@formtools/ui/components/container';
+import { guideSlugsForTool } from '@/content/guides';
 import { toolPageContent, type ToolPageContent } from '@/content/tools';
 import { presetLinks, toolLinks } from '@/lib/catalog';
+import { guideLinks } from '@/lib/guides';
 import { pageMetadata } from '@/lib/metadata';
 import { getPageContext } from '@/lib/page';
 import { BreadcrumbTrail } from './breadcrumb-trail';
 import { NotFoundView, notFoundMetadata } from './not-found-view';
 import { CardGrid, ChipList, FaqList, PageHeader, Section } from './page-parts';
+import { PageReview } from './page-review';
 import { hasWorkspace, ToolWorkspaceSlot } from './tool-workspace';
 
 interface ResolvedPage {
@@ -85,18 +87,18 @@ export async function ToolPage({
   // built yet does not exist: the 404 view, prerendered with status 404 (ADR-0042).
   if (page === null || !isToolVisible(page.tool, visibility)) return <NotFoundView />;
   const { tool, preset, content } = page;
-  const [related, sizes, presetTitle] = await Promise.all([
+  const [related, sizes, presetTitle, guides] = await Promise.all([
     toolLinks(locale, relatedTools(tool.slug, visibility)),
     presetLinks(
       locale,
       presetPagesForTool(tool.slug).filter((size) => size.slug !== slug),
     ),
     preset === null ? Promise.resolve(null) : presetLinks(locale, [preset]),
+    guideLinks(locale, guideSlugsForTool(tool.slug)),
   ]);
   const hub = tool.hubs[0];
   const toolName = t(`tools.${tool.slug}.name`);
   const toolHref = localizePath(locale, ROUTES.tool(tool.slug));
-  const reviewed = formatDisplayDay(preset?.lastReviewed ?? tool.lastReviewed, locale);
 
   return (
     <Container {...pageTypeAttribute(preset === null ? 'tool' : 'preset')} className="pb-16">
@@ -177,35 +179,25 @@ export async function ToolPage({
           />
         </Section>
       )}
-      <footer className="mt-14 border-t border-border pt-6 text-sm text-fg-muted">
-        {reviewed === null ? null : <p>{t('common.lastReviewed', { date: reviewed })}</p>}
-        {content.sources.length === 0 ? null : (
-          <div className="mt-4">
-            <h2 className="font-semibold text-fg">{t('toolPage.sources')}</h2>
-            <ul className="mt-2 space-y-2">
-              {content.sources.map((source) => (
-                <li key={source.url}>
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1.5 font-medium text-accent-text underline underline-offset-2 sm:min-h-0"
-                  >
-                    {source.label}
-                    <ExternalLink aria-hidden="true" className="size-4" />
-                    <span className="sr-only">{t('common.newTab')}</span>
-                  </a>
-                  <span className="ml-2">
-                    {t('toolPage.sourceVerified', {
-                      date: formatDisplayDay(source.verifiedOn, locale) ?? source.verifiedOn,
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </footer>
+      {guides.length === 0 ? null : (
+        <Section id="guides" title={t('pages.guides')}>
+          <CardGrid
+            columns={2}
+            items={guides.map((guide) => ({
+              key: guide.slug,
+              href: guide.href,
+              title: guide.title,
+              description: guide.description,
+              icon: { guide: true },
+            }))}
+          />
+        </Section>
+      )}
+      <PageReview
+        locale={locale}
+        reviewed={preset?.lastReviewed ?? tool.lastReviewed}
+        sources={content.sources}
+      />
     </Container>
   );
 }

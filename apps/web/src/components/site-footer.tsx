@@ -39,7 +39,7 @@ function FooterColumn({
   );
 }
 
-/** Footer (AGENTS.md §6): popular tools, categories, company and legal pages, language. */
+/** Footer (AGENTS.md §6): popular tools, categories and the guides, company and legal pages, language. */
 export async function SiteFooter({
   locale,
   settings,
@@ -85,7 +85,10 @@ export async function SiteFooter({
           />
           <FooterColumn
             title={t('footer.categories')}
-            links={hubs.map((hub) => ({ href: hub.href, label: hub.name }))}
+            links={[
+              ...hubs.map((hub) => ({ href: hub.href, label: hub.name })),
+              { href: localizePath(locale, ROUTES.guides()), label: t('pages.guides') },
+            ]}
           />
           <FooterColumn title={t('footer.company')} links={COMPANY_PAGES.map(pageLink)} />
           <FooterColumn title={t('footer.legal')} links={POLICY_PAGES.map(pageLink)} />
