@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
@@ -6,6 +7,17 @@ import { BASELINE_SECURITY_HEADERS, serializeCsp } from '@formtools/shared/secur
 import { ENGINE_ASSETS_CACHE_CONTROL, ENGINE_ASSETS_PATH } from './src/lib/engine-assets';
 import { buildTimeEnv } from './src/lib/env';
 import { notFoundRewrites } from './src/lib/not-found-rewrites';
+
+/**
+ * `next dev` reads .env files only from apps/web, but the repo keeps one .env at the root
+ * (written by `pnpm setup:dev`, shared with the API). Load it here, in development only:
+ * Node's `--env-file` flag cannot be used because Next.js forwards it to its server process
+ * through NODE_OPTIONS, where Node rejects it. Values already set in the environment win.
+ */
+const ROOT_ENV_FILE = fileURLToPath(new URL('../../.env', import.meta.url));
+if (process.env.NODE_ENV === 'development' && existsSync(ROOT_ENV_FILE)) {
+  process.loadEnvFile(ROOT_ENV_FILE);
+}
 
 const env = buildTimeEnv();
 const httpsSite = env.SITE_URL.startsWith('https://');

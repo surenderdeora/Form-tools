@@ -7,8 +7,9 @@
  *
  * During `next build` the API usually does not exist: the first failure is remembered for the
  * rest of the build, so every page falls back to neutral defaults without waiting on retries.
- * At runtime a failure throws, so ISR keeps serving the last good page instead of caching a
- * degraded one.
+ * In production a failure at runtime throws, so ISR keeps serving the last good page instead of
+ * caching a degraded one. `next dev` renders every request and has no such page to keep, so there
+ * a failure uses the defaults too: the site runs without the API, PostgreSQL or Valkey.
  */
 import type { z } from 'zod';
 import { toAppError } from '@formtools/shared/errors';
@@ -22,6 +23,8 @@ export const DATA_REVALIDATE_SECONDS = 3600;
 
 const clients = new Map<PublicDataTag, HttpClient>();
 let unavailableDuringBuild = false;
+/** Endpoints already reported as unreachable in development (one warning each, not per request). */
+const reportedInDevelopment = new Set<PublicDataTag>();
 
 function clientFor(tag: PublicDataTag): HttpClient {
   let client = clients.get(tag);
@@ -47,13 +50,23 @@ export async function fetchPublic<T>(
   path: string,
   tag: PublicDataTag,
   schema: z.ZodType<T>,
-  buildFallback: () => T,
+  fallback: () => T,
 ): Promise<T> {
-  if (isBuildPhase() && unavailableDuringBuild) return buildFallback();
+  if (isBuildPhase() && unavailableDuringBuild) return fallback();
   try {
     return await clientFor(tag).json({ url: path }, schema);
   } catch (error) {
-    if (!isBuildPhase()) throw error;
+    if (!isBuildPhase()) {
+      if (renderEnv().NODE_ENV !== 'development') throw error;
+      if (!reportedInDevelopment.has(tag)) {
+        reportedInDevelopment.add(tag);
+        log().warn(
+          { path, code: toAppError(error).code },
+          'API not reachable: pages use neutral defaults until it is (start Docker, then pnpm services:up)',
+        );
+      }
+      return fallback();
+    }
     if (!unavailableDuringBuild) {
       unavailableDuringBuild = true;
       // Expected in Docker builds (ADR-0009), so one informational line rather than a warning.
@@ -62,6 +75,6 @@ export async function fetchPublic<T>(
         'API not reachable during the build: pages use neutral defaults until the post-deploy warmup',
       );
     }
-    return buildFallback();
+    return fallback();
   }
 }

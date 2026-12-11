@@ -130,6 +130,20 @@ describe('fetchPublic', () => {
     });
   });
 
+  it('falls back to neutral defaults in development, where there is no ISR page to keep', async () => {
+    stubEnv({ ...VALID_RUNTIME_ENV, NODE_ENV: 'development' });
+    const fetchMock = vi.fn(() => Promise.reject(new TypeError('fetch failed')));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getPublicSettings } = await import('./settings');
+    const { getPublishedPresets } = await import('./presets');
+    await expect(getPublicSettings()).resolves.toEqual(defaultPublicSettings());
+    await expect(getPublishedPresets()).resolves.toEqual([]);
+    // Unlike the build, every endpoint is still asked, so pages pick up the API once it starts.
+    const urls = fetchMock.mock.calls.map((call: unknown[]) => String(call[0]));
+    expect(urls).toContain('http://api:4000/v1/public/settings');
+    expect(urls).toContain('http://api:4000/v1/public/presets');
+  });
+
   it('falls back to neutral defaults during the build and stops calling a missing API', async () => {
     buildPhase();
     const fetchMock = vi.fn(() => Promise.reject(new TypeError('fetch failed')));
