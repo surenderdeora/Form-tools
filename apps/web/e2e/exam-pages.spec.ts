@@ -107,7 +107,10 @@ test('a pasted picture reaches only the tool the focus is in', async ({ page, br
   await page.evaluate((data) => {
     const transfer = new DataTransfer();
     transfer.items.add(new File([new Uint8Array(data)], 'pasted.jpg', { type: 'image/jpeg' }));
-    const paste = new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true });
+    // Firefox's constructor drops `clipboardData` and gives the event an empty one, so the files
+    // a real paste carries are set on the event itself, the same way in every browser.
+    const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: transfer });
     (document.activeElement ?? document.body).dispatchEvent(paste);
   }, bytes);
   await expect(

@@ -476,10 +476,22 @@ test.describe('crop image', () => {
     await expect(page.getByLabel('बाएँ से (px)')).toHaveValue(String(1200 - width));
 
     // Mirrored, the photo's right side is on the left, and the box with it. The file cut from
-    // the box before is out of date at once (checked once, not retried).
+    // the box before is out of date at once: counted in the page right after the click, before
+    // the settings pause (400 ms) could start a new file, however slow the test machine is.
     const file = new RegExp(`^crop-image-${String(width)}x${String(height)}-.+ डाउनलोड करें$`, 'u');
-    await page.getByRole('button', { name: 'बाएँ-दाएँ पलटें' }).click();
-    expect(await page.getByRole('link', { name: file }).count()).toBe(0);
+    const linksAfterClick = await page.getByRole('button', { name: 'बाएँ-दाएँ पलटें' }).evaluate(
+      async (button, prefix) => {
+        if (!(button instanceof HTMLButtonElement)) throw new Error('Not a button');
+        button.click();
+        // A zero-delay timer runs after React's update and before any longer timer.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return [...document.querySelectorAll('a[download]')].filter((link) =>
+          link.getAttribute('download')?.startsWith(prefix),
+        ).length;
+      },
+      `crop-image-${String(width)}x${String(height)}-`,
+    );
+    expect(linksAfterClick).toBe(0);
     await expect(page.getByLabel('बाएँ से (px)')).toHaveValue('0');
     const result = await download(page, file);
     expect(result.info).toMatchObject({ kind: 'jpeg', width, height });
