@@ -50,7 +50,7 @@
     "PDF_CORRUPT": "This PDF is damaged and can't be read. Download or export it again, then retry.",
     "PDF_TARGET_UNREACHABLE": "We couldn't get this PDF under {targetKb} KB, even with its pages saved as low-resolution images. The smallest we reached was {smallestKb} KB. Choose a larger size limit, or split the PDF and upload the parts separately.",
     "PDF_PAGE_RANGE_INVALID": "This PDF ends at page {pageCount}. Change the page numbers so that none is above {pageCount}.",
-    "PDF_RENDERER_UNSUPPORTED": "This feature needs a newer browser. Update Chrome, Firefox, Safari or Edge, or use the lossless mode, which works everywhere.",
+    "PDF_RENDERER_UNSUPPORTED": "This feature needs a newer browser. Update Chrome, Firefox, Safari or Edge. To compress a PDF, choose “Without losing quality”, which works in every browser.",
     "FONT_LOAD_FAILED": "The font for the text couldn't load. Check your connection and try again.",
     "DATE_INVALID": "This date isn't valid. Pick a real date from the calendar, then try again.",
     "DATE_ORDER_INVALID": "The date of birth is after the “as on” date. Check both dates, then try again.",

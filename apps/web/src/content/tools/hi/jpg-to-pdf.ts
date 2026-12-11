@@ -10,7 +10,7 @@ export const jpgToPdf: ToolContent = ({ settings }) => ({
   howTo: [
     'अपनी फ़ोटो चुनें, या उन्हें ऊपर वाले बॉक्स में छोड़ें। आप बाद में और फ़ोटो भी जोड़ सकते हैं।',
     'हर फ़ोटो के पास वाले तीरों से उन्हें अपने चाहे क्रम में लगाएँ। पहली फ़ोटो पेज 1 बनती है।',
-    `“${settings.pageSize}” में “${settings.pageSizes.a4}”, “${settings.pageSizes.letter}” या “${settings.pageSizes.fit}” चुनें, और “${settings.margin}” तय करें, यानी हर फ़ोटो के चारों ओर की खाली जगह।`,
+    `“${settings.pageSize}” में “${settings.pageSizes.a4}”, “${settings.pageSizes.letter}” या “${settings.pageSizes.fit}” चुनें, और “${settings.margin}” तय करें, यानी हर फ़ोटो के चारों ओर की ख़ाली जगह।`,
     `अगर फ़ॉर्म साइज़ की सीमा बताता है, तो उसे “${settings.maxKb}” में लिखें। फिर नतीजा देखें और PDF डाउनलोड करें।`,
   ],
   whyFail: [
